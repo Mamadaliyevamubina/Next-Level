@@ -6,7 +6,16 @@ import { DMark } from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
 import SubjectPicker, { GradeSelect, choicesProblem } from '../components/SubjectPicker.jsx';
 
-// Split layout like the school's portal login: big brand mark on one side, form card on the other.
+// The subjects, drawn as stations on the brand panel's metro line (colour = the subject's line).
+const ROUTE = [
+  ['9618', 'A Level Computer Science', '#7fa6ff'],
+  ['9701', 'A Level Chemistry', '#4cc487'],
+  ['9700', 'A Level Biology', '#ff6b66'],
+  ['0478', 'IGCSE Computer Science', '#7fa6ff'],
+  ['0620', 'IGCSE Chemistry', '#4cc487'],
+];
+
+// Split layout: brand panel with the subject route on one side, form card on the other.
 // /login and /signup share this page; ?next=… is kept when switching so the visitor ends up where they wanted.
 export default function Login({ mode = 'login' }) {
   const navigate = useNavigate();
@@ -15,22 +24,32 @@ export default function Login({ mode = 'login' }) {
   return (
     <div className="auth-page">
       <section className="auth-brand" aria-hidden="true">
-        <div className="auth-brand-inner">
-          <DMark size={190} className="auth-mark" />
-          <div className="auth-chips">
-            <span className="chip code">IF score &gt;= 70 THEN</span>
-            <span className="chip">2H₂ + O₂ → 2H₂O</span>
-            <span className="chip code">01001110 01001100</span>
-            <span className="chip">0478 · 0620 · 9618 · 9701 · 9700</span>
-          </div>
-          <p className="eyebrow light">Dombit International School</p>
-          <h2>Next Level for IGCSE and A Level</h2>
-          <p>Cambridge past-paper practice for A Level Computer Science (9618), A Level Chemistry (9701), A Level Biology (9700), IGCSE Computer Science (0478) and IGCSE Chemistry (0620), marked against the real mark schemes, with your teacher by your side.</p>
+        <div className="auth-brand-top">
+          <span className="auth-plate"><DMark size={30} /></span>
+          <span>
+            <b>Next Level</b>
+            <small>Dombit International School</small>
+          </span>
         </div>
+        <div className="auth-brand-copy">
+          <h2>Next Level for IGCSE and A&nbsp;Level</h2>
+          <p>Cambridge past papers, marked against the real mark schemes, with your teacher by your side.</p>
+        </div>
+        <ol className="auth-route">
+          {ROUTE.map(([code, name, line]) => (
+            <li key={code} style={{ '--c': line }}>
+              <b>{code}</b> {name}
+            </li>
+          ))}
+        </ol>
       </section>
       <section className="auth-form-side">
-        <Link to="/" className="auth-home"><Icon name="home" size={16} /> Home</Link>
-        <AuthForms mode={mode} go={go} />
+        <div className="auth-topbar">
+          <Link to="/" className="auth-home"><Icon name="home" size={16} /> Back to home</Link>
+        </div>
+        <div className="auth-form-center">
+          <AuthForms mode={mode} go={go} />
+        </div>
       </section>
     </div>
   );

@@ -177,6 +177,3 @@
   .h-papers::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 6px; background: var(--line-c); }
   .h-paper::after { display: none; } .h-paper::before { left: -32px; top: 22px; } }
 
-/* Login page: link back to the site */
-.auth-home { position: absolute; top: 18px; right: 22px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.auth-form-side { position: relative; }
