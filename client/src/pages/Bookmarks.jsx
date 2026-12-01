@@ -20,11 +20,14 @@ export default function Bookmarks() {
   if (!items) return <p className="muted">Loading…</p>;
 
   return (
-    <>
-      <h1>Saved questions</h1>
-      {items.length === 0 ? (
-        <p className="muted card">Press ☆ Save on any question to keep it here for revision.</p>
-      ) : (
+    <div className="stack-lg">
+      <section className="card hero-card">
+        <h1>Saved questions</h1>
+        <p className="muted">
+          {items.length === 0 ? 'Press ☆ Save on any question to keep it here for revision.' : `${items.length} saved for revision`}
+        </p>
+      </section>
+      {items.length > 0 && (
         <ul className="qlist">
           {items.map((b) => (
             <li key={b.id} className="card qrow">
@@ -41,6 +44,6 @@ export default function Bookmarks() {
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 /* Next Level, "Metro Lines": every subject is a metro line, every paper a station, every chapter a stop.
    Flat white-tile surfaces, 1px hairlines, one colour per meaning:
-   metro blue = actions, links and the Computer Science line; green = Chemistry; red = Biology;
-   amber = "you are here". Dombit purple appears only in the logo plate.
+   Dombit purple = actions and links (the default accent, see theme.js); metro blue = Computer Science line;
+   green = Chemistry; red = Biology; amber = "you are here".
    Appearance settings arrive as data attributes on <html> (see theme.js). */
 
 :root {
@@ -129,6 +129,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 }
 .hero-card { padding: calc(var(--pad) + 8px); }
 .hero-card h1 { margin-bottom: 6px; }
+.hero-card p:last-child { margin-bottom: 0; }
 .grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .grid.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 .grid.three { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
@@ -216,6 +217,8 @@ label { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
 .menu-panel a:hover, .menu-panel button:hover { background: var(--accent-soft) !important; text-decoration: none; }
 .page { padding-top: 22px; }
 .foot { text-align: center; padding-top: 34px; }
+.foot::before { content: ""; display: block; width: 96px; height: 4px; margin: 0 auto 12px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--line-cs) 0 33.3%, var(--line-chem) 33.3% 66.6%, var(--line-bio) 66.6%); }
 
 /* Login / sign-up: dark "station wall" brand panel + form. The panel is a flex column that
    fits any height; on tall screens it stays put while a long sign-up form scrolls. */
@@ -262,7 +265,7 @@ label { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
 .auth-box { width: 100%; max-width: 420px; }
 .auth-box.wide { max-width: 620px; }
 .auth-mark-small { display: none; }
-.auth-title { font-size: clamp(1.8rem, 3vw, 2.3rem); font-weight: 800; letter-spacing: -.03em; text-align: left; }
+.auth-title { text-align: left; }
 .auth-sub { text-align: left; margin: 6px 0 22px; }
 .auth-card { background: var(--surface-solid); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow); display: grid; gap: 16px; }
 .grid-form { grid-template-columns: 1fr 1fr; }
@@ -391,7 +394,8 @@ pre.past { white-space: pre-wrap; background: var(--surface2); border: 1px solid
 .account-tabs button { display: flex !important; align-items: center; gap: 10px; text-align: left; border: 0 !important; background: none !important; border-radius: 12px !important; padding: 10px 12px !important; font-weight: 500; color: var(--ink); }
 .account-tabs button:hover { background: var(--accent-soft) !important; }
 .account-tabs button.on { background: var(--accent) !important; color: var(--accent-ink); font-weight: 600; }
-.account-panel { max-width: 720px; }
+.account-panel { min-width: 0; }
+.account-panel form, .account-panel > .stack { max-width: 720px; }
 .account-panel h2 { margin: 0; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); font-weight: 500; }
 .setting.toggle { display: flex; grid-template-columns: none; cursor: pointer; }

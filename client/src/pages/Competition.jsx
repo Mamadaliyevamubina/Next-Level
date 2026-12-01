@@ -107,7 +107,7 @@ export default function Competition() {
 
   return (
     <div className="stack-lg competition">
-      <header className="row spread">
+      <header className="card hero-card row spread">
         <div>
           <h1>Competition</h1>
           <p className="muted">Who has solved the most questions. A question counts as solved when an answer gets full marks.</p>
