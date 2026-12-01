@@ -224,7 +224,6 @@ label { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
   position: sticky; top: 0; height: 100vh; min-height: 560px; overflow: hidden;
   display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
   padding: 40px clamp(28px, 4vw, 56px); color: #fff; background: #14181f;
-  border-right: 8px solid; border-image: linear-gradient(180deg, #1f4fb4 0 33.3%, #138a4a 33.3% 66.6%, #c9302c 66.6%) 1;
 }
 /* Faint map grid in the background */
 .auth-brand::before {
@@ -241,16 +240,17 @@ label { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
 .auth-brand-copy h2 { font-size: clamp(2rem, 3.4vw, 2.9rem); font-weight: 800; line-height: 1.08; letter-spacing: -.03em; margin-bottom: 14px; }
 .auth-brand-copy p { color: rgba(255,255,255,.72); max-width: 36ch; margin: 0; font-size: 1.02rem; }
 
-/* Subject route: one vertical line, a station per subject */
-.auth-route { list-style: none; margin: 0; padding: 0 0 0 4px; display: grid; gap: 14px; position: relative; }
-.auth-route::before {
-  content: ""; position: absolute; left: 11px; top: 8px; bottom: 8px; width: 4px; border-radius: 2px;
-  background: linear-gradient(180deg, #7fa6ff, #4cc487 30%, #ff6b66 50%, #7fa6ff 72%, #4cc487);
+/* Subject route: one continuous line; each station draws the stretch down to the next one,
+   so the line always starts and ends exactly on a station whatever the font size. */
+.auth-route { --gap: 16px; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
+.auth-route li { position: relative; display: flex; align-items: center; gap: 10px; padding-left: 34px; min-height: 22px; color: rgba(255,255,255,.85); font-size: .95rem; }
+.auth-route li:not(:last-child)::after {
+  content: ""; position: absolute; left: 9px; top: 50%; width: 4px; height: calc(100% + var(--gap));
+  background: rgba(255,255,255,.18);
 }
-.auth-route li { position: relative; display: flex; align-items: baseline; gap: 10px; padding-left: 30px; color: rgba(255,255,255,.85); font-size: .95rem; }
 .auth-route li::before {
-  content: ""; position: absolute; left: 1px; top: 50%; translate: 0 -50%;
-  width: 10px; height: 10px; border-radius: 50%; background: #14181f; border: 4px solid var(--c);
+  content: ""; position: absolute; left: 1px; top: 50%; translate: 0 -50%; z-index: 1;
+  width: 12px; height: 12px; border-radius: 50%; background: #14181f; border: 4px solid var(--c);
 }
 .auth-route b { font-family: var(--f-mono); font-weight: 600; font-size: .85rem; color: var(--c); font-variant-numeric: tabular-nums; }
 
