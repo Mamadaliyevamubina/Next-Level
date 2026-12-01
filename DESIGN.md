@@ -9,6 +9,9 @@ colors:
   here-amber: "#f2a900"
   dombit-purple: "#623697"
   dombit-purple-deep: "#260844"
+  action-purple: "#6b2fb3"
+  dark-action-purple: "#c9a2f5"
+  dark-action-purple-ink: "#1e0b33"
   tile-ground: "#f1f2f4"
   surface: "#ffffff"
   surface-sunk: "#f6f7f9"
@@ -80,8 +83,8 @@ spacing:
   rail: "272px"
 components:
   button-primary:
-    backgroundColor: "{colors.metro-blue}"
-    textColor: "{colors.metro-blue-ink}"
+    backgroundColor: "{colors.action-purple}"
+    textColor: "#ffffff"
     rounded: "{rounded.sm}"
     padding: "9px 18px"
     height: "40px"
@@ -138,11 +141,11 @@ Next Level is drawn as a metro network. Every subject is a line in one colour, e
 
 Surfaces are flat white tiles on a cool grey ground, separated by 1px hairlines. Colour is spent on meaning, never on decoration: one colour per job, so a student can read the screen by colour alone (blue line = Computer Science, green = Chemistry, red = Biology, amber = you are here). The past-paper content itself (printed figures, `[n marks]` tags, mark-scheme wording) carries the page; the chrome stays quiet around a single question at a readable measure.
 
-The system replaced an earlier purple-glass card-grid identity. Dombit purple survives only inside the "D" logo plate, which keeps the link to the school without letting one accent do every job.
+The system replaced an earlier purple-glass card-grid identity. Purple stays as the school's action colour (buttons, links, the active menu item); the metro colours keep their own jobs as subject lines, so one accent still does not do every job.
 
 **Key Characteristics:**
 - Subjects as coloured lines, papers as stations, chapters as stops; the amber ring marks the current one.
-- One colour per meaning; metro blue is also the action and link colour.
+- One colour per meaning; Dombit purple is the action and link colour.
 - Flat white tiles, 1px hairlines, a near-invisible ambient shadow; no glass, no glow.
 - Square-cornered enamel "station plates" carrying paper codes in tabular figures.
 - Golos Text throughout, heavy (800) for headings; JetBrains Mono for code and pseudocode.
@@ -153,7 +156,8 @@ The system replaced an earlier purple-glass card-grid identity. Dombit purple su
 A cool neutral ground with four saturated signal colours, each owning exactly one meaning.
 
 ### Primary
-- **Metro Blue** (`metro-blue`): every action and link (primary buttons, focus outlines, active nav text, "Open paper" arrows), and also the Computer Science line (9618 and 0478). Its text partner is white (`metro-blue-ink`). In dark themes it lifts to `dark-metro-blue` with dark navy text (`dark-metro-blue-ink`), because white on the light blue fails contrast.
+- **Action Purple** (`action-purple`): every action and link (primary buttons, focus outlines, active nav text, "Open paper" arrows). White text on it. In dark themes it lifts to `dark-action-purple` with dark text (`dark-action-purple-ink`), because white on the light purple fails contrast. Students can switch this colour in Account › Appearance.
+- **Metro Blue** (`metro-blue`): the Computer Science line (9618 and 0478). In dark themes it lifts to `dark-metro-blue`.
 
 ### Secondary
 - **Chemistry Green** (`chemistry-green`): the Chemistry line only (0620, 9701): its sidebar line, station rings, course label and plate. Dark theme: `dark-chemistry-green`.
@@ -161,7 +165,7 @@ A cool neutral ground with four saturated signal colours, each owning exactly on
 
 ### Tertiary
 - **Here Amber** (`here-amber`): "you are here" and attention. The ring around the current station or chapter stop, the current question chip, the border of a part-marks verdict, the tint behind notices. Never a fill for buttons or text. Dark theme: `dark-here-amber`.
-- **Dombit Purple** (`dombit-purple`, `dombit-purple-deep`): the two paths of the "D" logo mark, inside its plate (a 12–14% purple tint tile). On dark grounds the mark lightens to `#b98be8` / `#7e3fc4`. Nowhere else.
+- **Dombit Purple** (`dombit-purple`, `dombit-purple-deep`): the two paths of the "D" logo mark, inside its plate (a 12–14% purple tint tile). On dark grounds the mark lightens to `#b98be8` / `#7e3fc4`.
 
 ### Neutral
 - **Tile Ground** (`tile-ground`): the page background behind all tiles. Dark: `dark-ground`.
@@ -175,11 +179,11 @@ A cool neutral ground with four saturated signal colours, each owning exactly on
 - **Status** (`ok`, `warn`, `bad`): marked-correct points and full-marks verdicts, warnings, errors. Each also has a soft tint (9–16% mixed into the surface) for backgrounds.
 
 ### Named Rules
-**The One Meaning Rule.** Each saturated colour has one job. Blue is action and Computer Science; green is Chemistry; red is Biology; amber is "you are here". Never use green to mean "go" on a Biology page, or red as decoration.
+**The One Meaning Rule.** Each saturated colour has one job. Purple is action; blue is Computer Science; green is Chemistry; red is Biology; amber is "you are here". Never use green to mean "go" on a Biology page, or red as decoration.
 
-**The Logo Plate Rule.** Dombit purple appears only inside the "D" logo mark. It is never a button, link, heading or background colour.
+**The Action Rule.** Purple means "you can press this": buttons, links, the active menu item. It is never a heading or large background colour.
 
-**The Ink-on-Light-Accent Rule.** In dark themes, text on any accent fill (buttons, plate codes, line labels) is dark (`dark-metro-blue-ink`, or `#0e1116` on plates), never white.
+**The Ink-on-Light-Accent Rule.** In dark themes, text on any accent fill (buttons, plate codes, line labels) is dark (`dark-action-purple-ink`, `dark-metro-blue-ink`, or `#0e1116` on plates), never white.
 
 ## Typography
 
@@ -235,11 +239,11 @@ Every container edge is a 1px hairline. Missed mark points switch the hairline t
 ## Components
 
 ### Buttons
-Plain and confident: one solid blue action per view, everything else outlined.
+Plain and confident: one solid purple action per view, everything else outlined.
 - **Shape:** gently rounded (8px), min height 40px (44px on phones).
-- **Primary:** metro blue fill, white text, 600 weight, padding 9px 18px. Hover darkens by mixing 14% ink into the blue.
-- **Secondary:** surface fill with a 1px hairline; hover turns the border blue.
-- **Ghost / Link:** transparent ghost button; text links in blue, underline on hover.
+- **Primary:** purple fill, white text, 600 weight, padding 9px 18px. Hover darkens by mixing 14% ink into the purple.
+- **Secondary:** surface fill with a 1px hairline; hover turns the border purple.
+- **Ghost / Link:** transparent ghost button; text links in purple, underline on hover.
 - **Focus:** 2px blue outline offset 2px on every button and link.
 - **Landing hero:** white "light" button and white-outline ghost button on the station wall, 46px tall.
 
@@ -247,7 +251,7 @@ Plain and confident: one solid blue action per view, everything else outlined.
 The signature tag: the paper code set like an enamel metro sign. A 4px-radius inline plate with a 1px border in the line colour; the left cell is the code (for example `9618/12`) on a solid line-colour fill in white tabular figures, the right cell is the paper name. Used at the top of every paper page and as the clickable crumb above each question. The landing page uses a single-cell version (course label) above each course heading.
 
 ### Line Map (sidebar)
-- Sections titled in muted sentence case; plain links are 40px rows with an icon, hover on the sunk surface, active in blue on a 9% blue tint.
+- Sections titled in muted sentence case; plain links are 40px rows with an icon, hover on the sunk surface, active in purple on a 9% purple tint.
 - Each subject group opens with a 14px square line chip in its colour, then a 4px vertical line in that colour joining its stations.
 - **Station dot:** a circle with a 3px line-colour ring on the surface. Open = not started, half-filled = some questions tried, filled = every question tried. Size grows with the paper's question count (11 / 14 / 17px).
 - **You are here:** the current station's row sits on the sunk surface and its dot wears a 3px amber ring.
@@ -261,10 +265,11 @@ The paper's chapters as stops on a 4px line in the subject colour, with an "All 
 - **Shadow Strategy:** Tile shadow only (see Elevation & Depth).
 - **Border:** 1px hairline. Landing paper cards turn their border to the line colour on hover and fill their station dot.
 - **Internal Padding:** 22px (`pad`).
+- **Page title card:** every list or overview page in the app opens with one `card hero-card`: the page title (h1), one muted line under it, and any page-wide buttons on the right. Profile pages (Account, a student's page) use the same card with an avatar (`account-head`); paper pages use the station plate header instead.
 
 ### Inputs / Fields
 - **Style:** surface fill, 1px strong hairline, 8px radius, padding 11px 14px.
-- **Focus:** border turns blue plus a 3px ring of 40% blue.
+- **Focus:** border turns purple plus a 3px ring of 40% purple.
 - **Answer box:** resizable textarea, line height 1.55, padding 14px 16px.
 
 ### Verdict and Mark Points
@@ -284,10 +289,10 @@ Sticky bar, 12px radius, surface fill, hairline, Tile shadow. Links are 40px, 8p
 - **Do** separate surfaces with 1px hairlines on the grey ground; keep shadows at the Tile level unless the element truly floats.
 - **Do** set paper codes in a station plate with tabular figures.
 - **Do** use dark ink on accent fills in dark themes and check every pairing at WCAG AA in both themes.
-- **Do** keep one primary blue button per view, at the end of the answer.
+- **Do** keep one primary purple button per view, at the end of the answer.
 
 ### Don't:
-- **Don't** use Dombit purple anywhere but the logo mark.
+- **Don't** use purple for headings or big backgrounds; it is for things you can press.
 - **Don't** reuse a line colour for a second meaning (no green "success" buttons, no red decoration, no amber fills).
 - **Don't** use glass, backdrop blur, glow, or smooth decorative gradients.
 - **Don't** return to a grid of identical purple cards where one accent does every job.

@@ -37,7 +37,7 @@ export default function AiFeedback() {
 
   return (
     <div className="stack-lg ai-feedback">
-      <header className="row spread">
+      <header className="card hero-card row spread">
         <div>
           <h1>AI feedback</h1>
           <p className="muted">What the AI marker noticed in your students' answers. Students see their mark and a hint, never the answer, so this is only shown to you.</p>
