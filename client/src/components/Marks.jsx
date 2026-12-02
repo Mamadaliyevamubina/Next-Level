@@ -1,6 +1,15 @@
 // How many marks a question is worth, shown the way an exam paper does,
 // so students know how much to write.
 
+// A "choose from" line ("Two from:", "1 mark each for any two of:") heads the points under it; it earns no
+// mark itself. Other lines ending in a colon ("M1:", "dependent variable:") are real points and stay tickable.
+export const isSchemeHeading = (c) => {
+  const p = (c.point || '').trim();
+  // Short, and no marking content of its own: "(1)", "/" alternatives or units mean the line itself scores.
+  return !c.key_terms?.length && p.length <= 45 && !/[(/]/.test(p) && /\b(from|of|for)\s*:$/i.test(p);
+};
+export const markPoints = (criteria = []) => criteria.filter((c) => !isSchemeHeading(c)).length;
+
 function label(marks) {
   return `${marks} ${marks === 1 ? 'mark' : 'marks'}`;
 }
@@ -10,13 +19,35 @@ export function MarksTag({ marks }) {
   return <p className="marks-tag">[{label(marks)}]</p>;
 }
 
-// Hint above the answer box.
+// Hint above the answer box. The mark count is already in the header, so only the advice is shown.
 export function MarksHint({ marks, type }) {
-  const points = type === 'text' && marks > 1;
+  if (!(type === 'text' && marks > 1)) return null;
+  return <p className="marks-hint">Worth {label(marks)}: write {marks} separate points.</p>;
+}
+
+// The student's mark while self-marking. The ticked points set it: one mark per point, up to the maximum.
+// Only when the scheme has fewer points than marks (one point worth several marks) can the student set it
+// themselves, with a sentence saying why.
+export function MarkControl({ marks, points, awarded, onChange, disabled, children }) {
+  const manual = points < marks;
   return (
-    <p className="marks-hint">
-      <b>{label(marks)}</b>
-      {points && ` – write ${marks} separate points.`}
-    </p>
+    <div className="score">
+      <div className="row">
+        <span>Your mark</span>
+        {manual && (
+          <button type="button" onClick={() => onChange(Math.max(0, awarded - 1))} disabled={disabled || awarded <= 0} aria-label="One mark less">−</button>
+        )}
+        <b aria-live="polite">{awarded} / {marks}</b>
+        {manual && (
+          <button type="button" onClick={() => onChange(Math.min(marks, awarded + 1))} disabled={disabled || awarded >= marks} aria-label="One mark more">+</button>
+        )}
+        {children}
+      </div>
+      <p className="muted small">
+        {manual
+          ? `A point here can be worth more than one mark. Use − and + to set how many of the ${marks} marks you earned.`
+          : `One mark for each point you ticked, up to ${marks}.`}
+      </p>
+    </div>
   );
 }

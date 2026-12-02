@@ -159,7 +159,7 @@ export default function Teacher() {
 
       <div className="grid two">
         <section className="card">
-          <h2>Classes</h2>
+          <h2>Progress by class</h2>
           {overview.classes.length === 0 ? <p className="muted">No students yet.</p> : (
             <ul className="plain">
               {overview.classes.map((c) => (
@@ -190,8 +190,8 @@ export default function Teacher() {
       <section className="card">
         <div className="toolbar">
           <h2 className="grow">Students</h2>
-          <span className="search-box"><Icon name="search" /><input type="search" placeholder="Search name, ID or login" value={search} onChange={(e) => setSearch(e.target.value)} /></span>
-          <select value={klass} onChange={(e) => setKlass(e.target.value)}>
+          <span className="search-box"><Icon name="search" /><input type="search" placeholder="Search name, ID or login" aria-label="Search students" value={search} onChange={(e) => setSearch(e.target.value)} /></span>
+          <select value={klass} onChange={(e) => setKlass(e.target.value)} aria-label="Class">
             <option value="">All classes</option>
             {classes.map((c) => <option key={c} value={c}>{c || 'No class'}</option>)}
           </select>
@@ -242,11 +242,16 @@ export default function Teacher() {
                     <td className="num">{s.week_attempts}</td>
                     <td className="muted small">{timeAgo(s.last_attempt || s.last_seen_at)}</td>
                     <td><div className="row nowrap">
-                      <Link to={`/teacher/student/${s.id}`} className="btn sm">View</Link>
-                      <button type="button" className="btn sm" onClick={() => setEditing(s.id)}>Edit</button>
-                      <button type="button" className="btn sm ghost" onClick={() => resetPassword(s)} title="Set a new password"><Icon name="lock" size={14} /></button>
-                      {s.status === 'approved' && <button type="button" className="btn sm ghost" onClick={() => setStudentStatus(s, 'rejected')}>Block</button>}
                       {s.status !== 'approved' && <button type="button" className="btn sm primary" onClick={() => setStudentStatus(s, 'approved')}>Approve</button>}
+                      {/* The name already opens the student's page; the rarer actions sit in one menu. */}
+                      <details className="row-menu" onToggle={placeMenu}>
+                        <summary className="btn sm ghost" aria-label={`More for ${s.name}`}><Icon name="more" size={18} /></summary>
+                        <div className="row-menu-panel">
+                          <button type="button" onClick={(e) => { e.target.closest('details').open = false; setEditing(s.id); }}><Icon name="settings" size={16} /> Edit details</button>
+                          <button type="button" onClick={(e) => { e.target.closest('details').open = false; resetPassword(s); }}><Icon name="lock" size={16} /> New password</button>
+                          {s.status === 'approved' && <button type="button" className="danger" onClick={(e) => { e.target.closest('details').open = false; setStudentStatus(s, 'rejected'); }}><Icon name="x" size={16} /> Block account</button>}
+                        </div>
+                      </details>
                     </div></td>
                   </tr>
                 )))}
@@ -259,6 +264,21 @@ export default function Teacher() {
       <ClassesManager admin={isAdmin(user)} teachers={options.teachers} onChange={load} />
     </div>
   );
+}
+
+// The table scrolls sideways, which would clip a dropdown; place the open menu on the page instead, under its button.
+function placeMenu(e) {
+  const d = e.currentTarget;
+  if (!d.open) return;
+  const r = d.querySelector('summary').getBoundingClientRect();
+  const panel = d.querySelector('.row-menu-panel');
+  panel.style.top = `${Math.min(r.bottom + 4, window.innerHeight - panel.offsetHeight - 8)}px`;
+  panel.style.left = `${Math.max(8, r.right - panel.offsetWidth)}px`;
+  const close = (ev) => { if (!d.contains(ev.target)) { d.open = false; cleanup(); } };
+  const shut = () => { d.open = false; cleanup(); };
+  function cleanup() { document.removeEventListener('pointerdown', close); window.removeEventListener('scroll', shut, true); }
+  document.addEventListener('pointerdown', close);
+  window.addEventListener('scroll', shut, true);
 }
 
 export function Stat({ icon, value, label, tone = '' }) {

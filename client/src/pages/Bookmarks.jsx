@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { ScoreBadge } from '../components/Meter.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function Bookmarks() {
   const [items, setItems] = useState(null);
@@ -24,8 +25,9 @@ export default function Bookmarks() {
       <section className="card hero-card">
         <h1>Saved questions</h1>
         <p className="muted">
-          {items.length === 0 ? 'Press ☆ Save on any question to keep it here for revision.' : `${items.length} saved for revision`}
+          {items.length === 0 ? 'Nothing saved yet. Press Save on any question to keep it here for revision.' : `${items.length} saved for revision`}
         </p>
+        {items.length === 0 && <Link to="/" className="btn primary">Find a question to practise <Icon name="arrow" size={16} /></Link>}
       </section>
       {items.length > 0 && (
         <ul className="qlist">

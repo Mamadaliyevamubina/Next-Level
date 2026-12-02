@@ -64,7 +64,8 @@ function AuthForms({ mode, go }) {
     setProblem('');
     api('/auth/setup')
       .then((d) => setSetup(d.needsSetup))
-      .catch((e) => { setSetup(false); setProblem(e.message); });
+      // An answer we cannot use just means "no first-run setup": show the normal form without alarming anyone.
+      .catch((e) => { setSetup(false); if (e.status === 0 || e.status >= 500) setProblem(e.message); });
   };
   useEffect(check, []);
 
@@ -72,9 +73,8 @@ function AuthForms({ mode, go }) {
   return (
     <>
       {problem && (
-        <div className="auth-box" style={{ marginBottom: 16 }}>
-          <p className="error">{problem}</p>
-          <button type="button" className="link" onClick={check}>Try again</button>
+        <div className="auth-box notice-box" role="status">
+          <p className="notice">{problem} <button type="button" className="link" onClick={check}>Try again</button></p>
         </div>
       )}
       {setup ? <SetupForm />
@@ -113,7 +113,7 @@ function SetupForm() {
         <label>Full name<input value={f.name} onChange={set('name')} autoComplete="name" autoFocus required /></label>
         <label>
           Login name
-          <input value={f.username} onChange={set('username')} placeholder="e.g. mubina" autoComplete="username" pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required />
+          <input value={f.username} onChange={set('username')} placeholder="e.g. admin" autoComplete="username" pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required />
         </label>
         <label><span>Email <span className="label-note">(optional)</span></span><input type="email" value={f.email} onChange={set('email')} autoComplete="email" /></label>
         <label>Password<PasswordInput value={f.password} onChange={set('password')} placeholder="At least 8 characters" autoComplete="new-password" /></label>
@@ -219,10 +219,10 @@ function RegisterForm({ onSwitch }) {
       <h1 className="auth-title">Request an account</h1>
       <p className="muted auth-sub">Your teacher checks your request. Once approved you get a student ID and can start; you can log in with it or with your login name.</p>
       <form className="auth-card grid-form" onSubmit={submit}>
-        <label className="span2">Full name<input value={f.name} onChange={set('name')} placeholder="e.g. Mubina Mamadaliyeva" autoComplete="name" required /></label>
+        <label className="span2">Full name<input value={f.name} onChange={set('name')} placeholder="Your first and last name" autoComplete="name" required /></label>
         <label>
           Login name
-          <input value={f.username} onChange={set('username')} placeholder="e.g. mubina.m" autoComplete="username" pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required />
+          <input value={f.username} onChange={set('username')} placeholder="e.g. aziz.k" autoComplete="username" pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required />
         </label>
         <label><span>Email <span className="label-note">(optional)</span></span><input type="email" value={f.email} onChange={set('email')} placeholder="you@example.com" autoComplete="email" /></label>
         <label>Password<PasswordInput value={f.password} onChange={set('password')} placeholder="At least 8 characters" autoComplete="new-password" /></label>

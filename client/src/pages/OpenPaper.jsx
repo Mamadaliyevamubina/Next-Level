@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Markdown from '../components/Markdown.jsx';
-import { MarksHint, MarksTag } from '../components/Marks.jsx';
+import { MarkControl, MarksHint, MarksTag, isSchemeHeading, markPoints } from '../components/Marks.jsx';
 import { ScoreBadge } from '../components/Meter.jsx';
 import Verdict from '../components/Verdict.jsx';
 import { OPEN_PAPERS, lineOfCode, loadBank } from '../open/banks.js';
 import { getDraft, lastAttempt, resetProgress, saveAttempt, setDraft, useProgress } from '../open/progress.js';
-import { CODE_TYPES, Figures, isContextFigure } from './Question.jsx';
+import { CODE_TYPES, Figures, ModelAnswer, isContextFigure } from './Question.jsx';
 
 // Open practice for visitors without an account: every paper's questions from the static banks, marked by
 // ticking the mark-scheme points, with progress kept in this browser. Logging in adds AI marking, saved
@@ -259,8 +259,7 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
         </div>
       )}
       <div className="card">
-        {partFigs.length ? <Figures list={partFigs} alt={it.prompt} /> : <Markdown>{it.prompt}</Markdown>}
-        <MarksTag marks={it.marks} />
+        {partFigs.length ? <Figures list={partFigs} alt={it.prompt} /> : <><Markdown>{it.prompt}</Markdown><MarksTag marks={it.marks} /></>}
       </div>
 
       <label className="answer">
@@ -284,7 +283,7 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
           <h2>Mark scheme</h2>
           <p className="muted small">Tick each point your answer clearly makes.{it.max_note && ` ${it.max_note}.`}</p>
           <ul className="plain criteria">
-            {it.criteria.map((c, i) => (
+            {it.criteria.map((c, i) => (isSchemeHeading(c) ? <li key={i} className="criteria-head">{c.point}</li> : (
               <li key={i}>
                 <label className={ticked.includes(i) ? 'checked' : ''}>
                   <input type="checkbox" checked={ticked.includes(i)} onChange={() => toggle(i)} disabled={phase === 'saved'} />
@@ -294,7 +293,7 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
                   </span>
                 </label>
               </li>
-            ))}
+            )))}
           </ul>
           {it.rejects?.length > 0 && (
             <div className="rejects small">
@@ -302,23 +301,12 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
               <ul>{it.rejects.map((r, i) => <li key={i}>{r}</li>)}</ul>
             </div>
           )}
-          {(it.final_answer || it.answer_figures?.length > 0) && (
-            <details open={it.answer_figures?.length > 0 && it.criteria.length === 1}>
-              <summary>Model answer</summary>
-              <Figures list={it.answer_figures} alt="Mark scheme answer" />
-              {it.final_answer?.startsWith('Answer matches the mark scheme answer shown') ? null : code && !it.final_answer.includes('```')
-                ? <pre><code>{it.final_answer}</code></pre>
-                : <Markdown>{it.final_answer || ''}</Markdown>}
-            </details>
-          )}
+          <ModelAnswer item={it} code={code} />
           {phase === 'marking' && (
-            <div className="score row">
-              <span>Your mark</span>
-              <button type="button" onClick={() => { setTouched(true); setAwarded(Math.max(0, awarded - 1)); }} disabled={awarded <= 0} aria-label="One mark less">−</button>
-              <b>{awarded} / {it.marks}</b>
-              <button type="button" onClick={() => { setTouched(true); setAwarded(Math.min(it.marks, awarded + 1)); }} disabled={awarded >= it.marks} aria-label="One mark more">+</button>
+            <MarkControl marks={it.marks} points={markPoints(it.criteria)} awarded={awarded}
+              onChange={(n) => { setTouched(true); setAwarded(n); }}>
               <button type="button" className="primary" onClick={save}>Save mark</button>
-            </div>
+            </MarkControl>
           )}
           {phase === 'saved' && (
             <div className="row">

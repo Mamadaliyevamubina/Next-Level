@@ -95,7 +95,8 @@ export default function Home() {
       {!courses && !error && <p className="muted h-error">Loading courses…</p>}
       {list.map((c) => <Course key={c.code} course={c} />)}
 
-      <section className="h-steps" aria-label="How it works">
+      <section className="h-steps" aria-labelledby="how-it-works">
+        <h2 id="how-it-works" className="visually-hidden">How it works</h2>
         {STEPS.map(([title, text], i) => (
           <div className="h-step" key={title}><i>{i + 1}</i><div><h3>{title}</h3><p>{text}</p></div></div>
         ))}
