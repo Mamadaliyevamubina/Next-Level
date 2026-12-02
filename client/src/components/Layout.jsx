@@ -161,12 +161,12 @@ function Sidebar({ user, papers, limited, onToggleTheme, dark, logout, id, hidde
   const chapterNow = new URLSearchParams(location.search).get('chapter');
   // Subject groups start open when they hold the paper being viewed (or when there is only one subject).
   const [open, setOpen] = useState(() => Object.fromEntries(groups.map((g) => [g.name, groups.length === 1])));
-  // Papers whose chapters are listed under them; the paper being viewed opens by itself.
+  // Papers whose chapters are listed under them, opened with the arrow. The paper being viewed does not open
+  // by itself: its page already shows the chapter line, and one list of chapters is enough.
   const [expanded, setExpanded] = useState({});
   useEffect(() => {
     const g = groups.find((x) => x.papers.some((p) => p.number === current));
     if (g) setOpen((o) => ({ ...o, [g.name]: true }));
-    if (current) setExpanded((e) => ({ ...e, [current]: true }));
   }, [current, papers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const badgeFor = (p) => {

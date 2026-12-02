@@ -171,7 +171,7 @@ function LoginForm({ onSwitch }) {
           <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" />
         </label>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
       <p className="auth-switch">
         No student ID yet? Ask your teacher, or <button type="button" className="link" onClick={onSwitch}>request an account</button>
