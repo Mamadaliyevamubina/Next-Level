@@ -67,7 +67,7 @@ export default function Home() {
               <Link className="h-btn light" to="/">Go to my dashboard <Icon name="arrow" /></Link>
             ) : (
               <>
-                <Link className="h-btn light" to="/signup">Create your account <Icon name="arrow" /></Link>
+                <Link className="h-btn light" to="/signup">Request an account <Icon name="arrow" /></Link>
                 <Link className="h-btn ghost" to="/login">Log in</Link>
               </>
             )}

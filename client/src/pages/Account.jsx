@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import SubjectPicker, { GradeSelect, choicesOf, choicesProblem } from '../components/SubjectPicker.jsx';
+import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem } from '../components/SubjectPicker.jsx';
 import { initials, roleLabel } from '../components/Layout.jsx';
 import { usePapers } from '../papers.js';
 
@@ -132,7 +132,7 @@ function ClassDetails() {
       <h2>My class</h2>
       <p className="muted small">Each teacher sees your progress in the subject they teach you.</p>
       <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
-      <label>Class<input value={f.class_name} onChange={(e) => setF({ ...f, class_name: e.target.value })} required /></label>
+      <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />
       <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />
       {addsTeacher && (
         <p className="notice small"><Icon name="hourglass" /> Adding a subject or changing a teacher sends your account back for approval.</p>

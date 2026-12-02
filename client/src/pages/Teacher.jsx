@@ -5,6 +5,8 @@ import { isAdmin, useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
 import Meter from '../components/Meter.jsx';
 import { initials } from '../components/Layout.jsx';
+import ClassesManager from '../components/ClassesManager.jsx';
+import StudentForm from '../components/StudentForm.jsx';
 
 const pct = (e, a) => (a ? Math.round((e / a) * 100) : null);
 
@@ -32,26 +34,56 @@ export default function Teacher() {
   const [status, setStatus] = useState(['approved', 'pending', 'rejected'].includes(params.get('status')) ? params.get('status') : 'approved');
   // The paper columns show one subject at a time, so the table stays readable.
   const [subject, setSubject] = useState('');
+  const [options, setOptions] = useState({ subjects: [], teachers: [], classes: [] });
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+  const mine = user.teaches.map((t) => t.id);
 
-  const load = () => Promise.all([api('/teacher/students'), api('/teacher/overview')])
-    .then(([s, o]) => { setStudents(s.students); setPaperCols(s.papers); setOverview(o); })
+  const load = () => Promise.all([api('/teacher/students'), api('/teacher/overview'), api('/auth/options')])
+    .then(([s, o, opts]) => { setStudents(s.students); setPaperCols(s.papers); setOverview(o); setOptions(opts); })
     .catch((e) => setError(e.message));
 
   useEffect(() => { load(); }, []);
 
-  const setStudentStatus = async (id, next) => {
+  // Runs a change, then reloads. Errors show above the student list, so the page stays usable.
+  const run = async (fn) => {
+    setActionError('');
+    setNotice('');
     try {
-      await api(`/teacher/students/${id}/status`, { method: 'POST', body: { status: next } });
+      await fn();
       await load();
     } catch (e) {
-      setError(e.message);
+      setActionError(e.message);
     }
+  };
+  const setStudentStatus = (s, next) => run(async () => {
+    const d = await api(`/teacher/students/${s.id}/status`, { method: 'POST', body: { status: next } });
+    if (next === 'approved' && d.student_id) setNotice(`${s.name} is approved. Student ID: ${d.student_id}.`);
+  });
+  const addStudent = (body) => run(async () => {
+    const d = await api('/teacher/students', { method: 'POST', body });
+    setAdding(false);
+    setNotice(`Added ${d.student.name}. Give them their student ID ${d.student.student_id} and the password ${body.password}.`);
+  });
+  const saveStudent = (s, body) => run(async () => {
+    const d = await api(`/teacher/students/${s.id}`, { method: 'PATCH', body });
+    setEditing(null);
+    setNotice(d.student ? `Saved ${s.name}.` : `${s.name} no longer takes any of your subjects.`);
+  });
+  const resetPassword = (s) => {
+    const password = window.prompt(`New password for ${s.name} (at least 8 characters):`);
+    if (password) run(async () => {
+      await api(`/teacher/students/${s.id}/password`, { method: 'POST', body: { password } });
+      setNotice(`New password for ${s.name}: ${password}`);
+    });
   };
 
   const shown = useMemo(() => (students || []).filter((s) => (
     s.status === status
     && (!klass || s.class_name === klass)
-    && (!search || `${s.name} ${s.username}`.toLowerCase().includes(search.toLowerCase()))
+    && (!search || `${s.name} ${s.username} ${s.student_id || ''}`.toLowerCase().includes(search.toLowerCase()))
   )), [students, status, klass, search]);
 
   if (error) return <p className="error">{error}</p>;
@@ -78,9 +110,24 @@ export default function Teacher() {
   return (
     <div className="stack-lg">
       <section className="card hero-card">
-        <h1>My students</h1>
-        <p className="muted">{subjects}</p>
+        <div className="row spread">
+          <div>
+            <h1>My students</h1>
+            <p className="muted">{subjects}</p>
+          </div>
+          {mine.length > 0 && !adding && <button type="button" className="btn primary" onClick={() => setAdding(true)}><Icon name="user" /> Add student</button>}
+        </div>
       </section>
+
+      {adding && (
+        <section className="card">
+          <h2>Add a student</h2>
+          <p className="muted small">The student logs in with the student ID and the password you set here. Give both to them.</p>
+          <StudentForm options={options} mine={mine} onSave={addStudent} onCancel={() => setAdding(false)} />
+        </section>
+      )}
+      {notice && <p className="ok-text">{notice}</p>}
+      {actionError && <p className="error">{actionError}</p>}
 
       <div className="stats">
         <Stat icon="users" value={approved.length} label="students in your classes" />
@@ -92,7 +139,7 @@ export default function Teacher() {
       {pending.length > 0 && (
         <section className="card">
           <h2><Icon name="hourglass" /> Waiting for approval</h2>
-          <p className="muted small">These students signed up and chose you as their teacher. Approve the ones in your class.</p>
+          <p className="muted small">These students asked for an account and chose you as their teacher. Approve the ones in your class: they get a student ID to log in with.</p>
           <ul className="plain">
             {pending.map((s) => (
               <li key={s.id} className="pending-row">
@@ -102,8 +149,8 @@ export default function Teacher() {
                   <br />
                   <span className="muted small">Class {s.class_name} · {s.subject_name} · signed up {timeAgo(s.created_at)}</span>
                 </span>
-                <button type="button" className="btn primary sm" onClick={() => setStudentStatus(s.id, 'approved')}><Icon name="check" /> Approve</button>
-                <button type="button" className="btn sm" onClick={() => setStudentStatus(s.id, 'rejected')}><Icon name="x" /> Reject</button>
+                <button type="button" className="btn primary sm" onClick={() => setStudentStatus(s, 'approved')}><Icon name="check" /> Approve</button>
+                <button type="button" className="btn sm" onClick={() => setStudentStatus(s, 'rejected')}><Icon name="x" /> Reject</button>
               </li>
             ))}
           </ul>
@@ -143,7 +190,7 @@ export default function Teacher() {
       <section className="card">
         <div className="toolbar">
           <h2 className="grow">Students</h2>
-          <span className="search-box"><Icon name="search" /><input type="search" placeholder="Search name or login" value={search} onChange={(e) => setSearch(e.target.value)} /></span>
+          <span className="search-box"><Icon name="search" /><input type="search" placeholder="Search name, ID or login" value={search} onChange={(e) => setSearch(e.target.value)} /></span>
           <select value={klass} onChange={(e) => setKlass(e.target.value)}>
             <option value="">All classes</option>
             {classes.map((c) => <option key={c} value={c}>{c || 'No class'}</option>)}
@@ -171,12 +218,16 @@ export default function Teacher() {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((s) => (
+                {shown.map((s) => (editing === s.id ? (
+                  <tr key={s.id}><td colSpan={8 + cols.length}>
+                    <StudentForm student={s} options={options} mine={mine} onSave={(body) => saveStudent(s, body)} onCancel={() => setEditing(null)} />
+                  </td></tr>
+                ) : (
                   <tr key={s.id}>
                     <td>
                       <Link to={`/teacher/student/${s.id}`} className="who-cell">
                         <span className="avatar sm">{initials(s.name)}</span>
-                        <span><b>{s.name}</b><br /><span className="muted small">@{s.username}{isAdmin(user) && s.teacher_name ? ` · ${s.teacher_name}` : ''}</span></span>
+                        <span><b>{s.name}</b><br /><span className="muted small">{s.student_id ? `ID ${s.student_id}` : `@${s.username}`}{isAdmin(user) && s.teacher_name ? ` · ${s.teacher_name}` : ''}</span></span>
                       </Link>
                     </td>
                     <td>{s.class_name}</td>
@@ -192,16 +243,20 @@ export default function Teacher() {
                     <td className="muted small">{timeAgo(s.last_attempt || s.last_seen_at)}</td>
                     <td><div className="row nowrap">
                       <Link to={`/teacher/student/${s.id}`} className="btn sm">View</Link>
-                      {s.status === 'approved' && <button type="button" className="btn sm ghost" onClick={() => setStudentStatus(s.id, 'rejected')}>Block</button>}
-                      {s.status !== 'approved' && <button type="button" className="btn sm primary" onClick={() => setStudentStatus(s.id, 'approved')}>Approve</button>}
+                      <button type="button" className="btn sm" onClick={() => setEditing(s.id)}>Edit</button>
+                      <button type="button" className="btn sm ghost" onClick={() => resetPassword(s)} title="Set a new password"><Icon name="lock" size={14} /></button>
+                      {s.status === 'approved' && <button type="button" className="btn sm ghost" onClick={() => setStudentStatus(s, 'rejected')}>Block</button>}
+                      {s.status !== 'approved' && <button type="button" className="btn sm primary" onClick={() => setStudentStatus(s, 'approved')}>Approve</button>}
                     </div></td>
                   </tr>
-                ))}
+                )))}
               </tbody>
             </table>
           </div>
         )}
       </section>
+
+      <ClassesManager admin={isAdmin(user)} teachers={options.teachers} onChange={load} />
     </div>
   );
 }

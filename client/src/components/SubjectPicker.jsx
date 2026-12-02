@@ -91,3 +91,23 @@ export function choicesProblem(grade, choices) {
   if (choices.some((c) => c.teacher_id === '')) return 'Choose your teacher for every subject you ticked.';
   return '';
 }
+
+// The student's class, from the school's class list (classes from /api/auth/options or /api/classes).
+// Only classes for the chosen grade (or for any grade) are offered. While the school has no classes yet,
+// or when talking to an older API that sends none, the class is typed in instead.
+export function ClassSelect({ classes, grade, value, onChange, label = 'Class' }) {
+  const list = (classes || []).filter((c) => !c.grade || !grade || c.grade === Number(grade));
+  if (!classes?.length) {
+    return <label>{label}<input value={value} onChange={(e) => onChange(e.target.value)} placeholder="e.g. 10B or 12A" required /></label>;
+  }
+  const known = list.some((c) => c.name === value);
+  return (
+    <label>
+      {label}
+      <select value={known ? value : ''} onChange={(e) => onChange(e.target.value)} required>
+        <option value="">{list.length ? 'Choose a class' : 'No classes for this grade yet'}</option>
+        {list.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+      </select>
+    </label>
+  );
+}

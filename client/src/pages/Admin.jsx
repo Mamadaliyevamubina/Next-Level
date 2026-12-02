@@ -4,7 +4,8 @@ import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
 import { initials } from '../components/Layout.jsx';
-import SubjectPicker, { GradeSelect, choicesOf, choicesProblem } from '../components/SubjectPicker.jsx';
+import ClassesManager from '../components/ClassesManager.jsx';
+import SubjectPicker, { ClassSelect, GradeSelect, LEVEL_NAMES, choicesOf, choicesProblem, levelOf } from '../components/SubjectPicker.jsx';
 import { Stat, timeAgo } from './Teacher.jsx';
 
 const ROLE_LABELS = { student: 'Student', teacher: 'Teacher', admin: 'Admin', super_admin: 'Super admin' };
@@ -109,8 +110,10 @@ export default function Admin() {
           onCreate={(body) => run(async () => {
             const d = await api('/admin/users', { method: 'POST', body });
             setCreating(false);
-            return d;
-          }, `Account created for ${body.name}. They can log in as @${body.username}.`)} />
+            setNotice(d.user.student_id
+              ? `Account created for ${d.user.name}. Student ID: ${d.user.student_id}. They log in with this ID and the password you set.`
+              : `Account created for ${d.user.name}. They can log in as @${d.user.username}.`);
+          })} />
       )}
 
       {notice && <p className="ok-text">{notice}</p>}
@@ -119,7 +122,7 @@ export default function Admin() {
       <section className="card">
         <div className="toolbar">
           <h2 className="grow">Accounts</h2>
-          <span className="search-box"><Icon name="search" /><input type="search" placeholder="Name, login, email or class" value={search} onChange={(e) => setSearch(e.target.value)} /></span>
+          <span className="search-box"><Icon name="search" /><input type="search" placeholder="Name, student ID, login, email or class" value={search} onChange={(e) => setSearch(e.target.value)} /></span>
           <select value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="">All roles</option>
             {Object.entries(ROLE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -151,6 +154,9 @@ export default function Admin() {
           </div>
         )}
       </section>
+
+      <SubjectsManager onChange={load} />
+      <ClassesManager admin teachers={options.teachers} onChange={load} />
     </div>
   );
 }
@@ -170,7 +176,7 @@ function UserRow({ u, me, roles, superAdmin, editing, options, onEdit, onSave, o
             <span>
               {u.role === 'student' ? <Link to={`/teacher/student/${u.id}`}><b>{u.name}</b></Link> : <b>{u.name}</b>}
               {me && <span className="badge" style={{ marginLeft: 6 }}>you</span>}
-              <br /><span className="muted small">@{u.username}{u.email ? ` · ${u.email}` : ''}</span>
+              <br /><span className="muted small">{u.student_id ? <>ID <b>{u.student_id}</b> · </> : ''}@{u.username}{u.email ? ` · ${u.email}` : ''}</span>
             </span>
           </span>
         </td>
@@ -207,7 +213,7 @@ function UserRow({ u, me, roles, superAdmin, editing, options, onEdit, onSave, o
 
 function EditUser({ u, options, onSave, onCancel }) {
   const [f, setF] = useState({
-    name: u.name, email: u.email || '', class_name: u.class_name, grade: String(u.grade || ''),
+    name: u.name, email: u.email || '', class_name: u.class_name, grade: String(u.grade || ''), student_id: u.student_id || '',
     subjects: u.teaches.map((t) => t.id),
   });
   const [choices, setChoices] = useState(() => choicesOf(u));
@@ -221,6 +227,7 @@ function EditUser({ u, options, onSave, onCancel }) {
       setProblem(p);
       if (p) return;
       Object.assign(body, { class_name: f.class_name, grade: Number(f.grade), subjects: choices });
+      if (f.student_id.trim() && f.student_id.trim() !== u.student_id) body.student_id = f.student_id.trim();
     }
     if (u.role === 'teacher') body.subjects = f.subjects;
     onSave(body);
@@ -230,10 +237,14 @@ function EditUser({ u, options, onSave, onCancel }) {
       <div className="grid three">
         <label>Name<input value={f.name} onChange={set('name')} required /></label>
         <label>Email<input type="email" value={f.email} onChange={set('email')} /></label>
-        {u.role === 'student' && <label>Class<input value={f.class_name} onChange={set('class_name')} required /></label>}
+        {u.role === 'student' && (
+          <label>Student ID<input value={f.student_id} onChange={set('student_id')} pattern="[A-Za-z0-9\-]{4,20}" title="4–20 letters, digits or dashes"
+            placeholder={u.status === 'approved' ? '' : 'Given when approved'} /></label>
+        )}
         {u.role === 'student' && (
           <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
         )}
+        {u.role === 'student' && <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
       </div>
       {u.role === 'student' && <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />}
       {u.role === 'teacher' && <SubjectChecks subjects={options.subjects} value={f.subjects} onChange={(subjects) => setF({ ...f, subjects })} />}
@@ -266,14 +277,17 @@ function SubjectChecks({ subjects, value, onChange }) {
 function NewUser({ roles, options, onCreate, onCancel }) {
   const [f, setF] = useState({
     role: roles.includes('teacher') ? 'teacher' : roles[0], name: '', username: '', email: '', password: '',
-    subjects: [], class_name: '', grade: '',
+    subjects: [], class_name: '', grade: '', student_id: '',
   });
   const [choices, setChoices] = useState([]);
   const [problem, setProblem] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = (e) => {
     e.preventDefault();
-    const body = { role: f.role, name: f.name, username: f.username, email: f.email, password: f.password };
+    const body = { role: f.role, name: f.name, email: f.email, password: f.password };
+    // A student logs in with their student ID; staff log in with a login name.
+    if (f.role === 'student') body.student_id = f.student_id.trim();
+    else body.username = f.username;
     if (f.role === 'teacher') body.subjects = f.subjects;
     if (f.role === 'student') {
       const p = choicesProblem(f.grade, choices);
@@ -293,13 +307,18 @@ function NewUser({ roles, options, onCreate, onCancel }) {
           </select>
         </label>
         <label>Full name<input value={f.name} onChange={set('name')} required /></label>
-        <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>
+        {f.role === 'student' ? (
+          <label><span>Student ID <span className="label-note">(empty: the site picks one)</span></span>
+            <input value={f.student_id} onChange={set('student_id')} pattern="[A-Za-z0-9\-]{4,20}" title="4–20 letters, digits or dashes" placeholder="e.g. 482917" /></label>
+        ) : (
+          <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>
+        )}
         <label>Email <span className="label-note">(optional)</span><input type="email" value={f.email} onChange={set('email')} /></label>
         <label>Password<input type="text" value={f.password} onChange={set('password')} minLength={8} required autoComplete="new-password" /></label>
-        {f.role === 'student' && <label>Class<input value={f.class_name} onChange={set('class_name')} required /></label>}
         {f.role === 'student' && (
           <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
         )}
+        {f.role === 'student' && <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
       </div>
       {f.role === 'student' && <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />}
       {f.role === 'teacher' && <SubjectChecks subjects={options.subjects} value={f.subjects} onChange={(subjects) => setF({ ...f, subjects })} />}
@@ -310,6 +329,96 @@ function NewUser({ roles, options, onCreate, onCancel }) {
       <div className="row">
         <button type="submit" className="btn primary">Create account</button>
         <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+// Subjects: add, rename and remove. The level follows from the Cambridge code (0… IGCSE, 9… AS & A Level).
+// A new subject has no past papers until a question bank is loaded for it; students and teachers can join it at once.
+function SubjectsManager({ onChange }) {
+  const [subjects, setSubjects] = useState(null);
+  const [editing, setEditing] = useState(null); // a subject id, or 'new'
+  const [error, setError] = useState('');
+  const load = () => api('/admin/subjects').then((d) => setSubjects(d.subjects)).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
+
+  const run = async (fn) => {
+    setError('');
+    try {
+      await fn();
+      setEditing(null);
+      await load();
+      onChange?.();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const save = (s, body) => run(() => (s
+    ? api(`/admin/subjects/${s.id}`, { method: 'PATCH', body })
+    : api('/admin/subjects', { method: 'POST', body })));
+  const remove = (s) => {
+    if (window.confirm(`Remove ${s.name}? Teachers who teach it stop teaching it.`)) run(() => api(`/admin/subjects/${s.id}`, { method: 'DELETE' }));
+  };
+
+  return (
+    <section className="card">
+      <div className="toolbar">
+        <h2 className="grow"><Icon name="list" /> Subjects</h2>
+        {editing !== 'new' && <button type="button" className="btn sm primary" onClick={() => setEditing('new')}>Add subject</button>}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {editing === 'new' && <SubjectForm onSave={(body) => save(null, body)} onCancel={() => setEditing(null)} />}
+      {!subjects ? <p className="muted">Loading…</p> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Subject</th><th>Level</th><th className="num">Questions</th><th>Teachers</th><th className="num">Students</th><th /></tr></thead>
+            <tbody>
+              {subjects.map((s) => (editing === s.id ? (
+                <tr key={s.id}><td colSpan={6}><SubjectForm s={s} onSave={(body) => save(s, body)} onCancel={() => setEditing(null)} /></td></tr>
+              ) : (
+                <tr key={s.id}>
+                  <td><b>{s.name}</b><br /><span className="muted small">{s.code}</span></td>
+                  <td>{LEVEL_NAMES[levelOf(s)]}</td>
+                  <td className="num">{s.questions ? s.questions.toLocaleString() : <span className="muted">none yet</span>}</td>
+                  <td className="small">{s.teachers.map((t) => t.name).join(', ') || <span className="muted">No teacher</span>}</td>
+                  <td className="num">{s.students}</td>
+                  <td><div className="row nowrap">
+                    <button type="button" className="btn sm" onClick={() => setEditing(s.id)}>Edit</button>
+                    {!s.papers && <button type="button" className="btn sm ghost" onClick={() => remove(s)} disabled={s.students > 0}
+                      title={s.students ? 'Take its students off it first' : 'Remove subject'}><Icon name="trash" size={14} /></button>}
+                  </div></td>
+                </tr>
+              )))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="muted small">Give teachers a subject with Edit on their account in the list above.</p>
+    </section>
+  );
+}
+
+function SubjectForm({ s, onSave, onCancel }) {
+  const [f, setF] = useState({ code: s?.code || '', name: s?.name || '' });
+  const level = /^\d{4}$/.test(f.code) ? LEVEL_NAMES[levelOf({ code: f.code })] : '';
+  const submit = (e) => {
+    e.preventDefault();
+    onSave({ code: f.code.trim(), name: f.name.trim() });
+  };
+  return (
+    <form className="stack" onSubmit={submit}>
+      <div className="grid three">
+        <label>Cambridge code
+          <input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} pattern="\d{4}" title="The 4-digit syllabus code, e.g. 0625"
+            placeholder="e.g. 0625" required disabled={s?.papers > 0} autoFocus={!s} />
+        </label>
+        <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Physics IGCSE (0625)" required /></label>
+        <label>Level<input value={level} disabled placeholder="From the code" /></label>
+      </div>
+      <div className="row">
+        <button type="submit" className="btn primary sm">{s ? 'Save' : 'Add subject'}</button>
+        <button type="button" className="btn ghost sm" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );

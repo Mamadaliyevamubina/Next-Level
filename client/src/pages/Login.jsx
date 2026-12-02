@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { DMark } from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
-import SubjectPicker, { GradeSelect, choicesProblem } from '../components/SubjectPicker.jsx';
+import SubjectPicker, { ClassSelect, GradeSelect, choicesProblem } from '../components/SubjectPicker.jsx';
 
 // The subjects, drawn as stations on the brand panel's metro line (colour = the subject's line).
 const ROUTE = [
@@ -163,8 +163,8 @@ function LoginForm({ onSwitch }) {
       <p className="muted auth-sub">Log in to continue your practice.</p>
       <form className="auth-card" onSubmit={submit}>
         <label>
-          Login name
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Enter your login name" autoComplete="username" autoFocus required />
+          Student ID or login name
+          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. 482917" autoComplete="username" autoFocus required />
         </label>
         <label>
           Password
@@ -174,7 +174,7 @@ function LoginForm({ onSwitch }) {
         <button className="btn primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
       <p className="auth-switch">
-        New student? <button type="button" className="link" onClick={onSwitch}>Create your account</button>
+        No student ID yet? Ask your teacher, or <button type="button" className="link" onClick={onSwitch}>request an account</button>
       </p>
     </div>
   );
@@ -216,8 +216,8 @@ function RegisterForm({ onSwitch }) {
 
   return (
     <div className="auth-box wide">
-      <h1 className="auth-title">Join your class</h1>
-      <p className="muted auth-sub">Create your account. Your teacher approves it before you can start.</p>
+      <h1 className="auth-title">Request an account</h1>
+      <p className="muted auth-sub">Your teacher checks your request. Once approved you get a student ID and can start; you can log in with it or with your login name.</p>
       <form className="auth-card grid-form" onSubmit={submit}>
         <label className="span2">Full name<input value={f.name} onChange={set('name')} placeholder="e.g. Mubina Mamadaliyeva" autoComplete="name" required /></label>
         <label>
@@ -230,13 +230,13 @@ function RegisterForm({ onSwitch }) {
 
         <p className="span2 form-section"><Icon name="school" /> Your class</p>
         <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
-        <label>Class<input value={f.class_name} onChange={set('class_name')} placeholder="e.g. 10B or 12A" required /></label>
+        <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />
         <div className="span2">
           <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />
         </div>
 
         {error && <p className="error span2">{error}</p>}
-        <button className="btn primary block span2" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+        <button className="btn primary block span2" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
       </form>
       <p className="auth-switch">
         Already have an account? <button type="button" className="link" onClick={onSwitch}>Log in</button>
