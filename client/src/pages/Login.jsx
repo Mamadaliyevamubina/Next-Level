@@ -205,6 +205,8 @@ function RegisterForm({ onSwitch }) {
       await signIn('register', {
         name: f.name, username: f.username, email: f.email, password: f.password,
         grade: Number(f.grade), class_name: f.class_name, subjects: choices,
+        // Older API versions take a single subject and teacher; newer ones use "subjects" and ignore these.
+        subject_id: choices[0]?.subject_id, teacher_id: choices[0]?.teacher_id,
       });
     } catch (err) {
       setError(err.message);
