@@ -113,10 +113,10 @@ export default function OpenPaper() {
         <div className="row">
           {firstNew && (
             <Link to={`/paper/${number}/q/${firstNew.id}?${params}`} className="btn primary">
-              {current ? `Practise ${current.name}` : 'Start practising'} <Icon name="arrow" size={16} />
+              {current ? `Practise ${current.name}` : 'Practise next question'} <Icon name="arrow" size={16} />
             </Link>
           )}
-          <span className="muted small">Progress is saved in this browser. <Link to="/signup">Create an account</Link> for AI marking and saved progress.</span>
+          <span className="muted small">Progress is saved in this browser. <Link to="/signup">Request an account</Link> for AI marking and saved progress.</span>
         </div>
       </header>
 

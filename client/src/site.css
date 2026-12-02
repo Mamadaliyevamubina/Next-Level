@@ -38,6 +38,7 @@
 .site-menu a b { font-weight: 600; font-size: .95rem; }
 .site-menu a span { font-size: .8rem; color: var(--ink2); }
 .site-burger { display: none !important; }
+.site-nav-account { display: none; }
 @media (max-width: 980px) {
   .site-burger { display: grid !important; }
   .site-nav {
@@ -55,7 +56,9 @@
 @media (max-width: 560px) {
   .site-header .logo-text small { display: none; }
   .site-header { gap: 8px; }
-  .site-login { display: none !important; }
+  .site-request { display: none !important; }
+  .site-header.nav-open .site-nav-account { display: grid; gap: 8px; padding: 10px 6px 4px; margin-top: 6px; border-top: 1px solid var(--line); }
+  .site-login { border: 1px solid var(--line) !important; }
 }
 
 /* Footer */
@@ -123,6 +126,7 @@
 
 /* Courses as lines, papers as stations. */
 .h-course { --line-c: var(--line-cs); margin-top: 56px; }
+.home.in-app .h-course { margin-top: 18px; }
 .h-course.line-chem { --line-c: var(--line-chem); }
 .h-course.line-bio { --line-c: var(--line-bio); }
 .h-course-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 0; padding-bottom: 18px; }

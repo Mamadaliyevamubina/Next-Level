@@ -56,6 +56,24 @@ export default function Home() {
   const total = list.reduce((t, c) => t + c.questions, 0);
   const paperCount = list.reduce((t, c) => t + c.papers.length, 0);
 
+  // Logged in, this page is the course index inside the app: the same title card as every app page,
+  // no marketing banner and no "how it works" for someone who is already practising.
+  if (user) {
+    return (
+      <div className="home in-app stack-lg">
+        <section className="card hero-card">
+          <h1>All courses</h1>
+          <p className="muted">
+            {courses ? `${list.length} courses · ${paperCount} papers · ${fmt(total)} question parts. Open any paper to practise it.` : 'Every Cambridge paper on Next Level.'}
+          </p>
+        </section>
+        {error && <p className="error">Could not load the courses: {error}</p>}
+        {!courses && !error && <p className="muted">Loading courses…</p>}
+        {list.map((c) => <Course key={c.code} course={c} />)}
+      </div>
+    );
+  }
+
   return (
     <div className="home">
       <section className="h-hero">
@@ -63,14 +81,8 @@ export default function Home() {
           <h1>Practise smarter.<br /><span>Reach the next level.</span></h1>
           <p>Cambridge IGCSE and A Level Computer Science, Chemistry and Biology past-paper questions, sorted by topic and checked against the official mark scheme point by point.</p>
           <div className="h-cta">
-            {user ? (
-              <Link className="h-btn light" to="/">Go to my dashboard <Icon name="arrow" /></Link>
-            ) : (
-              <>
-                <Link className="h-btn light" to="/signup">Request an account <Icon name="arrow" /></Link>
-                <Link className="h-btn ghost" to="/login">Log in</Link>
-              </>
-            )}
+            <Link className="h-btn light" to="/signup">Request an account <Icon name="arrow" /></Link>
+            <Link className="h-btn ghost" to="/login">Log in</Link>
           </div>
           <div className="h-facts">
             <div><b>{courses ? fmt(total) : '…'}</b><span>question parts</span></div>

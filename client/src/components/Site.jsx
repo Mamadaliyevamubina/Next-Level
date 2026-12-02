@@ -71,11 +71,16 @@ export function SiteHeader() {
       <nav className="site-nav" aria-label="Main">
         <NavLink to="/" end>Home</NavLink>
         {menuGroups(courses).map(([level, list]) => <Dropdown key={level} label={level} courses={list} current={location.pathname} />)}
+        {/* Phones: the header has room for one button, so both account actions also live in the menu. */}
+        <div className="site-nav-account">
+          <Link to="/login" className="btn"><Icon name="user" size={16} /> Log in</Link>
+          <Link to="/signup" className="btn primary">Request an account</Link>
+        </div>
       </nav>
       <div className="topbar-actions">
         <ThemeButton />
         <Link to="/login" className="btn sm ghost site-login"><Icon name="user" size={16} /> Log in</Link>
-        <Link to="/signup" className="btn sm primary">Sign up</Link>
+        <Link to="/signup" className="btn sm primary site-request">Request an account</Link>
         <button type="button" className="icon-btn site-burger" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
           <Icon name="menu" />
         </button>
