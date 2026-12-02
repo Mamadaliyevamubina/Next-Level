@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { dayTime } from '../catalog.js';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Markdown from '../components/Markdown.jsx';
-import { MarksTag, MarksHint } from '../components/Marks.jsx';
+import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints } from '../components/Marks.jsx';
 import { ScoreBadge } from '../components/Meter.jsx';
 import ExaminerReport from '../components/ExaminerReport.jsx';
 import Icon from '../components/Icon.jsx';
@@ -14,12 +15,48 @@ export const CODE_TYPES = new Set(['code', 'pseudocode', 'sql', 'trace']);
 export const isContextFigure = (src) => /-(stem|ctx)-\d+\.jpg$/.test(src);
 
 // Diagrams, tables and flowcharts cropped from the past paper or mark scheme.
+// Each opens at full size on tap, so the printed exam text stays readable on a phone.
 export function Figures({ list, alt }) {
+  const dialog = useRef(null);
+  const [open, setOpen] = useState(null);
+  useEffect(() => { if (open) dialog.current?.showModal(); }, [open]);
   if (!list?.length) return null;
   return (
     <div className="figures">
-      {list.map((src) => <img key={src} src={`/${src}`} alt={alt} loading="lazy" />)}
+      {list.map((src) => (
+        <button key={src} type="button" className="figure-btn" onClick={() => setOpen(src)} aria-label="Open the picture at full size">
+          <img src={`/${src}`} alt={alt} loading="lazy" />
+          <span className="figure-zoom" aria-hidden="true"><Icon name="search" size={14} /> Full size</span>
+        </button>
+      ))}
+      <p className="figure-hint muted small">Tap a picture to see it full size.</p>
+      {open && (
+        <dialog ref={dialog} className="figure-dialog" onClose={() => setOpen(null)} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
+          <div className="figure-dialog-bar">
+            <span className="muted small">Pinch or scroll to read every part.</span>
+            <button type="button" onClick={() => dialog.current.close()}><Icon name="x" size={16} /> Close</button>
+          </div>
+          <div className="figure-dialog-body"><img src={`/${open}`} alt={alt} /></div>
+        </dialog>
+      )}
     </div>
+  );
+}
+
+// The mark scheme's model answer. When it is a picture, the picture is the answer: its text goes in the
+// alt text instead of being printed again underneath.
+export function ModelAnswer({ item, code }) {
+  const figs = item.answer_figures || [];
+  const text = item.final_answer || '';
+  if (!text && !figs.length) return null;
+  const sameAsShown = text.startsWith('Answer matches the mark scheme answer shown');
+  return (
+    <details open={figs.length > 0 && item.criteria.length === 1}>
+      <summary>Model answer</summary>
+      {figs.length > 0
+        ? <Figures list={figs} alt={sameAsShown || !text ? 'Mark scheme answer' : `Mark scheme answer: ${text.replace(/[`*#|]/g, '')}`} />
+        : code && !text.includes('```') ? <pre><code>{text}</code></pre> : <Markdown>{text}</Markdown>}
+    </details>
   );
 }
 const draftKey = (id) => `nl-draft-${id}`;
@@ -151,8 +188,8 @@ function QuestionView({ data, setData }) {
       )}
       <div className="card">
         {/* An image of the whole part already shows the wording, so show only the image (wording kept as alt text). */}
-        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <Markdown>{q.prompt}</Markdown>}
-        <MarksTag marks={q.marks} />
+        {/* A cropped figure already ends with the printed [n] tag. */}
+        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <><Markdown>{q.prompt}</Markdown><MarksTag marks={q.marks} /></>}
       </div>
 
       <label className="answer">
@@ -223,7 +260,7 @@ function QuestionView({ data, setData }) {
             {q.max_note && ` ${q.max_note}.`}
           </p>
           <ul className={`plain criteria${phase === 'checked' ? ' read-only' : ''}`}>
-            {q.criteria.map((c, i) => (
+            {q.criteria.map((c, i) => (isSchemeHeading(c) ? <li key={i} className="criteria-head">{c.point}</li> : (
               <li key={i}>
                 <label className={phase === 'checked' ? (ticked.includes(i) ? 'met' : 'missed') : ticked.includes(i) ? 'checked' : ''}>
                   {phase === 'checked' && <Icon name={ticked.includes(i) ? 'check' : 'x'} size={16} className={ticked.includes(i) ? 'met-icon' : 'missed-icon'} />}
@@ -234,7 +271,7 @@ function QuestionView({ data, setData }) {
                   </span>
                 </label>
               </li>
-            ))}
+            )))}
           </ul>
           {q.rejects.length > 0 && (
             <div className="rejects small">
@@ -242,15 +279,7 @@ function QuestionView({ data, setData }) {
               <ul>{q.rejects.map((r, i) => <li key={i}>{r}</li>)}</ul>
             </div>
           )}
-          {(q.final_answer || q.answer_figures?.length > 0) && (
-            <details open={q.answer_figures?.length > 0 && q.criteria.length === 1}>
-              <summary>Model answer</summary>
-              <Figures list={q.answer_figures} alt="Mark scheme answer" />
-              {q.final_answer.startsWith('Answer matches the mark scheme answer shown') ? null : CODE_TYPES.has(q.answer_type) && !q.final_answer.includes('```')
-                ? <pre><code>{q.final_answer}</code></pre>
-                : <Markdown>{q.final_answer}</Markdown>}
-            </details>
-          )}
+          <ModelAnswer item={q} code={CODE_TYPES.has(q.answer_type)} />
 
           {phase === 'checked' && (
             <div className="row">
@@ -259,13 +288,10 @@ function QuestionView({ data, setData }) {
             </div>
           )}
           {phase !== 'checked' && (
-          <div className="score row">
-            <span>Your mark</span>
-            <button type="button" onClick={() => { setTouchedScore(true); setAwarded(Math.max(0, awarded - 1)); }} disabled={phase === 'saved' || awarded <= 0}>−</button>
-            <b>{awarded} / {q.marks}</b>
-            <button type="button" onClick={() => { setTouchedScore(true); setAwarded(Math.min(q.marks, awarded + 1)); }} disabled={phase === 'saved' || awarded >= q.marks}>+</button>
+          <MarkControl marks={q.marks} points={markPoints(q.criteria)} awarded={awarded} disabled={phase === 'saved'}
+            onChange={(n) => { setTouchedScore(true); setAwarded(n); }}>
             {phase === 'marking' && <button type="button" className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save mark'}</button>}
-          </div>
+          </MarkControl>
           )}
           {error && <p className="error">{error}</p>}
           {phase === 'saved' && (
@@ -288,7 +314,7 @@ function QuestionView({ data, setData }) {
               <li key={a.id}>
                 <details>
                   <summary className="row spread">
-                    <span className="muted small">{new Date(a.created_at).toLocaleString()}</span>
+                    <span className="muted small">{dayTime(a.created_at)}</span>
                     <ScoreBadge awarded={a.awarded} marks={a.marks} markedBy={a.marked_by} />
                   </summary>
                   <pre className="past">{a.answer || '(no answer written)'}</pre>

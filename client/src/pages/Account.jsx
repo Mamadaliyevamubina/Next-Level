@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { day } from '../catalog.js';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
@@ -92,7 +93,7 @@ function Profile() {
       <label>Full name<input value={f.name} onChange={set('name')} required /></label>
       <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>
       <label><span>Email <span className="label-note">(optional, you can also log in with it)</span></span><input type="email" value={f.email} onChange={set('email')} /></label>
-      <p className="muted small">Member since {new Date(user.created_at).toLocaleDateString()}</p>
+      <p className="muted small">Member since {day(user.created_at)}</p>
       {note}
       <div><button className="btn primary" disabled={state.busy}>Save profile</button></div>
     </form>

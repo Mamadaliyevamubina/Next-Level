@@ -36,7 +36,7 @@ export default function ClassesManager({ admin = false, teachers = [], onChange 
   return (
     <section className="card">
       <div className="toolbar">
-        <h2 className="grow"><Icon name="school" /> Classes</h2>
+        <h2 className="grow"><Icon name="school" /> Manage classes</h2>
         {editing !== 'new' && <button type="button" className="btn sm primary" onClick={() => setEditing('new')}>Add class</button>}
       </div>
       <p className="muted small">
@@ -45,7 +45,7 @@ export default function ClassesManager({ admin = false, teachers = [], onChange 
       </p>
       {error && <p className="error">{error}</p>}
       {editing === 'new' && <ClassForm admin={admin} teachers={teachers} onSave={(body) => save(null, body)} onCancel={() => setEditing(null)} />}
-      {!classes ? <p className="muted">Loading…</p> : classes.length === 0 ? <p className="muted">No classes yet. Add the first one, e.g. 9A.</p> : (
+      {!classes ? (error ? null : <p className="muted">Loading…</p>) : classes.length === 0 ? <p className="muted">No classes yet. Add the first one, e.g. 9A.</p> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Class</th><th>Grade</th><th>Teacher</th><th className="num">Students</th><th /></tr></thead>

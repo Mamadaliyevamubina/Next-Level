@@ -20,7 +20,7 @@ function Trend({ weeks }) {
   const first = pct(active[0]);
   const last = pct(active[active.length - 1]);
   const diff = last - first;
-  const label = (w) => new Date(`${w.week}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const label = (w) => new Date(`${w.week}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return (
     <>
       <p className="trend-lead">

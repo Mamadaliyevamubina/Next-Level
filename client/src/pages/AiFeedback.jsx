@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { dayTime } from '../catalog.js';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
@@ -82,7 +83,7 @@ export default function AiFeedback() {
                 <span className="avatar sm">{initials(f.student_name)}</span>
                 <span>
                   <Link to={`/teacher/student/${f.student_id}`}><b>{f.student_name}</b></Link>
-                  <span className="muted small">{f.class_name ? ` · Class ${f.class_name}` : ''} · {new Date(f.created_at).toLocaleString()}</span>
+                  <span className="muted small">{f.class_name ? ` · Class ${f.class_name}` : ''} · {dayTime(f.created_at)}</span>
                 </span>
               </span>
               <ScoreBadge awarded={f.awarded} marks={f.marks} />

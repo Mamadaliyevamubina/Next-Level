@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { day, dayTime } from '../catalog.js';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
@@ -35,7 +36,7 @@ export default function StudentDetail() {
           <h1>{s.name}</h1>
           <p className="muted">@{s.username} · Class {s.class_name || '—'} · {s.subject_name || 'No subject'} · Teacher {s.teacher_name || '—'}</p>
           <p className="muted small">
-            Joined {new Date(s.created_at).toLocaleDateString()} · last seen {timeAgo(s.last_seen_at)}{s.email ? ` · ${s.email}` : ''}
+            Joined {day(s.created_at)} · last seen {timeAgo(s.last_seen_at)}{s.email ? ` · ${s.email}` : ''}
           </p>
         </div>
         <div className="row">
@@ -111,8 +112,8 @@ export default function StudentDetail() {
                 <Link to={`/teacher/assignments/${a.id}`} className="rail-item">
                   <Meter earned={a.earned} available={a.answered ? a.marks : 0} label={a.title} />
                   <span className="muted small">
-                    {a.answered} / {a.questions} answered · {a.earned} / {a.marks} marks · {a.submitted_at ? `handed in ${new Date(a.submitted_at).toLocaleDateString()}` : 'not handed in'}
-                    {a.due_at ? ` · due ${new Date(a.due_at).toLocaleDateString()}` : ''}
+                    {a.answered} / {a.questions} answered · {a.earned} / {a.marks} marks · {a.submitted_at ? `handed in ${day(a.submitted_at)}` : 'not handed in'}
+                    {a.due_at ? ` · due ${day(a.due_at)}` : ''}
                   </span>
                 </Link>
               </li>
@@ -131,7 +132,7 @@ export default function StudentDetail() {
                   <summary>
                     <span className="grow">
                       <b>{r.paper_label} · {r.exam_label} · Q{r.label}</b>
-                      <span className="muted small"> · {r.subtopic} · {new Date(r.created_at).toLocaleString()}</span>
+                      <span className="muted small"> · {r.subtopic} · {dayTime(r.created_at)}</span>
                     </span>
                     <ScoreBadge awarded={r.awarded} marks={r.marks} />
                   </summary>

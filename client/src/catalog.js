@@ -70,3 +70,7 @@ export const sortCourses = (courses) => [...courses].sort((a, b) => {
 });
 
 export const fmt = (n) => n.toLocaleString('en-GB');
+
+// Dates as people in Uzbekistan read them ("18 Nov 2026"), not the browser's US default ("11/18/2026").
+export const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export const dayTime = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

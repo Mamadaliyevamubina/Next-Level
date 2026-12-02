@@ -33,6 +33,7 @@ const PATHS = {
   terminal: 'm4 17 6-6-6-6M12 19h8',
   chevron: 'm6 9 6 6 6-6',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   home: 'm3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10ZM9 22V12h6v10',
 };
 

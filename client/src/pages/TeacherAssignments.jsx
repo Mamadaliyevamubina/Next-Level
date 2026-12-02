@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { day } from '../catalog.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { isAdmin, useAuth } from '../auth.jsx';
@@ -59,7 +60,7 @@ export default function TeacherAssignments() {
                     <td>{a.due_at ? formatDate(a.due_at) : <span className="muted">—</span>}</td>
                     <td>{a.started} / {a.students}</td>
                     <td><span className={`badge ${a.students && a.submitted === a.students ? 'ok' : ''}`}>{a.submitted} / {a.students}</span></td>
-                    <td className="muted small">{new Date(a.created_at).toLocaleDateString()}</td>
+                    <td className="muted small">{day(a.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

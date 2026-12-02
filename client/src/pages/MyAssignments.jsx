@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import { dayTime } from '../catalog.js';
 import Icon from '../components/Icon.jsx';
 import Meter from '../components/Meter.jsx';
 
-export const formatDate = (d) => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+export const formatDate = dayTime;
 
 // Where a student stands on an assignment: handed in, overdue, or due soon.
 export function dueStatus(a) {
