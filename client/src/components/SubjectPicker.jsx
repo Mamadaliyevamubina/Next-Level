@@ -9,13 +9,20 @@ export const levelForGrade = (grade) => {
   return g === 9 || g === 10 ? 'igcse' : g === 11 || g === 12 ? 'alevel' : null;
 };
 
+// A subject's level. Older API versions do not send it: Cambridge IGCSE codes start with 0 (0478, 0620),
+// AS & A Level codes with 9 (9618, 9701, 9700), the same rule the database uses.
+export const levelOf = (s) => s?.level || (String(s?.code || '').startsWith('0') ? 'igcse' : 'alevel');
+
 // Subject choices as the API expects them, from a user loaded from the API.
 export const choicesOf = (user) => (user.subjects || []).map((s) => ({ subject_id: s.subject_id, teacher_id: s.teacher_id }));
 
 // Keeps only the choices that fit the new grade's level.
 export function keepForGrade(choices, grade, subjects) {
   const level = levelForGrade(grade);
-  return choices.filter((c) => subjects.find((s) => s.id === c.subject_id)?.level === level);
+  return choices.filter((c) => {
+    const subject = subjects.find((s) => s.id === c.subject_id);
+    return subject && levelOf(subject) === level;
+  });
 }
 
 export function GradeSelect({ value, onChange, subjects, choices, onChoices }) {
@@ -40,7 +47,7 @@ export function GradeSelect({ value, onChange, subjects, choices, onChoices }) {
 export default function SubjectPicker({ grade, subjects, teachers, value, onChange }) {
   const level = levelForGrade(grade);
   if (!level) return <p className="muted small">Choose your grade first: it decides whether you see IGCSE or A Level subjects.</p>;
-  const offered = subjects.filter((s) => s.level === level);
+  const offered = subjects.filter((s) => levelOf(s) === level);
   if (!offered.length) return <p className="muted small">There are no {LEVEL_NAMES[level]} subjects yet.</p>;
 
   const teachersOf = (subjectId) => teachers.filter((t) => t.subject_ids.includes(subjectId));
