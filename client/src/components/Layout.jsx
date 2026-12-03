@@ -330,7 +330,7 @@ function useBadges(user, pathname) {
 export default function Layout({ limited = false }) {
   const { user, logout, setUser } = useAuth();
   const location = useLocation();
-  const papers = usePapers();
+  const papers = usePapers(`${user?.status}:${(user?.subjects || []).map((s) => s.subject_id).join(',')}`, !limited);
   const badges = useBadges(user, location.pathname);
   const [drawer, setDrawer] = useState(false); // sidebar on small screens
   // Below 900px the sidebar is a drawer: closed, it is out of the Tab order and hidden from screen readers.

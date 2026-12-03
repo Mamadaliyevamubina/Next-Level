@@ -154,13 +154,23 @@ function QuestionView({ data, setData }) {
   };
 
   const toggleBookmark = async () => {
-    const d = await api(`/questions/${q.id}/bookmark`, { method: q.bookmarked ? 'DELETE' : 'PUT' });
-    setData({ ...data, question: { ...q, bookmarked: d.bookmarked } });
+    setError('');
+    try {
+      const d = await api(`/questions/${q.id}/bookmark`, { method: q.bookmarked ? 'DELETE' : 'PUT' });
+      setData({ ...data, question: { ...q, bookmarked: d.bookmarked } });
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   const practiseNext = async () => {
-    const { id } = await api(`/papers/${q.paper}/next?chapter=${q.chapter}`);
-    if (id) navigate(`/question/${id}`);
+    setError('');
+    try {
+      const { id } = await api(`/papers/${q.paper}/next?chapter=${q.chapter}`);
+      if (id) navigate(`/question/${id}`);
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   return (
