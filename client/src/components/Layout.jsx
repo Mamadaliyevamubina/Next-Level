@@ -17,6 +17,7 @@ function courseInfo(course, user) {
       ? { short: `IGCSE · ${user.subjects.length} subjects`, full: 'Cambridge IGCSE' }
       : { short: `A Level · ${user.subjects.length} subjects`, full: 'Cambridge International AS & A Level' };
   }
+  if (/9609|Business/.test(course)) return { short: 'A Level · Business', full: 'Cambridge International AS & A Level Business 9609' };
   if (/9700|Biology/.test(course)) return { short: 'A Level · Biology', full: 'Cambridge International AS & A Level Biology 9700' };
   if (/9701/.test(course)) return { short: 'A Level · Chemistry', full: 'Cambridge International AS & A Level Chemistry 9701' };
   if (/0620|Chemistry/.test(course)) return { short: 'IGCSE · Chemistry', full: 'Cambridge IGCSE Chemistry 0620' };
@@ -50,10 +51,10 @@ function SideLink({ to, icon, children, end, badge, badgeTone = '' }) {
 }
 
 // Teachers' pages that belong to the question bank: the sidebar lists the papers only there.
-const BANK_PATHS = /^\/(practice|paper|question|bookmarks|courses)(\/|$)/;
+const BANK_PATHS = /^\/(practice|paper|question|bookmarks|courses|notes|flashcards)(\/|$)/;
 
 // Metro line colour for a subject: Computer Science blue, Chemistry green, Biology red, Maths amber.
-const lineOf = (name = '') => (/Chem/i.test(name) ? 'chem' : /Bio/i.test(name) ? 'bio' : /Math/i.test(name) ? 'math' : 'cs');
+const lineOf = (name = '') => (/Chem/i.test(name) ? 'chem' : /Bio/i.test(name) ? 'bio' : /Math/i.test(name) ? 'math' : /Busi/i.test(name) ? 'biz' : 'cs');
 // A station's dot: open when not started, half when some questions are tried, full when every one is.
 const stopState = (p) => (!p.attempted ? 'open' : p.attempted >= p.questions ? 'done' : 'part');
 const stopLabel = (p) => (!p.attempted ? 'not started' : `${p.attempted} of ${p.questions} questions tried`);
@@ -74,6 +75,8 @@ function menuPages(user) {
       { to: '/', icon: 'home', label: 'Dashboard', end: true, section: 'Practice' },
       { to: '/assignments', icon: 'list', label: 'My assignments', section: 'Practice', badge: 'assignments' },
       { to: '/competition', icon: 'target', label: 'Competition', section: 'Practice', badge: 'place' },
+      { to: '/notes', icon: 'book', label: 'Revision notes', section: 'Practice' },
+      { to: '/flashcards', icon: 'layers', label: 'Flashcards', section: 'Practice' },
       { to: '/bookmarks', icon: 'star', label: 'Saved questions', section: 'Practice' },
       { to: '/courses', icon: 'layers', label: 'All courses', section: 'Practice' },
     );
@@ -88,6 +91,7 @@ function menuPages(user) {
     );
     if (isAdmin(user)) pages.push({ to: '/admin', icon: 'shield', label: 'Admin', section: 'Teaching' });
     pages.push({ to: '/practice', icon: 'layers', label: 'Practice questions', section: 'Question bank' });
+    pages.push({ to: '/notes', icon: 'book', label: 'Revision notes', section: 'Question bank' });
   }
   pages.push({ to: '/account', icon: 'settings', label: 'Account & settings', section: '' });
   return pages;

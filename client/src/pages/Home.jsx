@@ -33,7 +33,7 @@ function Course({ course }) {
   const n = course.papers.length;
   const cols = n <= 2 ? 'two' : n === 4 ? 'four' : 'three';
   return (
-    <section className={`h-course line-${/^(0620|9701)/.test(course.code) ? 'chem' : /^9700/.test(course.code) ? 'bio' : 'cs'}`} id={`course-${course.code}`}>
+    <section className={`h-course line-${/^(0620|9701)/.test(course.code) ? 'chem' : /^9700/.test(course.code) ? 'bio' : /^9609/.test(course.code) ? 'biz' : 'cs'}`} id={`course-${course.code}`}>
       <div className="h-course-head">
         <div>
           <span className="h-label">{info.eyebrow}</span>

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { isAdmin, isStudent, isTeacher, useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
@@ -5,25 +6,29 @@ import PublicLayout from './components/Site.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import Pending from './pages/Pending.jsx';
+import Notes from './pages/Notes.jsx';
+const Note = lazy(() => import('./pages/Note.jsx'));
+const OpenNotes = lazy(() => import('./pages/OpenNotes.jsx'));
+const Flashcards = lazy(() => import('./pages/Flashcards.jsx'));
 import Dashboard from './pages/Dashboard.jsx';
 import Paper from './pages/Paper.jsx';
 import Question from './pages/Question.jsx';
-import Bookmarks from './pages/Bookmarks.jsx';
-import Account from './pages/Account.jsx';
+const Bookmarks = lazy(() => import('./pages/Bookmarks.jsx'));
+const Account = lazy(() => import('./pages/Account.jsx'));
 import Teacher from './pages/Teacher.jsx';
-import StudentDetail from './pages/StudentDetail.jsx';
-import MyAssignments from './pages/MyAssignments.jsx';
-import AssignmentWork from './pages/AssignmentWork.jsx';
-import TeacherAssignments from './pages/TeacherAssignments.jsx';
-import TeacherAssignment from './pages/TeacherAssignment.jsx';
-import MockMarking from './pages/MockMarking.jsx';
-import Admin from './pages/Admin.jsx';
-import TeacherHome from './pages/TeacherHome.jsx';
-import PracticeBank from './pages/PracticeBank.jsx';
-import OpenPaper from './pages/OpenPaper.jsx';
+const StudentDetail = lazy(() => import('./pages/StudentDetail.jsx'));
+const MyAssignments = lazy(() => import('./pages/MyAssignments.jsx'));
+const AssignmentWork = lazy(() => import('./pages/AssignmentWork.jsx'));
+const TeacherAssignments = lazy(() => import('./pages/TeacherAssignments.jsx'));
+const TeacherAssignment = lazy(() => import('./pages/TeacherAssignment.jsx'));
+const MockMarking = lazy(() => import('./pages/MockMarking.jsx'));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
+const TeacherHome = lazy(() => import('./pages/TeacherHome.jsx'));
+const PracticeBank = lazy(() => import('./pages/PracticeBank.jsx'));
+const OpenPaper = lazy(() => import('./pages/OpenPaper.jsx'));
 import { OLD_PAGES } from './open/banks.js';
-import Competition from './pages/Competition.jsx';
-import AiFeedback from './pages/AiFeedback.jsx';
+const Competition = lazy(() => import('./pages/Competition.jsx'));
+const AiFeedback = lazy(() => import('./pages/AiFeedback.jsx'));
 
 // Any page that needs an account sends visitors to log in, then back to that page.
 function LoginFirst() {
@@ -48,7 +53,7 @@ function AfterLogin() {
   return <Navigate to={next && next.startsWith('/') && !next.startsWith('//') ? next : '/'} replace />;
 }
 
-export default function App() {
+function AppRoutes() {
   const { user, loading } = useAuth();
   if (loading) return <p className="center muted">Loading…</p>;
 
@@ -60,6 +65,9 @@ export default function App() {
           {/* Visitors practise every paper without an account; progress stays in their browser. */}
           <Route path="paper/:paper" element={<OpenPaper />} />
           <Route path="paper/:paper/q/:qid" element={<OpenPaper />} />
+          <Route path="notes" element={<OpenNotes />} />
+          <Route path="notes/:subject" element={<OpenNotes />} />
+          <Route path="notes/:subject/:chapter" element={<OpenNotes />} />
         </Route>
         <Route path="login" element={<Login mode="login" />} />
         <Route path="signup" element={<Login mode="register" />} />
@@ -93,6 +101,9 @@ export default function App() {
         <Route index element={isTeacher(user) ? <TeacherHome /> : <Dashboard />} />
         <Route path="courses" element={<Home />} />
         <Route path="paper/:paper" element={<Paper />} />
+        <Route path="notes" element={<Notes />} />
+        <Route path="notes/:subject/:chapter" element={<Note />} />
+        <Route path="flashcards" element={<Flashcards />} />
         <Route path="question/:id" element={<Question />} />
         <Route path="bookmarks" element={<Bookmarks />} />
         <Route path="account" element={<Account />} />
@@ -110,5 +121,14 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+  );
+}
+
+// Pages load as they are opened, so the first visit downloads only the code it needs.
+export default function App() {
+  return (
+    <Suspense fallback={<p className="center muted">Loading…</p>}>
+      <AppRoutes />
+    </Suspense>
   );
 }

@@ -33,6 +33,18 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react(), questionBanks()],
+    build: {
+      rollupOptions: {
+        output: {
+          // Libraries change rarely, so they get their own files and stay cached when only the app changes.
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'react';
+            return 'markdown';
+          },
+        },
+      },
+    },
     // Shared files: favicon and the question figure images live in the repo-level public/ folder.
     publicDir: '../public',
     server: {

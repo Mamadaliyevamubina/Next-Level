@@ -15,6 +15,8 @@ The questions and mark schemes are in `data/igcse-paper1.json` and `data/igcse-p
 
 **Check my answer** (logged-in students): the backend's AI marker marks the answer against the official mark scheme. The student gets a mark and a hint that does not give the answer away; the teacher gets the full feedback. Visitors without an account mark their own answers.
 
+**Notes and flashcards** (`/notes`, `/notes/:subject/:chapter`, `/flashcards`): a topic notes page per chapter with a contents list, the practice questions of that topic and a link to practise them, plus spaced-repetition flashcards. Students see the subjects they signed up for; teachers can edit a note in place. Visitors without an account get read-only notes at the same `/notes` address (from `data/business-notes.json`). The pages are loaded on demand, and if a tab was left open across a new deploy it reloads once to pick up the new version.
+
 **IGCSE Chemistry 0620** (Core and Extended, every question paper from Feb/March 2023 to May/June 2026: 147 papers, 5,563 question parts):
 
 | Paper | What it is | Question parts |

@@ -62,7 +62,7 @@ export function ModelAnswer({ item, code }) {
 const draftKey = (id) => `nl-draft-${id}`;
 
 // Metro line colour from the syllabus code at the start of the exam label (0620/42 … → Chemistry).
-const lineOfCode = (label = '') => (/^(0620|9701)/.test(label) ? 'chem' : /^9700/.test(label) ? 'bio' : 'cs');
+const lineOfCode = (label = '') => (/^(0620|9701)/.test(label) ? 'chem' : /^9700/.test(label) ? 'bio' : /^9609/.test(label) ? 'biz' : 'cs');
 
 export default function Question() {
   const { id } = useParams();
@@ -82,7 +82,10 @@ export default function Question() {
 }
 
 function QuestionView({ data, setData }) {
-  const { question: q, prev_id: prevId, next_id: nextId, attempts, examiner, ai_marking: aiMarking } = data;
+  const { question: q, prev_id: prevId, next_id: nextId, examiner, ai_marking: aiMarking } = data;
+  const attempts = data.attempts || [];
+  const strip = data.strip || []; // older servers do not send the strip of questions
+  const position = strip.findIndex((s) => s.id === q.id);
   const ctxFigs = (q.figures || []).filter(isContextFigure);
   const partFigs = (q.figures || []).filter((f) => !isContextFigure(f));
   const navigate = useNavigate();
@@ -173,6 +176,17 @@ function QuestionView({ data, setData }) {
     }
   };
 
+  // ← and → move between the questions of the topic, when the answer box is not being typed in.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (e.key === 'ArrowLeft' && prevId) navigate(`/question/${prevId}`);
+      else if (e.key === 'ArrowRight' && nextId) navigate(`/question/${nextId}`);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [prevId, nextId, navigate]);
+
   return (
     <article className={`question${examiner && phase !== 'answer' ? ' wide' : ''}`}>
       <nav className={`crumbs small line-${lineOfCode(q.exam_label)}`} aria-label="Where this question is">
@@ -181,14 +195,32 @@ function QuestionView({ data, setData }) {
         <span aria-hidden="true">›</span> <span>{q.subtopic}</span>
       </nav>
 
-      <header className="row spread">
-        <h1>{q.exam_label} · Q{q.label}</h1>
-        <div className="row">
-          <span className="badge">{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span>
-          <button type="button" className={`star ${q.bookmarked ? 'on' : ''}`} onClick={toggleBookmark} aria-pressed={!!q.bookmarked} title={q.bookmarked ? 'Remove from saved' : 'Save for later'}>
-            <Icon name="star" size={16} /> {q.bookmarked ? 'Saved' : 'Save'}
-          </button>
+      {strip.length > 1 && (
+        <nav className="qstrip" aria-label={`Questions in ${q.chapter_name}`}>
+          {strip.map((s, n) => {
+            const status = s.awarded === null || s.awarded === undefined ? '' : s.awarded >= s.marks ? 'full' : s.awarded > 0 ? 'part' : 'none';
+            return (
+              <Link key={s.id} to={`/question/${s.id}`} className={`qpill ${status}${s.id === q.id ? ' current' : ''}`} aria-current={s.id === q.id ? 'true' : undefined}
+                title={`${s.exam_label} · Q${s.label} · ${s.marks} ${s.marks === 1 ? 'mark' : 'marks'}`} ref={s.id === q.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'center' }) : undefined}>
+                {n + 1}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
+      <header className="q-head">
+        <div className="row spread">
+          <h1>{position >= 0 ? `Question ${position + 1} of ${strip.length}` : `${q.exam_label} · Q${q.label}`}</h1>
+          <div className="q-tools">
+            <span className="badge">{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span>
+            {q.subject_id && <Link to={`/notes/${q.subject_id}/${q.chapter}`} className="button small">Topic notes</Link>}
+            <button type="button" className={`star ${q.bookmarked ? 'on' : ''}`} onClick={toggleBookmark} aria-pressed={!!q.bookmarked} title={q.bookmarked ? 'Remove from saved' : 'Save for later'}>
+              <Icon name="star" size={16} /> {q.bookmarked ? 'Saved' : 'Save'}
+            </button>
+          </div>
         </div>
+        <p className="q-sub">{q.exam_label} · Q{q.label} <span className="kbd-hint">· use ← → to move between questions</span></p>
       </header>
 
       {(q.context_note || ctxFigs.length > 0) && (
@@ -196,7 +228,7 @@ function QuestionView({ data, setData }) {
           {ctxFigs.length ? <Figures list={ctxFigs} alt={q.context_note} /> : <Markdown>{q.context_note}</Markdown>}
         </div>
       )}
-      <div className="card">
+      <div className="card q-card">
         {/* An image of the whole part already shows the wording, so show only the image (wording kept as alt text). */}
         {/* A cropped figure already ends with the printed [n] tag. */}
         {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <><Markdown>{q.prompt}</Markdown><MarksTag marks={q.marks} /></>}
