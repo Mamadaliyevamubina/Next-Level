@@ -3,7 +3,8 @@
    list. Everything uses the colour tokens from styles.css, so dark mode and the accent choices keep working. */
 
 :root { --radius: 16px; --shadow: 0 1px 2px rgba(20, 24, 31, .05), 0 6px 18px rgba(20, 24, 31, .05); }
-:root[data-theme="light"], :root[data-theme="system"] { --bg: #f5f7fb; --bg2: #f5f7fb; }
+:root[data-theme="light"] { --bg: #f5f7fb; --bg2: #f5f7fb; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"] { --bg: #f5f7fb; --bg2: #f5f7fb; } }
 :root[data-density="compact"] { --radius: 12px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

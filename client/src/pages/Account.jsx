@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { day } from '../catalog.js';
-import { api } from '../api.js';
+import { api, setToken } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem } from '../components/SubjectPicker.jsx';
@@ -244,9 +244,11 @@ function Security() {
     e.preventDefault();
     run(async () => {
       if (pw.next !== pw.confirm) throw new Error('The new passwords do not match.');
-      await api('/account/password', { method: 'POST', body: { current: pw.current, next: pw.next } });
+      const d = await api('/account/password', { method: 'POST', body: { current: pw.current, next: pw.next } });
+      // The change signs out every device; this one carries on with a new token.
+      if (d.token) setToken(d.token);
       setPw({ current: '', next: '', confirm: '' });
-    }, 'Password changed.');
+    }, 'Password changed. Other devices have been logged out.');
   };
 
   const remove = (e) => {
