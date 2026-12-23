@@ -141,11 +141,11 @@ export default function Dashboard() {
       <div className="grid two">
         <section className="card">
           <h2>How you are going</h2>
-          <Trend weeks={stats.weekly} />
+          <Trend weeks={stats.weekly || []} />
         </section>
         <section className="card">
           <h2>Mock exam results</h2>
-          {stats.mocks.length === 0 ? (
+          {!stats.mocks?.length ? (
             <p className="muted">Your results appear here when your teacher has marked a mock exam.</p>
           ) : (
             <ul className="plain">
