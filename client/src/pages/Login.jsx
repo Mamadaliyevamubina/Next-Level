@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { DMark } from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
-import SubjectPicker, { ClassSelect, GradeSelect, choicesProblem } from '../components/SubjectPicker.jsx';
+import SubjectPicker, { ClassSelect, GradeSelect, choicesProblem, usesSubjectClass } from '../components/SubjectPicker.jsx';
 
 // The subjects, drawn as stations on the brand panel's metro line (colour = the subject's line).
 const ROUTE = [
@@ -140,6 +140,14 @@ function PasswordInput({ value, onChange, autoComplete, placeholder }) {
 
 function LoginForm({ onSwitch }) {
   const { signIn } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const teacher = params.get('role') === 'teacher';
+  const pickRole = (role) => {
+    const next = new URLSearchParams(params);
+    next.set('role', role);
+    setParams(next, { replace: true });
+    setError('');
+  };
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -150,7 +158,7 @@ function LoginForm({ onSwitch }) {
     setBusy(true);
     setError('');
     try {
-      await signIn('login', { username, password });
+      await signIn('login', { username, password, as: teacher ? 'teacher' : 'student' });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -161,11 +169,18 @@ function LoginForm({ onSwitch }) {
     <div className="auth-box">
       <DMark size={44} className="auth-mark-small" />
       <h1 className="auth-title">Welcome back!</h1>
-      <p className="muted auth-sub">Log in to continue your practice.</p>
+      <p className="muted auth-sub">{teacher ? 'Log in to see your classes.' : 'Log in to continue your practice.'}</p>
+      <div className="role-pick" role="group" aria-label="I am signing in as">
+        {[['student', 'Student', 'users'], ['teacher', 'Teacher', 'school']].map(([role, label, icon]) => (
+          <button key={role} type="button" className={`btn${(role === 'teacher') === teacher ? ' primary' : ''}`} aria-pressed={(role === 'teacher') === teacher} onClick={() => pickRole(role)}>
+            <Icon name={icon} size={18} /> {label}
+          </button>
+        ))}
+      </div>
       <form className="auth-card" onSubmit={submit}>
         <label>
-          Student ID or login name
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. 482917" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />
+          {teacher ? 'Login name or email' : 'Student ID or login name'}
+          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={teacher ? 'Your login name' : 'e.g. 482917'} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />
         </label>
         <label>
           Password
@@ -174,10 +189,16 @@ function LoginForm({ onSwitch }) {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
-      <p className="auth-switch">
-        New here? <button type="button" className="link" onClick={onSwitch}>Create an account</button>
-      </p>
-      <p className="auth-switch small">Forgot your password? Your teacher can give you a new one.</p>
+      {teacher ? (
+        <p className="auth-switch small">Teacher accounts are made by the school admin. Ask them for yours, or for a new password.</p>
+      ) : (
+        <>
+          <p className="auth-switch">
+            New here? <button type="button" className="link" onClick={onSwitch}>Create an account</button>
+          </p>
+          <p className="auth-switch small">Forgot your password? Your teacher can give you a new one.</p>
+        </>
+      )}
     </div>
   );
 }
@@ -266,8 +287,8 @@ function RegisterForm({ onSwitch }) {
       ) : (
         <form key="class" className="auth-card" onSubmit={submit}>
           <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade, class_name: '' })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
-          {f.grade && <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
-          <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />
+          <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} classes={options.classes} value={choices} onChange={setChoices} />
+          {choices.length > 0 && !usesSubjectClass(choices) && <ClassSelect classes={options.classes?.filter((c) => !c.subject_id)} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn primary block" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
           <button type="button" className="btn block" onClick={() => goTo(1)} disabled={busy}>Back</button>
