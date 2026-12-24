@@ -4,8 +4,7 @@ import { api } from '../api.js';
 import { isAdmin, isStudent, isTeacher, useAuth } from '../auth.jsx';
 import { effectiveTheme } from '../theme.js';
 import { usePapers } from '../papers.js';
-import { classPath, useMyClasses } from './myClasses.js';
-import { groupPapers, lineOf, rememberSubject, lastSubject, shortSubject } from './subjects.js';
+import { rememberSubject } from './subjects.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 
@@ -35,80 +34,46 @@ const ordinal = (n) => {
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
 
-// The few main links in the top bar, then everything else under "More".
-function menuPages(user) {
+// The menu on the left, in groups. `c` is the colour of the icon (see fresh.css).
+function menuGroups(user, hasChat) {
+  const chat = hasChat ? [{ to: '/chat', icon: 'chat', c: 'teal', label: 'Class chat', badge: 'chat' }] : [];
   if (isStudent(user)) {
-    return {
-      main: [
-        { to: '/', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
-        { to: '/revise', label: 'Revise', also: /^\/(notes|flashcards)/ },
-        { to: '/past-papers', label: 'Past papers' },
-      ],
-      more: [
-        { to: '/assignments', icon: 'list', label: 'Assignments', badge: 'assignments' },
-        { to: '/progress', icon: 'home', label: 'My progress' },
-        { to: '/competition', icon: 'school', label: 'Competition', badge: 'place' },
-        { to: '/bookmarks', icon: 'star', label: 'Saved questions' },
-      ],
-    };
+    return [
+      ['Study', [
+        { to: '/', icon: 'target', c: 'violet', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
+        { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|flashcards)/ },
+        { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
+      ]],
+      ['My class', [
+        ...chat,
+        { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
+        { to: '/competition', icon: 'school', c: 'green', label: 'Competition', badge: 'place' },
+      ]],
+      ['My work', [
+        { to: '/progress', icon: 'chart', c: 'orange', label: 'My progress' },
+        { to: '/bookmarks', icon: 'star', c: 'slate', label: 'Saved questions' },
+      ]],
+    ];
   }
-  return {
-    main: [
-      { to: '/classes', label: 'My classes', also: /^\/$/ },
-      { to: '/teacher/assignments', label: 'Assignments' },
-    ],
-    more: [
-      { to: '/teacher', icon: 'users', label: 'Students', end: true },
-      { to: '/teacher/feedback', icon: 'eye', label: 'AI feedback', badge: 'feedback' },
-      { to: '/practice', icon: 'layers', label: 'Question bank' },
-      { to: '/past-papers', icon: 'layers', label: 'Past papers' },
-      { to: '/revise', icon: 'book', label: 'Revise' },
-      { to: '/competition', icon: 'target', label: 'Competition' },
-      ...(isAdmin(user) ? [{ to: '/admin', icon: 'shield', label: 'Admin' }] : []),
-    ],
-  };
+  return [
+    ['Teaching', [
+      { to: '/classes', icon: 'users', c: 'violet', label: 'My classes', also: /^\/$/ },
+      { to: '/teacher/assignments', icon: 'list', c: 'sky', label: 'Assignments' },
+      ...chat,
+    ]],
+    ['Students', [
+      { to: '/teacher', icon: 'user', c: 'blue', label: 'Students', end: true, also: /^\/teacher\/student\// },
+      { to: '/teacher/feedback', icon: 'eye', c: 'orange', label: 'AI feedback', badge: 'feedback' },
+    ]],
+    ['Library', [
+      { to: '/practice', icon: 'layers', c: 'pink', label: 'Question bank', also: /^\/(paper|question)\// },
+      { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
+      { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|flashcards)/ },
+      { to: '/competition', icon: 'school', c: 'green', label: 'Competition' },
+    ]],
+    ...(isAdmin(user) ? [['School', [{ to: '/admin', icon: 'shield', c: 'slate', label: 'Admin' }]]] : []),
+  ];
 }
-
-// Left side for teachers: the classes they teach.
-function TeacherRail() {
-  const { pathname, search } = useLocation();
-  const { classes, reload } = useMyClasses();
-  useEffect(() => {
-    window.addEventListener('nl-classes', reload);
-    return () => window.removeEventListener('nl-classes', reload);
-  }, [reload]);
-  const open = pathname === '/classes/view' ? new URLSearchParams(search).get('name') : pathname === '/' ? classes?.[0]?.name : null;
-  return (
-    <nav className="sk-list" aria-label="My classes">
-      {classes?.map((c) => {
-        const on = open !== null && open !== undefined && c.name.toLowerCase() === open.toLowerCase();
-        return <Link key={c.name} to={classPath(c.name)} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{c.name || 'No class'}</Link>;
-      })}
-      <Link to="/classes" className="sk-add">Add class</Link>
-    </nav>
-  );
-}
-
-// Left side for students: their subjects.
-function StudentRail({ papers }) {
-  const { pathname, search } = useLocation();
-  const paper = Number((pathname.match(/^\/paper\/(\d+)/) || [])[1]);
-  const open = (pathname === '/' && new URLSearchParams(search).get('subject'))
-    || papers?.find((p) => p.number === paper)?.subject_name
-    || (pathname === '/' || /^\/(paper|question)\//.test(pathname) ? lastSubject() || papers?.[0]?.subject_name : null);
-  useEffect(() => { if (open) rememberSubject(open); }, [open]);
-  return (
-    <nav className="sk-list" aria-label="My subjects">
-      {groupPapers(papers).map((g) => (
-        <Link key={g.name} to={`/?subject=${encodeURIComponent(g.name)}`} className={`line-${lineOf(g.name)}${g.name === open ? ' on' : ''}`}
-          aria-current={g.name === open ? 'page' : undefined}>
-          <span className="sk-dot" aria-hidden="true" />{shortSubject(g.name)}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 
 // Numbers on the menu: open assignments and the student's place in this week's competition,
 // or for teachers the AI feedback they have not read yet.
@@ -143,6 +108,23 @@ function useBadges(user, pathname) {
     }
     return () => { live = false; };
   }, [user, pathname]);
+  // Class chat: the link shows when the account has a class chat. An older server without chat answers 404, so no link.
+  useEffect(() => {
+    if (user.status !== 'approved') return undefined;
+    let live = true;
+    const load = () => {
+      if (document.hidden) return;
+      api('/chat/rooms').then((d) => {
+        if (!live) return;
+        const sum = (k) => d.rooms.reduce((t, r) => t + r[k], 0);
+        setBadges((b) => ({ ...b, hasChat: d.rooms.length > 0, chat: sum('reports') || sum('unread') || null }));
+      }).catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, 60000);
+    window.addEventListener('nl-chat', load);
+    return () => { live = false; clearInterval(timer); window.removeEventListener('nl-chat', load); };
+  }, [user, pathname]);
   return badges;
 }
 
@@ -153,16 +135,22 @@ export default function Layout({ limited = false }) {
   const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`, approved);
   const badges = useBadges(user, pathname);
   const profile = useRef(null);
-  const more = useRef(null);
+  const [navOpen, setNavOpen] = useState(false); // phones: the menu slides over the page
   useEffect(() => {
-    const close = () => { for (const m of [profile, more]) if (m.current) m.current.open = false; };
+    const close = () => { if (profile.current) profile.current.open = false; setNavOpen(false); };
     close();
     const onKey = (e) => { if (e.key === 'Escape') close(); };
-    const onClick = (e) => { for (const m of [profile, more]) if (m.current && !m.current.contains(e.target)) m.current.open = false; };
+    const onClick = (e) => { if (profile.current && !profile.current.contains(e.target)) profile.current.open = false; };
     document.addEventListener('keydown', onKey);
     document.addEventListener('click', onClick);
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); };
   }, [pathname, search]);
+  // The Practise page opens on the subject of the last paper.
+  useEffect(() => {
+    const number = Number((pathname.match(/^\/paper\/(\d+)/) || [])[1]);
+    const subject = papers?.find((p) => p.number === number)?.subject_name;
+    if (subject) rememberSubject(subject);
+  }, [pathname, papers]);
 
   const toggleTheme = async () => {
     const next = effectiveTheme(user.settings.theme) === 'dark' ? 'light' : 'dark';
@@ -172,51 +160,58 @@ export default function Layout({ limited = false }) {
   };
 
   const dark = effectiveTheme(user.settings.theme) === 'dark';
-  const pages = limited ? { main: [], more: [] } : menuPages(user);
   const badgeFor = (p) => {
     if (p.badge === 'place') return badges.place ? ordinal(badges.place) : null;
     return p.badge ? badges[p.badge] || null : null;
   };
 
   return (
-    <div className={`sk${limited ? ' limited' : ''}`}>
-      <aside className="sk-rail">
-        <Link to="/" className="sk-logo" title="Next Level"><Logo sub={courseInfo(user.subject_name || '', user).short} /></Link>
-        {!limited && (isTeacher(user) ? <TeacherRail /> : <StudentRail papers={papers} />)}
-      </aside>
-      <div className="sk-body">
-        <header className="sk-top">
-          <nav className="sk-nav" aria-label="Main">
-            {pages.main.map((p) => (
-              <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>{p.label}</NavLink>
-            ))}
-          </nav>
-          {!limited && (
-            <details className="sk-profile sk-more" ref={more}>
-              <summary>More{pages.more.some((p) => p.badge !== 'place' && badgeFor(p)) && <span className="sk-new" aria-label="(new)" />}</summary>
-              <div className="sk-menu">
-                {pages.more.map((p) => (
-                  <Link key={p.to} to={p.to}><Icon name={p.icon} size={16} /> {p.label}{badgeFor(p) && <span className="side-badge warn">{badgeFor(p)}</span>}</Link>
+    <div className={`sk${limited ? ' limited' : ''}${navOpen ? ' nav-open' : ''}`}>
+      <header className="sk-top">
+        {!limited && (
+          <button type="button" className="icon-btn sk-burger" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
+            <Icon name={navOpen ? 'x' : 'menu'} />
+          </button>
+        )}
+        <Link to="/" className="sk-logo" title="Next Level"><Logo sub="Dombit International School" /></Link>
+        <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={dark ? 'Light mode' : 'Dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
+          <Icon name={dark ? 'sun' : 'moon'} />
+        </button>
+        <details className="sk-profile" ref={profile}>
+          <summary aria-label="Your profile"><span className="who">{user.name}</span><span className="avatar sm">{initials(user.name)}</span><Icon name="chevron" size={15} /></summary>
+          <div className="sk-menu">
+            <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
+            <Link to="/account"><Icon name="settings" size={16} /> Settings</Link>
+            <button type="button" onClick={() => logout(true)}><Icon name="logout" size={16} /> Log out</button>
+          </div>
+        </details>
+      </header>
+      <div className="sk-main">
+        {!limited && (
+          <nav className="sk-rail" aria-label="Main">
+            {menuGroups(user, badges.hasChat).map(([title, items]) => (
+              <div className="side-group" key={title}>
+                <h2>{title}</h2>
+                {items.map((p) => (
+                  <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>
+                    <span className="side-tile" style={{ '--c': `var(--c-${p.c})` }}><Icon name={p.icon} size={18} /></span>
+                    {p.label}
+                    {badgeFor(p) && <span className={`side-badge${p.badge === 'place' ? '' : ' alert'}`}>{badgeFor(p)}</span>}
+                  </NavLink>
                 ))}
               </div>
-            </details>
-          )}
-          <Link to="/account" className="icon-btn" aria-label="Settings" title="Settings"><Icon name="settings" /></Link>
-          <details className="sk-profile" ref={profile}>
-            <summary aria-label="Your profile" title={user.name}><span className="avatar sm">{initials(user.name)}</span></summary>
-            <div className="sk-menu">
-              <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
-              <button type="button" onClick={toggleTheme}><Icon name={dark ? 'sun' : 'moon'} size={16} /> {dark ? 'Light mode' : 'Dark mode'}</button>
-              <button type="button" onClick={() => logout(true)}><Icon name="logout" size={16} /> Log out</button>
-            </div>
-          </details>
-        </header>
-        <main className="page">
-          <Outlet />
-        </main>
-        <footer className="foot muted small">
-          Next Level · Dombit International School · {courseInfo(user.subject_name || '', user).full}
-        </footer>
+            ))}
+          </nav>
+        )}
+        <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
+        <div className="sk-body">
+          <main className="page">
+            <Outlet />
+          </main>
+          <footer className="foot muted small">
+            Next Level · Dombit International School · {courseInfo(user.subject_name || '', user).full}
+          </footer>
+        </div>
       </div>
     </div>
   );

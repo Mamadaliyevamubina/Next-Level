@@ -131,7 +131,14 @@ components:
     padding: "clamp(26px, 5vw, 60px)"
 ---
 
-# Design System: Next Level
+## Current look: like oneOrg
+
+- The owner asked for Next Level to look like the school platform (oneorg.uz). Tokens and shared shapes are in `client/src/fresh.css`.
+- Frame: slim white top bar; left menu in named groups, each item with a coloured icon in a tinted square; on phones the menu opens from a button.
+- Every main page starts with `PageBar`: the title, buttons to switch subject or class (the open one is dark slate), then the main action.
+- Lists are rows (`.lrow`): a figure on the left, then the row with a 3px bar on its left edge.
+- Inter, slate text, dark slate `#334155` buttons, plum `#5b2d8e` (from the logo) for links and progress. 7–10px corners, no shadows on the page, no gradients.
+- **No metro or transit-map styling** and nothing that looks AI-made (the owner rejected both). Ignore every "Line Map" instruction below.
 
 ## Overview
 

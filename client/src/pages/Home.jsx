@@ -1,16 +1,11 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { COURSE_INFO, fmt, sortCourses, useCatalog } from '../catalog.js';
 import Icon from '../components/Icon.jsx';
-import StudyStops from '../components/StudyStops.jsx';
 import { isStudent } from '../auth.jsx';
+import { shortSubject } from '../components/subjects.js';
 import { usePapers } from '../papers.js';
-
-const STEPS = [
-  ['Pick a topic', 'Choose a paper, then a chapter or subtopic you want to work on.'],
-  ['Answer like the exam', 'Write your answer before you look at anything else.'],
-  ['Mark it honestly', 'Tick the mark-scheme points you made. Your progress is saved to your account.'],
-];
 
 function PaperCard({ paper, icon, big }) {
   const chips = [...paper.chapters].sort((a, b) => b.questions - a.questions).slice(0, big ? 4 : 0).sort((a, b) => a.number - b.number);
@@ -57,12 +52,13 @@ export default function Home({ courses: practise = false }) {
   const { user } = useAuth();
   const { courses, error } = useCatalog();
   const mine = usePapers('', !!user);
+  // A subject card on the home page links to its course here; scroll to it once the list has loaded.
+  const { hash } = useLocation();
+  useEffect(() => { if (hash && courses) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash, courses]);
   // Students see the papers their account can open.
   const list = sortCourses(courses || [])
     .map((c) => (user && isStudent(user) && mine ? { ...c, papers: c.papers.filter((p) => mine.some((m) => m.number === p.number)) } : c))
     .filter((c) => c.papers.length);
-  const total = list.reduce((t, c) => t + c.questions, 0);
-  const paperCount = list.reduce((t, c) => t + c.papers.length, 0);
 
   // Logged in, this page is the course index inside the app: the same title card as every app page,
   // no marketing banner and no "how it works" for someone who is already practising.
@@ -81,47 +77,38 @@ export default function Home({ courses: practise = false }) {
   }
 
   return (
-    <div className="home">
-      <section className="h-hero">
+    <div className="home landing stack-lg">
+      <section className="landing-head">
         <div>
-          <h1>Practise smarter.<br /><span>Reach the next level.</span></h1>
-          <p>Cambridge IGCSE and A Level Computer Science, Chemistry and Biology past-paper questions, sorted by topic and checked against the official mark scheme point by point.</p>
-          <div className="h-cta">
-            <Link className="h-btn light" to="/login?role=student"><Icon name="users" /> I’m a student</Link>
-            <Link className="h-btn ghost" to="/login?role=teacher"><Icon name="school" /> I’m a teacher</Link>
-          </div>
-          <p>New student? <Link to="/signup" style={{ color: '#fff', textDecoration: 'underline' }}>Create an account</Link></p>
-          <div className="h-facts">
-            <div><b>{courses ? fmt(total) : '…'}</b><span>question parts</span></div>
-            <div><b>{courses ? paperCount : '…'}</b><span>papers, {courses ? list.length : '…'} courses</span></div>
-            <div><b>2021–2026</b><span>past papers</span></div>
-          </div>
-          <p className="h-school">Dombit International School · Cambridge IGCSE &amp; A Level</p>
+          <h1>Past-paper practice for Dombit students</h1>
+          <p>Write your answer, then check it against the mark scheme.</p>
         </div>
-        <div className="h-sample" aria-hidden="true">
-          <div className="h-sample-top"><i /><i /><i /><span>0620/22 · Q1 · 1 mark</span></div>
-          <div className="h-sample-body">
-            <p>Which gas has the slowest rate of diffusion?</p>
-            <ol>
-              <li><b>A</b> H₂</li><li><b>B</b> NH₃</li><li><b>C</b> CH₄</li><li className="on"><b>D</b> CO₂</li>
-            </ol>
-          </div>
-          <div className="h-mark"><span>✓ Largest M<sub>r</sub> diffuses slowest</span><b>1 / 1</b></div>
+        <div className="row">
+          <Link className="btn primary" to="/login?role=student">I’m a student</Link>
+          <Link className="btn" to="/login?role=teacher">I’m a teacher</Link>
         </div>
       </section>
 
-      <StudyStops />
-
-      {error && <p className="error h-error">Could not load the courses: {error}</p>}
-      {!courses && !error && <p className="muted h-error">Loading courses…</p>}
-      {list.map((c) => <Course key={c.code} course={c} />)}
-
-      <section className="h-steps" aria-labelledby="how-it-works">
-        <h2 id="how-it-works" className="visually-hidden">How it works</h2>
-        {STEPS.map(([title, text], i) => (
-          <div className="h-step" key={title}><i>{i + 1}</i><div><h3>{title}</h3><p>{text}</p></div></div>
-        ))}
-      </section>
+      {error && <p className="error">Could not load the courses: {error}</p>}
+      {!courses && !error && <p className="muted">Loading courses…</p>}
+      {list.length > 0 && (
+        <section className="panel" aria-labelledby="papers-h">
+          <h2 id="papers-h">Choose a paper</h2>
+          <ul className="plain lrows">
+            {list.map((c) => (
+              <li key={c.code} className="lrow">
+                <span className="lrow-side"><b>{c.code}</b><small>{/^0/.test(c.code) ? 'IGCSE' : 'A Level'}</small></span>
+                <div className="lrow-card">
+                  <div className="lrow-text">
+                    <b>{shortSubject(c.name).replace(/ IGCSE$/, '')}</b>
+                    <span className="lrow-links">{c.papers.map((p) => <Link key={p.number} to={`/paper/${p.number}`}>{p.title}</Link>)}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

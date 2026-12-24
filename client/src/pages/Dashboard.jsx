@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { isTeacher, useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import StudyStops from '../components/StudyStops.jsx';
 import Meter, { ScoreBadge } from '../components/Meter.jsx';
 import { Stat } from './Teacher.jsx';
 
@@ -114,7 +113,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <StudyStops notes={{ revise: due > 0 ? `${due} flashcards are ready for you today.` : undefined }} />
+      {due > 0 && <p className="notice">{due} flashcards are ready for you today. <Link to="/flashcards">Open flashcards</Link></p>}
 
       <div className="stats">
         <Stat icon="book" value={t.answered} label={`of ${t.questions} questions answered`} />
@@ -126,7 +125,7 @@ export default function Dashboard() {
       <section className="card progress-card" aria-labelledby="progress-h">
         <div className="row spread">
           <h2 id="progress-h">Your progress</h2>
-          <span className="muted small">Each stop is a chapter: open = not started, half = started, full = every question tried</span>
+          <span className="muted small">Each square is a chapter: empty = not started, yellow = started, filled = every question tried</span>
         </div>
         <ul className="plain progress-lines">
           {ordered.map((p) => (
@@ -146,10 +145,10 @@ export default function Dashboard() {
                     role="listitem"
                     key={c.number}
                     to={`/paper/${p.number}?chapter=${c.number}`}
-                    className="chapter-dot"
+                    className={`chapter-dot ${!c.attempted ? 'open' : c.attempted >= c.questions ? 'done' : 'part'}`}
                     title={`${c.number}. ${c.name}: ${c.attempted} of ${c.questions} tried${c.available ? `, ${Math.round((c.earned / c.available) * 100)}% of marks` : ''}`}
                   >
-                    <span className={`stop sm ${!c.attempted ? 'open' : c.attempted >= c.questions ? 'done' : 'part'}`} aria-hidden="true" />
+                    <span aria-hidden="true">{c.number}</span>
                     <span className="visually-hidden">{c.number}. {c.name}: {c.attempted} of {c.questions} tried</span>
                   </Link>
                 ))}

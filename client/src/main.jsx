@@ -9,6 +9,7 @@ import './styles.css';
 import './site.css';
 import './revise.css';
 import './study.css';
+import './fresh.css';
 
 applyAppearance(savedAppearance());
 // Vite fires this when a lazy chunk can't be loaded (usually: a new version was deployed while the tab was open).
