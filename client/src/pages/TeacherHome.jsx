@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { isAdmin, useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
 import Meter from '../components/Meter.jsx';
+import ClassesManager from '../components/ClassesManager.jsx';
 import { Stat } from './Teacher.jsx';
 
 const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'AS & A Level' };
@@ -15,9 +16,8 @@ export default function TeacherHome() {
   const [classes, setClasses] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    api('/teacher/classes').then((d) => setClasses(d.classes)).catch((e) => setError(e.message));
-  }, []);
+  const load = () => api('/teacher/classes').then((d) => setClasses(d.classes)).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
 
   if (error) return <p className="error">{error}</p>;
   if (!classes) return <p className="muted">Loading…</p>;
@@ -55,11 +55,13 @@ export default function TeacherHome() {
         </p>
       )}
 
+      <ClassesManager admin={isAdmin(user)} onChange={load} />
+
       {groups.length === 0 && (
         <section className="card">
           <h2>My classes</h2>
           <p className="muted">
-            No students have joined your classes yet. When students sign up and choose you as their teacher, their classes appear here.
+            No students have joined yet. Make a class above; when students sign up and join it, their progress appears here.
           </p>
         </section>
       )}

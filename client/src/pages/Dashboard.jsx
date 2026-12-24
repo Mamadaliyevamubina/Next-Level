@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { isTeacher, useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
+import StudyStops from '../components/StudyStops.jsx';
 import Meter, { ScoreBadge } from '../components/Meter.jsx';
 import { Stat } from './Teacher.jsx';
 
 
-const lineOf = (name = '') => (/Chem/i.test(name) ? 'chem' : /Bio/i.test(name) ? 'bio' : 'cs');
+const lineOf = (name = '') => (/Chem/i.test(name) ? 'chem' : /Bio/i.test(name) ? 'bio' : /Busi/i.test(name) ? 'biz' : 'cs');
 // "A Level Chemistry Paper 4" → "P4", "IGCSE Paper 1" → "P1": the plate's short code.
 const shortCode = (p) => `P${(p.label.match(/(\d+)$/) || [])[1] || p.number}`;
 
@@ -50,28 +51,46 @@ export default function Dashboard() {
   const [papers, setPapers] = useState(null);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
+  const [due, setDue] = useState(0); // flashcards waiting to be studied
+
+  // Flashcards are optional: an older server without them simply shows no number.
+  useEffect(() => {
+    api('/cards').then((d) => setDue((d.decks || []).reduce((t, x) => t + x.due, 0))).catch(() => {});
+  }, []);
 
   useEffect(() => {
     Promise.all([api('/papers'), api('/stats')])
-      .then(([p, s]) => { setPapers(p.papers); setStats(s); })
+      .then(([p, s]) => {
+        setPapers(p.papers || []);
+        // An older API may leave some parts out; show them as empty instead of crashing the page.
+        setStats({
+          totals: { today: 0, ...(s.totals || {}) },
+          weakest: [], recent: [], mocks: [], activity: [], weekly: [], streak: 0, ...s,
+        });
+      })
       .catch((e) => setError(e.message));
   }, []);
 
   const practise = async (paper) => {
-    const { id } = await api(`/papers/${paper}/next`);
-    if (id) navigate(`/question/${id}`);
+    if (!paper) return;
+    try {
+      const { id } = await api(`/papers/${paper}/next`);
+      if (id) navigate(`/question/${id}`);
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   if (error) return <p className="error">{error}</p>;
   if (!papers || !stats) return <p className="muted">Loading…</p>;
 
-  const s = user.settings;
+  const s = { dailyGoal: 10, showStreak: true, defaultPaper: null, ...user.settings };
   const t = stats.totals;
   const goal = s.dailyGoal;
   const goalPct = Math.min(100, Math.round((t.today / goal) * 100));
   const main = papers.find((p) => p.number === s.defaultPaper);
   const ordered = main ? [main, ...papers.filter((p) => p !== main)] : papers;
-  const chapterName = (paper, ch) => papers.find((p) => p.number === paper)?.chapters.find((c) => c.number === ch)?.name;
+  const chapterName = (paper, ch) => papers.find((p) => p.number === paper)?.chapters?.find((c) => c.number === ch)?.name;
   const maxDay = Math.max(1, ...stats.activity.map((d) => d.attempts));
 
   return (
@@ -84,7 +103,7 @@ export default function Dashboard() {
             {t.today >= goal ? `Daily goal done: ${t.today} questions today. Great work.` : `${t.today} of ${goal} questions done today.`}
           </p>
           <div className="row">
-            <button type="button" className="btn primary" onClick={() => practise(main?.number || papers[0].number)}>
+            <button type="button" className="btn primary" onClick={() => practise(main?.number || papers[0]?.number)}>
               Practise {main ? main.label : 'now'} <Icon name="arrow" />
             </button>
             {isTeacher(user) && <Link to="/teacher" className="btn"><Icon name="users" /> My students</Link>}
@@ -94,6 +113,8 @@ export default function Dashboard() {
           <span><b>{t.today}</b>/{goal}<small>today</small></span>
         </div>
       </section>
+
+      <StudyStops notes={{ revise: due > 0 ? `${due} flashcards are ready for you today.` : undefined }} />
 
       <div className="stats">
         <Stat icon="book" value={t.answered} label={`of ${t.questions} questions answered`} />
@@ -141,11 +162,11 @@ export default function Dashboard() {
       <div className="grid two">
         <section className="card">
           <h2>How you are going</h2>
-          <Trend weeks={stats.weekly} />
+          <Trend weeks={stats.weekly || []} />
         </section>
         <section className="card">
           <h2>Mock exam results</h2>
-          {stats.mocks.length === 0 ? (
+          {!stats.mocks?.length ? (
             <p className="muted">Your results appear here when your teacher has marked a mock exam.</p>
           ) : (
             <ul className="plain">
@@ -174,7 +195,9 @@ export default function Dashboard() {
                   <Link to={`/paper/${w.paper}?chapter=${w.chapter}&status=review`}>
                     <Meter earned={w.earned} available={w.available} label={w.subtopic} />
                   </Link>
-                  <span className="muted small">{w.paper_label} · {chapterName(w.paper, w.chapter)}</span>
+                  <span className="muted small">{w.paper_label} · {chapterName(w.paper, w.chapter)}
+                    {papers.find((p) => p.number === w.paper)?.subject_id && <> · <Link to={`/notes/${papers.find((p) => p.number === w.paper).subject_id}/${w.chapter}`}>read the notes</Link></>}
+                  </span>
                 </li>
               ))}
             </ul>

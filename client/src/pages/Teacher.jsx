@@ -82,7 +82,7 @@ export default function Teacher() {
 
   const shown = useMemo(() => (students || []).filter((s) => (
     s.status === status
-    && (!klass || s.class_name === klass)
+    && (!klass || s.class_name === klass || s.subjects?.some((x) => x.class_name === klass))
     && (!search || `${s.name} ${s.username} ${s.student_id || ''}`.toLowerCase().includes(search.toLowerCase()))
   )), [students, status, klass, search]);
 

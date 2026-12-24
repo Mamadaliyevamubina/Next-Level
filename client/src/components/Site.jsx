@@ -1,49 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { COURSE_INFO, sortCourses, useCatalog } from '../catalog.js';
 import { applyAppearance, effectiveTheme, savedAppearance } from '../theme.js';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
-
-// Papers grouped into the header menus: "IGCSE" (Computer Science and Chemistry) and "A Level".
-function menuGroups(courses) {
-  const groups = {};
-  for (const c of sortCourses(courses || [])) {
-    const level = COURSE_INFO[c.code]?.level || 'Courses';
-    (groups[level] ||= []).push(c);
-  }
-  return Object.entries(groups);
-}
-
-function Dropdown({ label, courses, current }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
-  const here = courses.some((c) => c.papers.some((p) => current === `/paper/${p.number}`));
-  return (
-    <div className={`site-drop${open ? ' open' : ''}${here ? ' here' : ''}`} ref={ref}>
-      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {label} <Icon name="chevron" size={14} />
-      </button>
-      <div className="site-menu">
-        {courses.map((c) => (
-          <div key={c.code} className="site-menu-group">
-            <span className="site-menu-title">{COURSE_INFO[c.code]?.heading || c.name}</span>
-            {c.papers.map((p) => (
-              <Link key={p.number} to={`/paper/${p.number}`} onClick={() => setOpen(false)}>
-                <b>{p.label}</b><span>{p.title}</span>
-              </Link>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // Light / dark switch for visitors who are not logged in (logged-in users keep it in their settings).
 export function ThemeButton() {
@@ -61,7 +21,6 @@ export function ThemeButton() {
 }
 
 export function SiteHeader() {
-  const { courses } = useCatalog();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
   useEffect(() => setNavOpen(false), [location.pathname]);
@@ -70,7 +29,9 @@ export function SiteHeader() {
       <Link to="/" className="topbar-logo"><Logo sub="Dombit International School" /></Link>
       <nav className="site-nav" aria-label="Main">
         <NavLink to="/" end>Home</NavLink>
-        {menuGroups(courses).map(([level, list]) => <Dropdown key={level} label={level} courses={list} current={location.pathname} />)}
+        <NavLink to="/revise">Revise</NavLink>
+        <NavLink to="/practise">Practise</NavLink>
+        <NavLink to="/past-papers">Past papers</NavLink>
         {/* Phones: the header has room for one button, so both account actions also live in the menu. */}
         <div className="site-nav-account">
           <Link to="/login" className="btn"><Icon name="user" size={16} /> Log in</Link>
@@ -96,7 +57,7 @@ export function SiteFooter() {
       <div className="site-footer-in">
         <div>
           <Link to="/" className="site-footer-brand"><Logo sub="Dombit International School" /></Link>
-          <p>Cambridge IGCSE Computer Science (0478) and Chemistry (0620), and AS &amp; A Level Computer Science (9618), Chemistry (9701) and Biology (9700) past-paper practice, checked against the mark scheme point by point.</p>
+          <p>Cambridge IGCSE Computer Science (0478) and Chemistry (0620), and AS &amp; A Level Computer Science (9618), Chemistry (9701), Biology (9700) and Business (9609) past-paper practice, checked against the mark scheme point by point.</p>
         </div>
         <div className="site-footer-practice">
           <h4>Practice</h4>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { day } from '../catalog.js';
-import { api } from '../api.js';
+import { api, setToken } from '../api.js';
+import GoogleConnect from '../components/GoogleConnect.jsx';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem } from '../components/SubjectPicker.jsx';
+import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem, usesSubjectClass } from '../components/SubjectPicker.jsx';
 import { initials, roleLabel } from '../components/Layout.jsx';
 import { usePapers } from '../papers.js';
 
@@ -50,7 +51,7 @@ export default function Account() {
           {tab === 'class' && <ClassDetails />}
           {tab === 'appearance' && <Appearance />}
           {tab === 'study' && <Study />}
-          {tab === 'security' && <Security />}
+          {tab === 'security' && <div className="stack"><Security /><GoogleConnect /></div>}
         </section>
       </div>
     </div>
@@ -133,8 +134,8 @@ function ClassDetails() {
       <h2>My class</h2>
       <p className="muted small">Each teacher sees your progress in the subject they teach you.</p>
       <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
-      <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />
-      <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />
+      <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} classes={options.classes} value={choices} onChange={setChoices} />
+      {!usesSubjectClass(choices) && <ClassSelect classes={options.classes?.filter((c) => !c.subject_id)} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
       {addsTeacher && (
         <p className="notice small"><Icon name="hourglass" /> Adding a subject or changing a teacher sends your account back for approval.</p>
       )}
@@ -244,9 +245,11 @@ function Security() {
     e.preventDefault();
     run(async () => {
       if (pw.next !== pw.confirm) throw new Error('The new passwords do not match.');
-      await api('/account/password', { method: 'POST', body: { current: pw.current, next: pw.next } });
+      const d = await api('/account/password', { method: 'POST', body: { current: pw.current, next: pw.next } });
+      // The change signs out every device; this one carries on with a new token.
+      if (d.token) setToken(d.token);
       setPw({ current: '', next: '', confirm: '' });
-    }, 'Password changed.');
+    }, 'Password changed. Other devices have been logged out.');
   };
 
   const remove = (e) => {

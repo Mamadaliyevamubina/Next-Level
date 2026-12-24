@@ -7,6 +7,8 @@ export const OPEN_PAPERS = {
   2: { file: 'alevel-paper2', code: '9618', subject: 'Computer Science', level: 'A Level', label: 'Paper 2', title: 'Fundamental Problem-solving and Programming Skills' },
   3: { file: 'alevel-paper3', code: '9618', subject: 'Computer Science', level: 'A Level', label: 'Paper 3', title: 'Advanced Theory' },
   4: { file: 'alevel-paper4', code: '9618', subject: 'Computer Science', level: 'A Level', label: 'Paper 4', title: 'Practical (Python)' },
+  61: { file: 'business-paper1', code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 1', title: 'Business Concepts 1' },
+  63: { file: 'business-practice', code: '9609', subject: 'Business', level: 'A Level', label: 'Business Topic practice', title: 'Topic practice' },
   11: { file: 'igcse-paper1', code: '0478', subject: 'Computer Science', level: 'IGCSE', label: 'IGCSE Paper 1', title: 'Computer Systems' },
   12: { file: 'igcse-paper2', code: '0478', subject: 'Computer Science', level: 'IGCSE', label: 'IGCSE Paper 2', title: 'Algorithms, Programming and Logic' },
   21: { file: 'chemistry-paper1', code: '0620', subject: 'Chemistry', level: 'IGCSE', label: 'Chemistry Paper 1', title: 'Multiple Choice (Core)' },
@@ -69,4 +71,4 @@ export function loadBank(number) {
 }
 
 // Line colour of a course, as in the app.
-export const lineOfCode = (code) => (/^(0620|9701)/.test(code) ? 'chem' : /^9700/.test(code) ? 'bio' : 'cs');
+export const lineOfCode = (code) => (/^(0620|9701)/.test(code) ? 'chem' : /^9700/.test(code) ? 'bio' : /^9609/.test(code) ? 'biz' : 'cs');

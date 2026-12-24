@@ -1,0 +1,57 @@
+/* Revise, Practise and Past papers. Colours stay neutral here: in this site a colour means a subject. */
+
+.stops3 { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.stops3::before { content: ""; position: absolute; left: 30px; right: calc(33% - 40px); top: 26px; height: 4px; border-radius: 2px; background: var(--ink); }
+.stops3-stop { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 14px; color: inherit; border-radius: 12px; }
+.stops3-stop:hover { text-decoration: none; }
+.stops3-dot { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 4px solid var(--ink); transition: background .18s ease, color .18s ease; }
+.stops3-stop:hover .stops3-dot, .stops3-stop:focus-visible .stops3-dot { background: var(--ink); color: var(--surface); }
+.stops3-body { display: flex; flex-direction: column; gap: 6px; padding: var(--pad); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); transition: border-color .18s ease; }
+.stops3-stop:hover .stops3-body { border-color: var(--accent); }
+.stops3-body b { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.stops3-text { color: var(--ink2); }
+.stops3-go { margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
+.home > .stops3 { margin-top: 40px; }
+
+.study { max-width: 920px; }
+.study-head h1 { margin: 0 0 4px; font-size: clamp(1.8rem, 3.4vw, 2.4rem); font-weight: 800; }
+.study-head p { margin: 0; max-width: 62ch; }
+.study h2 { margin: 0 0 10px; }
+.study-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; color: inherit; }
+.study-row h2, .study-row p { margin: 0; }
+.study-row .grow { flex: 1 1 200px; display: grid; gap: 2px; }
+a.study-row { padding-block: 14px; }
+a.study-row:hover { text-decoration: none; border-color: var(--accent); }
+.study-icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); }
+.study-list { display: grid; gap: 10px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; border-radius: 999px; padding: 8px 18px; font-weight: 600; }
+.chips .btn[aria-pressed="true"], .chips .btn[aria-pressed="true"]:hover { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.small-chips button { min-height: 40px; padding: 6px 16px; }
+.year { font-variant-numeric: tabular-nums; }
+ul.plain.sittings { padding: 4px var(--pad); gap: 0; }
+.sittings li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; }
+.sittings li + li { border-top: 1px solid var(--line); }
+.sitting-name { display: grid; min-width: 120px; font-variant-numeric: tabular-nums; }
+.sitting-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Phones: the three main places sit at the bottom of the screen, within reach of a thumb. */
+.tabbar { display: none; }
+@media (max-width: 900px) {
+  .tabbar { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar a { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; min-height: 56px; font-size: .75rem; font-weight: 600; color: var(--ink2); }
+  .tabbar a.on { color: var(--accent); }
+  .tabbar a:hover { text-decoration: none; }
+  .app.has-tabbar .app-main { padding-bottom: 72px; }
+}
+@media (max-width: 760px) {
+  .stops3 { grid-template-columns: 1fr; gap: 12px; }
+  .stops3::before { left: 26px; right: auto; top: 28px; bottom: 60px; width: 4px; height: auto; }
+  .stops3-stop { grid-template-columns: 56px 1fr; grid-template-rows: auto; align-items: start; gap: 12px; }
+  .sitting-actions { width: 100%; }
+  .sitting-actions .btn { flex: 1; justify-content: center; min-height: 44px; }
+}
+.site-nav a { white-space: nowrap; }
+
+.google-btn { display: flex; justify-content: center; min-height: 44px; margin-top: 12px; }

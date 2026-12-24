@@ -8,7 +8,11 @@ let pending = null;
 export function loadPapers(force = false) {
   if (cache && !force) return Promise.resolve(cache);
   if (!pending || force) {
-    pending = api('/papers').then((d) => { cache = d.papers; pending = null; return cache; });
+    // A failed load (network blip, a pending account) is forgotten, so the next call tries again.
+    pending = api('/papers').then(
+      (d) => { cache = d.papers; pending = null; return cache; },
+      (e) => { pending = null; throw e; },
+    );
   }
   return pending;
 }
@@ -18,12 +22,15 @@ export function clearPapers() {
   pending = null;
 }
 
-export function usePapers() {
-  const [papers, setPapers] = useState(cache);
+// refreshKey changes when the account does (approved, new subjects): the list is then loaded again.
+// enabled=false skips the request, for accounts that cannot use the papers yet (waiting for approval).
+export function usePapers(refreshKey = '', enabled = true) {
+  const [papers, setPapers] = useState(enabled ? cache : null);
   useEffect(() => {
+    if (!enabled) { setPapers(null); return undefined; }
     let live = true;
     loadPapers().then((p) => live && setPapers(p)).catch(() => {});
     return () => { live = false; };
-  }, []);
+  }, [refreshKey, enabled]);
   return papers;
 }

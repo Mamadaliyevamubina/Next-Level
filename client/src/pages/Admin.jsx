@@ -246,7 +246,7 @@ function EditUser({ u, options, onSave, onCancel }) {
         )}
         {u.role === 'student' && <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
       </div>
-      {u.role === 'student' && <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />}
+      {u.role === 'student' && <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} classes={options.classes} value={choices} onChange={setChoices} />}
       {u.role === 'teacher' && <SubjectChecks subjects={options.subjects} value={f.subjects} onChange={(subjects) => setF({ ...f, subjects })} />}
       {problem && <p className="error">{problem}</p>}
       <div className="row">
@@ -320,7 +320,7 @@ function NewUser({ roles, options, onCreate, onCancel }) {
         )}
         {f.role === 'student' && <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
       </div>
-      {f.role === 'student' && <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />}
+      {f.role === 'student' && <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} classes={options.classes} value={choices} onChange={setChoices} />}
       {f.role === 'teacher' && <SubjectChecks subjects={options.subjects} value={f.subjects} onChange={(subjects) => setF({ ...f, subjects })} />}
       {problem && <p className="error">{problem}</p>}
       {(f.role === 'admin' || f.role === 'super_admin') && (

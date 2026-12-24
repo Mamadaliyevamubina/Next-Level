@@ -13,7 +13,9 @@ export function AuthProvider({ children }) {
   const userRef = useRef(null);
   userRef.current = user;
 
-  const setUser = useCallback((next) => {
+  // An older API may send a user without "settings" or "subjects"; fill them in so no page crashes on them.
+  const setUser = useCallback((raw) => {
+    const next = raw && { ...raw, settings: raw.settings || {}, subjects: raw.subjects || [] };
     setUserState(next);
     if (next) applyAppearance(next.settings);
   }, []);

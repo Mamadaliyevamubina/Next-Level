@@ -19,9 +19,10 @@ export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token) => (token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY));
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, field) {
     super(message);
     this.status = status;
+    this.field = field; // the form field the API refused, when it says so
   }
 }
 
@@ -45,7 +46,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     // A 401 means the session is gone; a "pending" 403 means a teacher has not approved (or re-approved) the account.
     if (res.status === 401 && token) window.dispatchEvent(new Event('nl-logout'));
     if (res.status === 403 && data.code === 'pending') window.dispatchEvent(new Event('nl-refresh'));
-    throw new ApiError(PLAIN[data.error] || data.error || `Something went wrong (error ${res.status}). Try again.`, res.status);
+    throw new ApiError(PLAIN[data.error] || data.error || `Something went wrong (error ${res.status}). Try again.`, res.status, data.field);
   }
   return data ?? {};
 }

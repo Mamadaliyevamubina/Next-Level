@@ -129,6 +129,7 @@
 .home.in-app .h-course { margin-top: 18px; }
 .h-course.line-chem { --line-c: var(--line-chem); }
 .h-course.line-bio { --line-c: var(--line-bio); }
+.h-course.line-biz { --line-c: var(--line-biz); }
 .h-course-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 0; padding-bottom: 18px; }
 .h-label { display: inline-block; font-size: .86rem; font-weight: 700; color: #fff; background: var(--line-c); padding: 3px 9px; border-radius: 4px; font-variant-numeric: tabular-nums; }
 :root[data-theme="dark"] .h-label { color: #0e1116; }

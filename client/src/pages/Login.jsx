@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import GoogleButton from '../components/GoogleButton.jsx';
 import { useAuth } from '../auth.jsx';
 import { DMark } from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
-import SubjectPicker, { ClassSelect, GradeSelect, choicesProblem } from '../components/SubjectPicker.jsx';
+import SubjectPicker, { ClassSelect, GradeSelect, choicesProblem, usesSubjectClass } from '../components/SubjectPicker.jsx';
 
 // The subjects, drawn as stations on the brand panel's metro line (colour = the subject's line).
 const ROUTE = [
   ['9618', 'A Level Computer Science', '#7fa6ff'],
   ['9701', 'A Level Chemistry', '#4cc487'],
   ['9700', 'A Level Biology', '#ff6b66'],
+  ['9609', 'A Level Business', '#ffa35c'],
   ['0478', 'IGCSE Computer Science', '#7fa6ff'],
   ['0620', 'IGCSE Chemistry', '#4cc487'],
 ];
@@ -59,11 +61,12 @@ export default function Login({ mode = 'login' }) {
 function AuthForms({ mode, go }) {
   const [setup, setSetup] = useState(null); // null = checking, true = no admin yet, false = normal
   const [problem, setProblem] = useState('');
+  const [googleId, setGoogleId] = useState(null);
 
   const check = () => {
     setProblem('');
     api('/auth/setup')
-      .then((d) => setSetup(d.needsSetup))
+      .then((d) => { setSetup(d.needsSetup); setGoogleId(d.googleClientId || null); })
       // An answer we cannot use just means "no first-run setup": show the normal form without alarming anyone.
       .catch((e) => { setSetup(false); if (e.status === 0 || e.status >= 500) setProblem(e.message); });
   };
@@ -78,7 +81,7 @@ function AuthForms({ mode, go }) {
         </div>
       )}
       {setup ? <SetupForm />
-        : mode === 'login' ? <LoginForm onSwitch={() => go('/signup')} />
+        : mode === 'login' ? <LoginForm googleId={googleId} onSwitch={() => go('/signup')} />
           : <RegisterForm onSwitch={() => go('/login')} />}
     </>
   );
@@ -129,7 +132,7 @@ function PasswordInput({ value, onChange, autoComplete, placeholder }) {
   const [show, setShow] = useState(false);
   return (
     <span className="input-wrap">
-      <input type={show ? 'text' : 'password'} value={value} onChange={onChange} autoComplete={autoComplete} placeholder={placeholder} required />
+      <input type={show ? 'text' : 'password'} value={value} onChange={onChange} autoComplete={autoComplete} placeholder={placeholder} autoCapitalize="none" spellCheck={false} required />
       <button type="button" className="input-icon" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
         <Icon name={show ? 'eyeOff' : 'eye'} />
       </button>
@@ -137,8 +140,16 @@ function PasswordInput({ value, onChange, autoComplete, placeholder }) {
   );
 }
 
-function LoginForm({ onSwitch }) {
+function LoginForm({ onSwitch, googleId }) {
   const { signIn } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const teacher = params.get('role') === 'teacher';
+  const pickRole = (role) => {
+    const next = new URLSearchParams(params);
+    next.set('role', role);
+    setParams(next, { replace: true });
+    setError('');
+  };
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -149,10 +160,19 @@ function LoginForm({ onSwitch }) {
     setBusy(true);
     setError('');
     try {
-      await signIn('login', { username, password });
+      await signIn('login', { username, password, as: teacher ? 'teacher' : 'student' });
     } catch (err) {
       setError(err.message);
       setBusy(false);
+    }
+  };
+
+  const google = async (credential) => {
+    setError('');
+    try {
+      await signIn('google', { credential, as: teacher ? 'teacher' : 'student' });
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -160,30 +180,51 @@ function LoginForm({ onSwitch }) {
     <div className="auth-box">
       <DMark size={44} className="auth-mark-small" />
       <h1 className="auth-title">Welcome back!</h1>
-      <p className="muted auth-sub">Log in to continue your practice.</p>
+      <p className="muted auth-sub">{teacher ? 'Log in to see your classes.' : 'Log in to continue your practice.'}</p>
+      <div className="role-pick" role="group" aria-label="I am signing in as">
+        {[['student', 'Student', 'users'], ['teacher', 'Teacher', 'school']].map(([role, label, icon]) => (
+          <button key={role} type="button" className={`btn${(role === 'teacher') === teacher ? ' primary' : ''}`} aria-pressed={(role === 'teacher') === teacher} onClick={() => pickRole(role)}>
+            <Icon name={icon} size={18} /> {label}
+          </button>
+        ))}
+      </div>
       <form className="auth-card" onSubmit={submit}>
         <label>
-          Student ID or login name
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. 482917" autoComplete="username" autoFocus required />
+          {teacher ? 'Login name or email' : 'Student ID or login name'}
+          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={teacher ? 'Your login name' : 'e.g. 482917'} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />
         </label>
         <label>
           Password
           <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" />
         </label>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
-      <p className="auth-switch">
-        No student ID yet? Ask your teacher, or <button type="button" className="link" onClick={onSwitch}>request an account</button>
-      </p>
+      {googleId && <GoogleButton clientId={googleId} onCredential={google} />}
+      {teacher ? (
+        <p className="auth-switch small">Teacher accounts are made by the school admin. Ask them for yours, or for a new password.</p>
+      ) : (
+        <>
+          <p className="auth-switch">
+            New here? <button type="button" className="link" onClick={onSwitch}>Create an account</button>
+          </p>
+          <p className="auth-switch small">Forgot your password? Your teacher can give you a new one.</p>
+        </>
+      )}
     </div>
   );
 }
 
+// "Aziza Karimova" → "aziza.karimova": a login name to start from, which the student can change.
+const suggestUsername = (name) => name.normalize('NFD').toLowerCase().replace(/[^a-z\s-]/g, '').trim().split(/[\s-]+/).join('.').slice(0, 30);
+
+// Two short steps: who you are, then your class. The API checks everything again and names the field it refused.
 function RegisterForm({ onSwitch }) {
   const { signIn } = useAuth();
   const [options, setOptions] = useState({ subjects: [], teachers: [] });
-  const [f, setF] = useState({ name: '', username: '', email: '', password: '', confirm: '', grade: '', class_name: '' });
+  const [step, setStep] = useState(1);
+  const [f, setF] = useState({ name: '', username: '', password: '', grade: '', class_name: '' });
+  const [ownUsername, setOwnUsername] = useState(false); // true once the student typed a login name themselves
   const [choices, setChoices] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -193,51 +234,78 @@ function RegisterForm({ onSwitch }) {
   }, []);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const setName = (e) => {
+    const name = e.target.value;
+    setF({ ...f, name, username: ownUsername ? f.username : suggestUsername(name) });
+  };
+  const setUsername = (e) => {
+    setOwnUsername(e.target.value !== '');
+    set('username')(e);
+  };
+  const goTo = (n) => {
+    setError('');
+    setStep(n);
+  };
+
+  const next = (e) => {
+    e.preventDefault();
+    if (f.password.length < 8) return setError('Password must be at least 8 characters.');
+    if (/^\d+$/.test(f.password)) return setError('Add some letters to your password: only numbers is too easy to guess.');
+    goTo(2);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    if (f.password !== f.confirm) return setError('The two passwords do not match.');
     const problem = choicesProblem(f.grade, choices);
     if (problem) return setError(problem);
     setBusy(true);
     setError('');
     try {
       await signIn('register', {
-        name: f.name, username: f.username, email: f.email, password: f.password,
+        name: f.name, username: f.username, password: f.password,
         grade: Number(f.grade), class_name: f.class_name, subjects: choices,
         // Older API versions take a single subject and teacher; newer ones use "subjects" and ignore these.
         subject_id: choices[0]?.subject_id, teacher_id: choices[0]?.teacher_id,
       });
     } catch (err) {
+      if (['name', 'username', 'password'].includes(err.field)) setStep(1);
       setError(err.message);
       setBusy(false);
     }
   };
 
   return (
-    <div className="auth-box wide">
-      <h1 className="auth-title">Request an account</h1>
-      <p className="muted auth-sub">Your teacher checks your request. Once approved you get a student ID and can start; you can log in with it or with your login name.</p>
-      <form className="auth-card grid-form" onSubmit={submit}>
-        <label className="span2">Full name<input value={f.name} onChange={set('name')} placeholder="Your first and last name" autoComplete="name" required /></label>
-        <label>
-          Login name
-          <input value={f.username} onChange={set('username')} placeholder="e.g. aziz.k" autoComplete="username" pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required />
-        </label>
-        <label><span>Email <span className="label-note">(optional)</span></span><input type="email" value={f.email} onChange={set('email')} placeholder="you@example.com" autoComplete="email" /></label>
-        <label>Password<PasswordInput value={f.password} onChange={set('password')} placeholder="At least 8 characters" autoComplete="new-password" /></label>
-        <label>Confirm password<PasswordInput value={f.confirm} onChange={set('confirm')} placeholder="Type it again" autoComplete="new-password" /></label>
-
-        <p className="span2 form-section"><Icon name="school" /> Your class</p>
-        <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
-        <ClassSelect classes={options.classes} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />
-        <div className="span2">
-          <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} value={choices} onChange={setChoices} />
-        </div>
-
-        {error && <p className="error span2">{error}</p>}
-        <button className="btn primary block span2" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
-      </form>
+    <div className="auth-box">
+      <h1 className="auth-title">Create your account</h1>
+      <p className="muted auth-sub">
+        Step {step} of 2 · {step === 1 ? 'About you' : 'Your class. Your teacher checks it, then you can start.'}
+      </p>
+      {step === 1 ? (
+        <form key="you" className="auth-card" onSubmit={next}>
+          <label>Full name<input value={f.name} onChange={setName} placeholder="Your first and last name" autoComplete="name" autoFocus required /></label>
+          <label>
+            Login name
+            <input value={f.username} onChange={setUsername} placeholder="e.g. aziz.k" autoComplete="username" autoCapitalize="none" spellCheck={false} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required />
+            <span className="label-note small">You log in with this. You can change it.</span>
+          </label>
+          <label>
+            Password
+            <PasswordInput value={f.password} onChange={set('password')} placeholder="At least 8 characters" autoComplete="new-password" />
+            <span className="label-note small">Letters and numbers, not your name. Press the eye to check it.</span>
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn primary block">Next</button>
+        </form>
+      ) : (
+        <form key="class" className="auth-card" onSubmit={submit}>
+          <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade, class_name: '' })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
+          <SubjectPicker grade={f.grade} subjects={options.subjects} teachers={options.teachers} classes={options.classes} value={choices} onChange={setChoices} />
+          {choices.length > 0 && !usesSubjectClass(choices) && <ClassSelect classes={options.classes?.filter((c) => !c.subject_id)} grade={f.grade} value={f.class_name} onChange={(class_name) => setF({ ...f, class_name })} />}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn primary block" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
+          <button type="button" className="btn block" onClick={() => goTo(1)} disabled={busy}>Back</button>
+        </form>
+      )}
       <p className="auth-switch">
         Already have an account? <button type="button" className="link" onClick={onSwitch}>Log in</button>
       </p>
