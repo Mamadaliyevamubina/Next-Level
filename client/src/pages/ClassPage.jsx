@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
-import Meter from '../components/Meter.jsx';
-import { studentsIn, useMyClasses } from '../components/myClasses.js';
+import { useMyClasses } from '../components/myClasses.js';
 
 // One class: the subjects taught in it, each with its students.
 export default function ClassPage({ first }) {
@@ -44,17 +43,12 @@ export default function ClassPage({ first }) {
 
       {cls.subjects.map((subject) => {
         const list = inSubject(subject);
-        const places = subject.room?.capacity;
         return (
           <section key={subject.id} className="card stack" aria-label={subject.name}>
             <div className="row spread">
               <h2><Icon name="book" /> {subject.name}</h2>
-              <span className="badge">{places ? `${studentsIn(subject)} of ${places} places` : `${studentsIn(subject)} students`}</span>
+              <span className="badge">{list.length} student{list.length === 1 ? '' : 's'}</span>
             </div>
-            {places && list.length > studentsIn(subject) && (
-              <p className="muted small">The list also shows students who have this class name on their account but have not taken a place.</p>
-            )}
-            {subject.progress && <Meter earned={subject.progress.earned} available={subject.progress.available} />}
             {list.length === 0 ? <p className="muted">No students have joined yet.</p> : (
               <table className="sk-results">
                 <thead><tr><th scope="col">Student</th><th scope="col">Score</th><th scope="col">This week</th></tr></thead>

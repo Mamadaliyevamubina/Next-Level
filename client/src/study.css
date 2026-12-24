@@ -107,3 +107,17 @@ ul.plain.sk-papers { display: grid; gap: 10px; max-width: 620px; }
   .sk-top .quick-find { flex: 1; width: auto; }
   .sk-body > .page { padding: 16px 14px 32px; }
 }
+
+/* "More" sits beside the main links. */
+.sk-more summary { padding: 0 12px; color: var(--ink2); font-weight: 600; font-size: .9rem; gap: 6px; }
+.sk-new { width: 8px; height: 8px; border-radius: 50%; background: var(--here); }
+.sk-menu .side-badge { margin-left: auto; }
+@media (max-width: 900px) {
+  .sk-top { flex-wrap: nowrap; }
+  .sk-nav { flex-basis: auto; order: 0; }
+  .sk-nav a { padding: 10px 6px; }
+  .sk-more summary { padding: 0 4px; }
+}
+.sk-nav { margin-right: 0; }
+.sk-top > .icon-btn { margin-left: auto; }
+.sk-more .sk-menu { left: 0; right: auto; }
