@@ -3,31 +3,25 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { isAdmin, useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import Meter from '../components/Meter.jsx';
-import ClassesManager from '../components/ClassesManager.jsx';
+import ClassCards from '../components/ClassCards.jsx';
+import { useMyClasses } from '../components/myClasses.js';
 import { Stat } from './Teacher.jsx';
 
-const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'AS & A Level' };
-
-// Main page for teachers (and admins): the classes they teach, grouped by subject.
+// Main page for teachers (and admins): the classes they teach; opening one shows its subjects.
 // The question bank is not shown here; it has its own "Practice questions" section.
 export default function TeacherHome() {
   const { user } = useAuth();
   const [classes, setClasses] = useState(null);
   const [error, setError] = useState('');
+  const { classes: mine, error: mineError } = useMyClasses();
 
-  const load = () => api('/teacher/classes').then((d) => setClasses(d.classes)).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    api('/teacher/classes').then((d) => setClasses(d.classes)).catch((e) => setError(e.message));
+  }, []);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!classes) return <p className="muted">Loading…</p>;
+  if (error || mineError) return <p className="error">{error || mineError}</p>;
+  if (!classes || !mine) return <p className="muted">Loading…</p>;
 
-  const groups = [];
-  for (const c of classes) {
-    const g = groups.find((x) => x.subject_id === c.subject_id)
-      || groups[groups.push({ subject_id: c.subject_id, name: c.subject_name, level: c.level, classes: [] }) - 1];
-    g.classes.push(c);
-  }
   const students = classes.reduce((t, c) => t + c.students, 0);
   const pending = classes.reduce((t, c) => t + c.pending, 0);
   const active = classes.reduce((t, c) => t + c.active_week, 0);
@@ -42,7 +36,7 @@ export default function TeacherHome() {
       </section>
 
       <div className="stats">
-        <Stat icon="school" value={classes.length} label={classes.length === 1 ? 'class you teach' : 'classes you teach'} />
+        <Stat icon="school" value={mine.length} label={mine.length === 1 ? 'class you teach' : 'classes you teach'} />
         <Stat icon="users" value={students} label="students in your classes" />
         <Stat icon="hourglass" value={pending} label="waiting for approval" tone={pending ? 'warn' : ''} />
         <Stat icon="flame" value={`${active} / ${students}`} label="practised in the last 7 days" />
@@ -55,45 +49,13 @@ export default function TeacherHome() {
         </p>
       )}
 
-      <ClassesManager admin={isAdmin(user)} onChange={load} />
-
-      {groups.length === 0 && (
-        <section className="card">
-          <h2>My classes</h2>
-          <p className="muted">
-            No students have joined yet. Make a class above; when students sign up and join it, their progress appears here.
-          </p>
-        </section>
-      )}
-
-      {groups.map((g) => (
-        <section key={g.subject_id} className="card">
-          <div className="row spread">
-            <h2><Icon name="book" /> {g.name}</h2>
-            <span className="badge">{LEVEL_NAMES[g.level]}</span>
-          </div>
-          <ul className="plain class-list">
-            {g.classes.map((c) => (
-              <li key={`${c.subject_id}-${c.class_name}`} className="class-row">
-                <div className="class-name">
-                  <b>{c.class_name ? `Class ${c.class_name}` : 'No class'}</b>
-                  <span className="muted small">
-                    {c.students} student{c.students === 1 ? '' : 's'}
-                    {c.grades?.length > 0 && ` · Grade ${c.grades.sort((a, b) => a - b).join(', ')}`}
-                    {c.pending > 0 && ` · ${c.pending} pending`}
-                    {` · ${c.active_week} practised this week`}
-                  </span>
-                </div>
-                <div className="class-meter"><Meter earned={c.earned} available={c.available} /></div>
-                <div className="row nowrap">
-                  <Link className="btn sm" to={`/teacher?class=${encodeURIComponent(c.class_name)}`}><Icon name="users" size={16} /> Students</Link>
-                  <Link className="btn sm" to="/teacher/assignments"><Icon name="list" size={16} /> Assign work</Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <section className="stack" aria-labelledby="classes-h">
+        <div className="row spread">
+          <h2 id="classes-h">My classes</h2>
+          <Link className="btn primary" to="/classes">Add or edit classes</Link>
+        </div>
+        <ClassCards classes={mine} />
+      </section>
 
       <section className="card row spread">
         <span>
