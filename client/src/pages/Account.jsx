@@ -9,9 +9,8 @@ import { initials, roleLabel } from '../components/Layout.jsx';
 import { usePapers } from '../papers.js';
 
 const ACCENTS = [
-  ['purple', 'Dombit purple', '#8e00d5'],
+  ['purple', 'Next Level slate', '#334155'],
   ['blue', 'Ocean blue', '#2563eb'],
-  ['teal', 'Teal', '#0d9488'],
   ['rose', 'Rose', '#e11d48'],
   ['amber', 'Amber', '#d97706'],
 ];

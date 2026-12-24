@@ -33,6 +33,7 @@ const PracticeBank = lazy(() => import('./pages/PracticeBank.jsx'));
 const OpenPaper = lazy(() => import('./pages/OpenPaper.jsx'));
 import { OLD_PAGES } from './open/banks.js';
 const Competition = lazy(() => import('./pages/Competition.jsx'));
+const Chat = lazy(() => import('./pages/Chat.jsx'));
 const AiFeedback = lazy(() => import('./pages/AiFeedback.jsx'));
 
 // Any page that needs an account sends visitors to log in, then back to that page.
@@ -119,6 +120,7 @@ function AppRoutes() {
         <Route path="question/:id" element={<Question />} />
         <Route path="bookmarks" element={<Bookmarks />} />
         <Route path="account" element={<Account />} />
+        <Route path="chat" element={<Chat />} />
         <Route path="competition" element={<Competition />} />
         {isTeacher(user) && <Route path="practice" element={<PracticeBank />} />}
         {isTeacher(user) && <Route path="classes" element={<Classes />} />}

@@ -7,7 +7,7 @@ import { DMark } from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, choicesProblem, usesSubjectClass } from '../components/SubjectPicker.jsx';
 
-// The subjects, drawn as stations on the brand panel's metro line (colour = the subject's line).
+// The subjects shown as chips on the brand panel.
 const ROUTE = [
   ['9618', 'A Level Computer Science', '#7fa6ff'],
   ['9701', 'A Level Chemistry', '#4cc487'],

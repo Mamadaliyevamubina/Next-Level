@@ -1,0 +1,51 @@
+/* Class chat. It fills the window, so the page itself does not scroll. */
+.sk-body:has(.chat) > .foot { display: none; }
+.sk-body:has(.chat) > .page { padding-bottom: 10px; }
+.chat { display: grid; gap: 18px; height: calc(100dvh - 60px - 60px - 30px); min-height: 420px; }
+.chat.with-side { grid-template-columns: minmax(0, 1fr) 260px; }
+.chat-main { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+.chat-note { margin: 0; }
+.chat-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.chat-list > ul.plain { gap: 6px; }
+.chat-older { display: flex; margin: 0 auto 10px; }
+.chat-empty { margin: 30px 0; text-align: center; }
+.chat-day { margin: 8px 0 2px 56px; font-size: .8rem; font-weight: 600; color: var(--ink2); }
+.msg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+.msg time { padding-top: 11px; text-align: right; font-size: .8rem; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.msg-card { padding: 8px 14px 10px; border: 1px solid var(--line); border-left: 3px solid var(--bar); border-radius: 8px; }
+.msg-card.teacher { border-left-color: var(--accent); }
+.msg-card.flagged { border-color: var(--here); background: var(--warn-soft); }
+.msg-card.gone p { color: var(--ink2); font-style: italic; }
+.msg-card p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.msg-tag { padding: 1px 7px; border-radius: 5px; font-size: .75rem; font-weight: 600; background: var(--surface2); color: var(--ink2); }
+.teacher .msg-tag { background: var(--accent-soft); color: var(--accent); }
+.msg-tag.warn { background: none; padding: 0; color: var(--warn); }
+.msg-actions { display: flex; gap: 4px; margin-left: auto; font-size: .82rem; }
+.chat .msg-actions button, .chat .chat-people button { min-height: 28px; padding: 2px 8px; border: 0; border-radius: 6px; background: none; color: var(--ink2); font-size: .82rem; font-weight: 600; cursor: pointer; }
+.chat .msg-actions button:hover, .chat .chat-people button:hover { background: var(--surface2); color: var(--ink); }
+.chat .msg-actions .bad, .chat .chat-people .bad { color: var(--bad); }
+.chat-write { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 0; }
+.chat-write textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 140px; padding: 10px 14px; field-sizing: content; resize: none; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+.chat-write .btn { min-height: 44px; }
+.chat-write small { flex-basis: 100%; }
+.chat-stop { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--surface2); color: var(--ink2); }
+.chat-side { display: grid; align-content: start; gap: 12px; overflow-y: auto; }
+.chat-side .panel { padding: 14px; }
+.chat-side h2 { margin: 0 0 6px; font-size: 1rem; }
+.chat-side p { margin: 0 0 10px; }
+ul.plain.chat-people { gap: 0; }
+.chat-people li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.chat-people li + li { border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .chat, .chat.with-side { grid-template-columns: minmax(0, 1fr); }
+  .chat.with-side { height: auto; }
+  .with-side .chat-main { height: calc(100dvh - 190px); min-height: 380px; }
+  .chat .msg-actions button, .chat .chat-people button { min-height: 40px; }
+}
+@media (max-width: 640px) {
+  .chat:not(.with-side) { height: calc(100dvh - 60px - 118px); }
+  .msg { grid-template-columns: 36px minmax(0, 1fr); gap: 6px; }
+  .msg-card { padding: 6px 10px 8px; }
+  .chat-day { margin-left: 42px; }
+}

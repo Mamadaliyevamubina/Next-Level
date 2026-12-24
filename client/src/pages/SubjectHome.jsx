@@ -1,35 +1,76 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
-import { groupPapers, lastSubject, shortPaper } from '../components/subjects.js';
+import PageBar from '../components/PageBar.jsx';
+import { groupPapers, lastSubject, rememberSubject, shortPaper, shortSubject } from '../components/subjects.js';
 import { usePapers } from '../papers.js';
 
-// A student's start page: the papers of the subject chosen on the left.
+// How much of a paper has been tried; a first answer already counts as something.
+const tried = (p) => {
+  const share = p.questions ? (p.attempted / p.questions) * 100 : 0;
+  return share > 0 && share < 1 ? '<1%' : `${Math.floor(share)}%`;
+};
+
+// The subject's most recently answered paper, with a button that opens the next question of it.
+function Continue({ papers }) {
+  const navigate = useNavigate();
+  const [recent, setRecent] = useState([]);
+  const [problem, setProblem] = useState('');
+  useEffect(() => { api('/stats').then((d) => setRecent(d.recent || [])).catch(() => {}); }, []);
+  const last = recent.find((r) => papers.some((p) => p.number === r.paper));
+  if (!last) return null;
+  const go = async () => {
+    try {
+      const { id } = await api(`/papers/${last.paper}/next`);
+      navigate(id ? `/question/${id}` : `/paper/${last.paper}`);
+    } catch (e) {
+      setProblem(e.message);
+    }
+  };
+  return (
+    <li className="lrow">
+      <span className="lrow-side"><b>Next</b></span>
+      <div className="lrow-card now">
+        <span className="lrow-text">
+          <b>Continue</b>{shortPaper(last.paper_label)}{last.subtopic ? ` · ${last.subtopic}` : ''}
+          <small role={problem ? 'alert' : undefined}>{problem || 'You stopped here last time'}</small>
+        </span>
+        <button type="button" className="btn primary" onClick={go}>Continue</button>
+      </div>
+    </li>
+  );
+}
+
+// A student's start page: the papers of the subject chosen at the top.
 export default function SubjectHome() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`);
-  if (!papers) return <p className="muted">Loading…</p>;
   const groups = groupPapers(papers);
   const wanted = params.get('subject') || lastSubject();
   const subject = groups.find((g) => g.name === wanted) || groups[0];
+  const open = subject?.name;
+  useEffect(() => { if (open) rememberSubject(open); }, [open]);
+  if (!papers) return <p className="muted">Loading…</p>;
   if (!subject) return <p className="muted">You have no subjects yet. Ask your teacher to add you to a class.</p>;
 
   return (
-    <div className="study stack-lg">
-      <header className="study-head">
-        <h1>{subject.name}</h1>
-        <p className="muted">Choose a paper, then a chapter.</p>
-      </header>
-      <ul className="plain sk-papers">
+    <div className="board">
+      <PageBar title="Practise" label="My subjects"
+        tabs={groups.map((g) => ({ to: `/?subject=${encodeURIComponent(g.name)}`, label: shortSubject(g.name), on: g === subject }))} />
+      <ul className="plain lrows panel">
+        <Continue key={subject.name} papers={subject.papers} />
         {subject.papers.map((p) => (
-          <li key={p.number}>
-            <Link to={`/paper/${p.number}`} className="card study-row">
-              <span className="grow">
-                <b>{shortPaper(p.label)}</b>
-                <small className="muted">{p.title} · {p.attempted} of {p.questions} tried</small>
+          <li key={p.number} className="lrow">
+            <span className="lrow-side"><b>{tried(p)}</b><small>tried</small></span>
+            <Link to={`/paper/${p.number}`} className="lrow-card">
+              <span className="lrow-text">
+                <b>{shortPaper(p.label)}</b>{p.title}
+                <small>{p.attempted ? `${p.attempted} of ${p.questions} questions tried` : `Not started · ${p.questions} questions`}</small>
               </span>
-              <Icon name="arrow" />
+              <Icon name="chevron" size={17} />
             </Link>
           </li>
         ))}
