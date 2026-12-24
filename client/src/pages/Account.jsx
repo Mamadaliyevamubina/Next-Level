@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { day } from '../catalog.js';
 import { api, setToken } from '../api.js';
+import GoogleConnect from '../components/GoogleConnect.jsx';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem, usesSubjectClass } from '../components/SubjectPicker.jsx';
@@ -50,7 +51,7 @@ export default function Account() {
           {tab === 'class' && <ClassDetails />}
           {tab === 'appearance' && <Appearance />}
           {tab === 'study' && <Study />}
-          {tab === 'security' && <Security />}
+          {tab === 'security' && <div className="stack"><Security /><GoogleConnect /></div>}
         </section>
       </div>
     </div>

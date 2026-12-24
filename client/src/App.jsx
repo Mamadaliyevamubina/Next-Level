@@ -4,6 +4,9 @@ import { isAdmin, isStudent, isTeacher, useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import PublicLayout from './components/Site.jsx';
 import Home from './pages/Home.jsx';
+import Revise from './pages/Revise.jsx';
+const PastPapers = lazy(() => import('./pages/PastPapers.jsx'));
+const Classes = lazy(() => import('./pages/Classes.jsx'));
 import Login from './pages/Login.jsx';
 import Pending from './pages/Pending.jsx';
 import Notes from './pages/Notes.jsx';
@@ -65,6 +68,9 @@ function AppRoutes() {
           {/* Visitors practise every paper without an account; progress stays in their browser. */}
           <Route path="paper/:paper" element={<OpenPaper />} />
           <Route path="paper/:paper/q/:qid" element={<OpenPaper />} />
+          <Route path="revise" element={<Revise />} />
+          <Route path="practise" element={<Home courses />} />
+          <Route path="past-papers" element={<PastPapers />} />
           <Route path="notes" element={<OpenNotes />} />
           <Route path="notes/:subject" element={<OpenNotes />} />
           <Route path="notes/:subject/:chapter" element={<OpenNotes />} />
@@ -99,7 +105,10 @@ function AppRoutes() {
       <Route element={<Layout />}>
         {/* Teachers' main page shows their classes; the question bank has its own section (/practice). */}
         <Route index element={isTeacher(user) ? <TeacherHome /> : <Dashboard />} />
-        <Route path="courses" element={<Home />} />
+        <Route path="revise" element={<Revise />} />
+        <Route path="practise" element={<Home courses />} />
+        <Route path="past-papers" element={<PastPapers />} />
+        <Route path="courses" element={<Navigate to="/practise" replace />} />
         <Route path="paper/:paper" element={<Paper />} />
         <Route path="notes" element={<Notes />} />
         <Route path="notes/:subject/:chapter" element={<Note />} />
@@ -109,6 +118,7 @@ function AppRoutes() {
         <Route path="account" element={<Account />} />
         <Route path="competition" element={<Competition />} />
         {isTeacher(user) && <Route path="practice" element={<PracticeBank />} />}
+        {isTeacher(user) && <Route path="classes" element={<Classes />} />}
         {isTeacher(user) && <Route path="teacher" element={<Teacher />} />}
         {isTeacher(user) && <Route path="teacher/student/:id" element={<StudentDetail />} />}
         {isTeacher(user) && <Route path="teacher/assignments" element={<TeacherAssignments />} />}

@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { COURSE_INFO, fmt, sortCourses, useCatalog } from '../catalog.js';
 import Icon from '../components/Icon.jsx';
+import StudyStops from '../components/StudyStops.jsx';
+import { isStudent } from '../auth.jsx';
+import { usePapers } from '../papers.js';
 
 const STEPS = [
   ['Pick a topic', 'Choose a paper, then a chapter or subtopic you want to work on.'],
@@ -49,23 +52,26 @@ function Course({ course }) {
   );
 }
 
-export default function Home() {
+// `courses` shows only the course list (the Practise page); without it, visitors get the home page.
+export default function Home({ courses: practise = false }) {
   const { user } = useAuth();
   const { courses, error } = useCatalog();
-  const list = sortCourses(courses || []);
+  const mine = usePapers('', !!user);
+  // Students see the papers their account can open.
+  const list = sortCourses(courses || [])
+    .map((c) => (user && isStudent(user) && mine ? { ...c, papers: c.papers.filter((p) => mine.some((m) => m.number === p.number)) } : c))
+    .filter((c) => c.papers.length);
   const total = list.reduce((t, c) => t + c.questions, 0);
   const paperCount = list.reduce((t, c) => t + c.papers.length, 0);
 
   // Logged in, this page is the course index inside the app: the same title card as every app page,
   // no marketing banner and no "how it works" for someone who is already practising.
-  if (user) {
+  if (user || practise) {
     return (
       <div className="home in-app stack-lg">
         <section className="card hero-card">
-          <h1>All courses</h1>
-          <p className="muted">
-            {courses ? `${list.length} courses · ${paperCount} papers · ${fmt(total)} question parts. Open any paper to practise it.` : 'Every Cambridge paper on Next Level.'}
-          </p>
+          <h1>Practise</h1>
+          <p className="muted">Pick a paper, then a topic. Answer first, then check your answer against the mark scheme.</p>
         </section>
         {error && <p className="error">Could not load the courses: {error}</p>}
         {!courses && !error && <p className="muted">Loading courses…</p>}
@@ -103,6 +109,8 @@ export default function Home() {
           <div className="h-mark"><span>✓ Largest M<sub>r</sub> diffuses slowest</span><b>1 / 1</b></div>
         </div>
       </section>
+
+      <StudyStops />
 
       {error && <p className="error h-error">Could not load the courses: {error}</p>}
       {!courses && !error && <p className="muted h-error">Loading courses…</p>}

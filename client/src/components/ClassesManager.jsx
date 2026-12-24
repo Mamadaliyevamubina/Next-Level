@@ -7,7 +7,7 @@ import { GRADES, levelForGrade, levelOf } from './SubjectPicker.jsx';
 // The school's class list: add, rename and remove classes. Teachers manage the classes they look after;
 // admins manage every class and can say which teacher looks after it (teachers: from /api/auth/options).
 // onChange runs after every change, so the page can reload anything that shows class names.
-export default function ClassesManager({ admin = false, teachers = [], onChange }) {
+export default function ClassesManager({ admin = false, teachers = [], onChange = () => {} }) {
   const [classes, setClasses] = useState(null);
   const [editing, setEditing] = useState(null); // a class id, or 'new'
   const [error, setError] = useState('');

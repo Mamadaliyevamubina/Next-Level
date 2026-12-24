@@ -41,9 +41,10 @@ function groupPapers(papers) {
 // "A Level Chemistry Paper 4" becomes "Paper 4" inside its subject group.
 const shortLabel = (paper) => paper.label.replace(/^.*?(Paper \d+)$/, '$1');
 
-function SideLink({ to, icon, children, end, badge, badgeTone = '' }) {
+function SideLink({ to, icon, children, end, badge, badgeTone = '', also }) {
+  const { pathname } = useLocation();
   return (
-    <NavLink to={to} end={end} className="side-link" title={typeof children === 'string' ? children : undefined}>
+    <NavLink to={to} end={end} className={({ isActive }) => `side-link${isActive || also?.test(pathname) ? ' active' : ''}`} title={typeof children === 'string' ? children : undefined}>
       <Icon name={icon} size={18} /><span className="side-label">{children}</span>
       {badge !== undefined && badge !== null && <span className={`side-badge ${badgeTone}`}>{badge}</span>}
     </NavLink>
@@ -51,7 +52,7 @@ function SideLink({ to, icon, children, end, badge, badgeTone = '' }) {
 }
 
 // Teachers' pages that belong to the question bank: the sidebar lists the papers only there.
-const BANK_PATHS = /^\/(practice|paper|question|bookmarks|courses|notes|flashcards)(\/|$)/;
+const BANK_PATHS = /^\/(practice|paper|question|bookmarks|courses|notes|flashcards|revise|practise|past-papers)(\/|$)/;
 
 // Metro line colour for a subject: Computer Science blue, Chemistry green, Biology red, Maths amber.
 const lineOf = (name = '') => (/Chem/i.test(name) ? 'chem' : /Bio/i.test(name) ? 'bio' : /Math/i.test(name) ? 'math' : /Busi/i.test(name) ? 'biz' : 'cs');
@@ -72,18 +73,19 @@ function menuPages(user) {
   const pages = [];
   if (isStudent(user)) {
     pages.push(
-      { to: '/', icon: 'home', label: 'Dashboard', end: true, section: 'Practice' },
-      { to: '/assignments', icon: 'list', label: 'My assignments', section: 'Practice', badge: 'assignments' },
-      { to: '/competition', icon: 'target', label: 'Competition', section: 'Practice', badge: 'place' },
-      { to: '/notes', icon: 'book', label: 'Revision notes', section: 'Practice' },
-      { to: '/flashcards', icon: 'layers', label: 'Flashcards', section: 'Practice' },
-      { to: '/bookmarks', icon: 'star', label: 'Saved questions', section: 'Practice' },
-      { to: '/courses', icon: 'layers', label: 'All courses', section: 'Practice' },
+      { to: '/', icon: 'home', label: 'Home', end: true, section: 'Study' },
+      { to: '/revise', icon: 'book', label: 'Revise', section: 'Study', also: /^\/(notes|flashcards)/ },
+      { to: '/practise', icon: 'target', label: 'Practise', section: 'Study', also: /^\/(paper|question)\// },
+      { to: '/past-papers', icon: 'layers', label: 'Past papers', section: 'Study' },
+      { to: '/assignments', icon: 'list', label: 'My assignments', section: 'My work', badge: 'assignments' },
+      { to: '/competition', icon: 'school', label: 'Competition', section: 'My work', badge: 'place' },
+      { to: '/bookmarks', icon: 'star', label: 'Saved questions', section: 'My work' },
     );
   }
   if (isTeacher(user)) {
     pages.push(
-      { to: '/', icon: 'home', label: 'My classes', end: true, section: 'Teaching' },
+      { to: '/', icon: 'home', label: 'Home', end: true, section: 'Teaching' },
+      { to: '/classes', icon: 'school', label: 'My classes', section: 'Teaching' },
       { to: '/teacher', icon: 'users', label: isAdmin(user) ? 'Students' : 'My students', end: true, section: 'Teaching' },
       { to: '/teacher/assignments', icon: 'list', label: 'Assignments and mock exams', section: 'Teaching' },
       { to: '/teacher/feedback', icon: 'eye', label: 'AI feedback', section: 'Teaching', badge: 'feedback' },
@@ -91,7 +93,8 @@ function menuPages(user) {
     );
     if (isAdmin(user)) pages.push({ to: '/admin', icon: 'shield', label: 'Admin', section: 'Teaching' });
     pages.push({ to: '/practice', icon: 'layers', label: 'Practice questions', section: 'Question bank' });
-    pages.push({ to: '/notes', icon: 'book', label: 'Revision notes', section: 'Question bank' });
+    pages.push({ to: '/revise', icon: 'book', label: 'Revise', section: 'Question bank', also: /^\/(notes|flashcards)/ });
+    pages.push({ to: '/past-papers', icon: 'layers', label: 'Past papers', section: 'Question bank' });
   }
   pages.push({ to: '/account', icon: 'settings', label: 'Account & settings', section: '' });
   return pages;
@@ -207,12 +210,12 @@ function Sidebar({ user, papers, limited, onToggleTheme, dark, logout, id, hidde
               <span className="side-title">{sec}</span>
               {pages.filter((p) => p.section === sec).map((p) => {
                 const b = badgeFor(p);
-                return <SideLink key={p.to + p.label} to={p.to} icon={p.icon} end={p.end} badge={b.badge} badgeTone={b.tone}>{p.label}</SideLink>;
+                return <SideLink key={p.to + p.label} to={p.to} icon={p.icon} end={p.end} badge={b.badge} badgeTone={b.tone} also={p.also}>{p.label}</SideLink>;
               })}
             </div>
           ))}
 
-          {groups.length > 0 && (isStudent(user) || inBank) && (
+          {groups.length > 0 && !isStudent(user) && inBank && (
             <div className="side-section">
               <span className="side-title">Papers</span>
               {groups.map((g) => (
@@ -402,7 +405,7 @@ export default function Layout({ limited = false }) {
   const wideMode = narrow ? 'full' : mode;
 
   return (
-    <div className={`app${drawer ? ' drawer-open' : ''}${wideMode === 'hidden' ? ' menu-hidden' : ''}${wideMode === 'rail' ? ' menu-rail' : ''}`}>
+    <div className={`app${!limited && isStudent(user) ? ' has-tabbar' : ''}${drawer ? ' drawer-open' : ''}${wideMode === 'hidden' ? ' menu-hidden' : ''}${wideMode === 'rail' ? ' menu-rail' : ''}`}>
       <Sidebar user={user} papers={papers} limited={limited} onToggleTheme={toggleTheme} dark={dark} logout={logout}
         id="app-sidebar" hidden={(narrow && !drawer) || wideMode === 'hidden'} mode={wideMode} setMode={setMode} findRef={findRef} badges={badges} />
       <button type="button" className="drawer-scrim" aria-label="Close menu" tabIndex={-1} onClick={() => setDrawer(false)} />
@@ -420,6 +423,14 @@ export default function Layout({ limited = false }) {
         <main className="page">
           <Outlet />
         </main>
+        {!limited && isStudent(user) && (
+          <nav className="tabbar" aria-label="Study">
+            {menuPages(user).filter((p) => p.section === 'Study').map((p) => {
+              const on = (p.end ? location.pathname === p.to : location.pathname.startsWith(p.to)) || p.also?.test(location.pathname);
+              return <Link key={p.to} to={p.to} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon name={p.icon} size={20} />{p.label}</Link>;
+            })}
+          </nav>
+        )}
         <footer className="foot muted small">
           Next Level · Dombit International School · {courseInfo(user.subject_name || '', user).full}
         </footer>

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { isTeacher, useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
+import StudyStops from '../components/StudyStops.jsx';
 import Meter, { ScoreBadge } from '../components/Meter.jsx';
 import { Stat } from './Teacher.jsx';
 
@@ -113,23 +114,14 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <StudyStops notes={{ revise: due > 0 ? `${due} flashcards are ready for you today.` : undefined }} />
+
       <div className="stats">
         <Stat icon="book" value={t.answered} label={`of ${t.questions} questions answered`} />
         <Stat icon="chart" value={`${t.available ? Math.round((t.earned / t.available) * 100) : 0}%`} label={`${t.earned} / ${t.available} marks on latest tries`} />
         <Stat icon="check" value={t.full_marks} label="questions with full marks" />
         {s.showStreak && <Stat icon="flame" value={`${stats.streak} ${stats.streak === 1 ? 'day' : 'days'}`} label="practice streak" />}
       </div>
-
-      <section className="revise-strip" aria-label="Revise">
-        <Link to="/notes" className="topic-card"><span className="topic-code">Notes</span><h3>Revision notes</h3><p className="muted small">Read a topic, then practise it.</p></Link>
-        <Link to="/flashcards" className="topic-card"><span className="topic-code">{due > 0 ? `${due} due` : 'Flashcards'}</span><h3>Flashcards</h3><p className="muted small">{due > 0 ? 'Cards are waiting for you today.' : 'Short cards that you can learn in minutes.'}</p></Link>
-        {stats.weakest[0] && (
-          <Link to={`/paper/${stats.weakest[0].paper}?chapter=${stats.weakest[0].chapter}&status=review`} className="topic-card">
-            <span className="topic-code">Work on next</span><h3>{stats.weakest[0].subtopic}</h3>
-            <p className="muted small">{stats.weakest[0].earned} of {stats.weakest[0].available} marks so far.</p>
-          </Link>
-        )}
-      </section>
 
       <section className="card progress-card" aria-labelledby="progress-h">
         <div className="row spread">
@@ -170,11 +162,11 @@ export default function Dashboard() {
       <div className="grid two">
         <section className="card">
           <h2>How you are going</h2>
-          <Trend weeks={stats.weekly} />
+          <Trend weeks={stats.weekly || []} />
         </section>
         <section className="card">
           <h2>Mock exam results</h2>
-          {stats.mocks.length === 0 ? (
+          {!stats.mocks?.length ? (
             <p className="muted">Your results appear here when your teacher has marked a mock exam.</p>
           ) : (
             <ul className="plain">

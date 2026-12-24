@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import GoogleButton from '../components/GoogleButton.jsx';
 import { useAuth } from '../auth.jsx';
 import { DMark } from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
@@ -60,11 +61,12 @@ export default function Login({ mode = 'login' }) {
 function AuthForms({ mode, go }) {
   const [setup, setSetup] = useState(null); // null = checking, true = no admin yet, false = normal
   const [problem, setProblem] = useState('');
+  const [googleId, setGoogleId] = useState(null);
 
   const check = () => {
     setProblem('');
     api('/auth/setup')
-      .then((d) => setSetup(d.needsSetup))
+      .then((d) => { setSetup(d.needsSetup); setGoogleId(d.googleClientId || null); })
       // An answer we cannot use just means "no first-run setup": show the normal form without alarming anyone.
       .catch((e) => { setSetup(false); if (e.status === 0 || e.status >= 500) setProblem(e.message); });
   };
@@ -79,7 +81,7 @@ function AuthForms({ mode, go }) {
         </div>
       )}
       {setup ? <SetupForm />
-        : mode === 'login' ? <LoginForm onSwitch={() => go('/signup')} />
+        : mode === 'login' ? <LoginForm googleId={googleId} onSwitch={() => go('/signup')} />
           : <RegisterForm onSwitch={() => go('/login')} />}
     </>
   );
@@ -138,7 +140,7 @@ function PasswordInput({ value, onChange, autoComplete, placeholder }) {
   );
 }
 
-function LoginForm({ onSwitch }) {
+function LoginForm({ onSwitch, googleId }) {
   const { signIn } = useAuth();
   const [params, setParams] = useSearchParams();
   const teacher = params.get('role') === 'teacher';
@@ -162,6 +164,15 @@ function LoginForm({ onSwitch }) {
     } catch (err) {
       setError(err.message);
       setBusy(false);
+    }
+  };
+
+  const google = async (credential) => {
+    setError('');
+    try {
+      await signIn('google', { credential, as: teacher ? 'teacher' : 'student' });
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -189,6 +200,7 @@ function LoginForm({ onSwitch }) {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
+      {googleId && <GoogleButton clientId={googleId} onCredential={google} />}
       {teacher ? (
         <p className="auth-switch small">Teacher accounts are made by the school admin. Ask them for yours, or for a new password.</p>
       ) : (
