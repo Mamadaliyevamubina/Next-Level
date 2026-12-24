@@ -3,7 +3,7 @@ import { dayTime } from '../catalog.js';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Markdown from '../components/Markdown.jsx';
-import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints } from '../components/Marks.jsx';
+import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints, isPageNotice, withoutNotices } from '../components/Marks.jsx';
 import { ScoreBadge } from '../components/Meter.jsx';
 import ExaminerReport from '../components/ExaminerReport.jsx';
 import Icon from '../components/Icon.jsx';
@@ -47,11 +47,11 @@ export function Figures({ list, alt }) {
 // alt text instead of being printed again underneath.
 export function ModelAnswer({ item, code }) {
   const figs = item.answer_figures || [];
-  const text = item.final_answer || '';
+  const text = withoutNotices(item.final_answer || '');
   if (!text && !figs.length) return null;
   const sameAsShown = text.startsWith('Answer matches the mark scheme answer shown');
   return (
-    <details open={figs.length > 0 && item.criteria.length === 1}>
+    <details open={figs.length > 0 && markPoints(item.criteria.filter((c) => !isPageNotice(c))) <= 1}>
       <summary>Model answer</summary>
       {figs.length > 0
         ? <Figures list={figs} alt={sameAsShown || !text ? 'Mark scheme answer' : `Mark scheme answer: ${text.replace(/[`*#|]/g, '')}`} />
@@ -298,17 +298,17 @@ function QuestionView({ data, setData }) {
           {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} />}
           <h2>Mark scheme</h2>
           <p className="muted small">
-            {phase === 'checked' ? 'Ticked points are the ones your answer made.' : 'Tick each point your answer clearly makes.'}
+            {phase === 'checked' ? 'Ticked points are the ones your answer made.' : q.criteria.every(isPageNotice) ? 'Compare your answer with the model answer, then set your mark.' : 'Tick each point your answer clearly makes.'}
             {q.max_note && ` ${q.max_note}.`}
           </p>
           <ul className={`plain criteria${phase === 'checked' ? ' read-only' : ''}`}>
-            {q.criteria.map((c, i) => (isSchemeHeading(c) ? <li key={i} className="criteria-head">{c.point}</li> : (
+            {q.criteria.map((c, i) => (isPageNotice(c) ? null : isSchemeHeading(c) ? <li key={i} className="criteria-head">{c.point}</li> : (
               <li key={i}>
                 <label className={phase === 'checked' ? (ticked.includes(i) ? 'met' : 'missed') : ticked.includes(i) ? 'checked' : ''}>
                   {phase === 'checked' && <Icon name={ticked.includes(i) ? 'check' : 'x'} size={16} className={ticked.includes(i) ? 'met-icon' : 'missed-icon'} />}
                   {phase !== 'checked' && <input type="checkbox" checked={ticked.includes(i)} onChange={() => toggle(i)} disabled={phase === 'saved'} />}
                   <span>
-                    {c.point}
+                    {withoutNotices(c.point)}
                     {c.key_terms?.length > 0 && <span className="terms">{c.key_terms.map((t) => <code key={t}>{t}</code>)}</span>}
                   </span>
                 </label>

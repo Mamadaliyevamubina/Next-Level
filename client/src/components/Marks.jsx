@@ -51,3 +51,7 @@ export function MarkControl({ marks, points, awarded, onChange, disabled, childr
     </div>
   );
 }
+
+// Download notices that were copied out of the PDF pages when some questions were imported. They are not answers.
+export const isPageNotice = (c) => /^(Trace ID:|Re-uploading, mirroring|Licensed for hosting on|Downloaded from PapaCambridge -[^A-Z]*$)/.test(c.point);
+export const withoutNotices = (text = '') => text.replace(/\s*(Downloaded from PapaCambridge\s*-\s*https?:\/\/papacambridge\.com\/?|Licensed for hosting on papacambridge\.com only\.?|Re-uploading, mirroring or re-hosting this file on any other website or domain is unauthorised and traceable\.?|Trace ID:\s*PC-\w+)/g, '').trim();
