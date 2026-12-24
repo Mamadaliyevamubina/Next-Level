@@ -81,9 +81,10 @@ export default function Home() {
           <h1>Practise smarter.<br /><span>Reach the next level.</span></h1>
           <p>Cambridge IGCSE and A Level Computer Science, Chemistry and Biology past-paper questions, sorted by topic and checked against the official mark scheme point by point.</p>
           <div className="h-cta">
-            <Link className="h-btn light" to="/signup">Request an account <Icon name="arrow" /></Link>
-            <Link className="h-btn ghost" to="/login">Log in</Link>
+            <Link className="h-btn light" to="/login?role=student"><Icon name="users" /> I’m a student</Link>
+            <Link className="h-btn ghost" to="/login?role=teacher"><Icon name="school" /> I’m a teacher</Link>
           </div>
+          <p>New student? <Link to="/signup" style={{ color: '#fff', textDecoration: 'underline' }}>Create an account</Link></p>
           <div className="h-facts">
             <div><b>{courses ? fmt(total) : '…'}</b><span>question parts</span></div>
             <div><b>{courses ? paperCount : '…'}</b><span>papers, {courses ? list.length : '…'} courses</span></div>

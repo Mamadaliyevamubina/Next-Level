@@ -961,3 +961,8 @@ article.open-page { max-width: 880px; }
   .site-footer ul a { display: inline-flex; align-items: center; min-height: 44px; }
   .site-footer ul { gap: 0; }
 }
+
+/* Student or teacher, above the log-in form. */
+.role-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.role-pick .btn { justify-content: center; }
+.subject-row select.class-pick { flex: 1 1 100%; }
