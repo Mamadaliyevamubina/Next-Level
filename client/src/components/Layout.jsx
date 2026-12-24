@@ -4,6 +4,8 @@ import { api } from '../api.js';
 import { isAdmin, isStudent, isTeacher, useAuth } from '../auth.jsx';
 import { effectiveTheme } from '../theme.js';
 import { usePapers } from '../papers.js';
+import { classPath, useMyClasses } from './myClasses.js';
+import { groupPapers, lineOf, rememberSubject, lastSubject, shortSubject } from './subjects.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 
@@ -27,77 +29,36 @@ function courseInfo(course, user) {
   return { short: 'Dombit International School', full: 'Cambridge IGCSE and AS & A Level practice' };
 }
 
-// Papers grouped by subject, for the sidebar.
-function groupPapers(papers) {
-  const groups = [];
-  for (const p of papers || []) {
-    const name = p.subject_name || 'Papers';
-    const g = groups.find((x) => x.name === name) || groups[groups.push({ name, papers: [] }) - 1];
-    g.papers.push(p);
-  }
-  return groups;
-}
-
-// "A Level Chemistry Paper 4" becomes "Paper 4" inside its subject group.
-const shortLabel = (paper) => paper.label.replace(/^.*?(Paper \d+)$/, '$1');
-
-function SideLink({ to, icon, children, end, badge, badgeTone = '', also }) {
-  const { pathname } = useLocation();
-  return (
-    <NavLink to={to} end={end} className={({ isActive }) => `side-link${isActive || also?.test(pathname) ? ' active' : ''}`} title={typeof children === 'string' ? children : undefined}>
-      <Icon name={icon} size={18} /><span className="side-label">{children}</span>
-      {badge !== undefined && badge !== null && <span className={`side-badge ${badgeTone}`}>{badge}</span>}
-    </NavLink>
-  );
-}
-
-// Teachers' pages that belong to the question bank: the sidebar lists the papers only there.
-const BANK_PATHS = /^\/(practice|paper|question|bookmarks|courses|notes|flashcards|revise|practise|past-papers)(\/|$)/;
-
-// Metro line colour for a subject: Computer Science blue, Chemistry green, Biology red, Maths amber.
-const lineOf = (name = '') => (/Chem/i.test(name) ? 'chem' : /Bio/i.test(name) ? 'bio' : /Math/i.test(name) ? 'math' : /Busi/i.test(name) ? 'biz' : 'cs');
-// A station's dot: open when not started, half when some questions are tried, full when every one is.
-const stopState = (p) => (!p.attempted ? 'open' : p.attempted >= p.questions ? 'done' : 'part');
-const stopLabel = (p) => (!p.attempted ? 'not started' : `${p.attempted} of ${p.questions} questions tried`);
-// Bigger papers get bigger stations.
-const stopSize = (p) => (p.questions >= 600 ? 'lg' : p.questions >= 250 ? 'md' : 'sm');
-
 const ordinal = (n) => {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
 
-// The pages in the main menu, also searched by "Find".
+// The pages in the top bar, also searched by "Find".
 function menuPages(user) {
-  const pages = [];
   if (isStudent(user)) {
-    pages.push(
-      { to: '/', icon: 'home', label: 'Home', end: true, section: 'Study' },
-      { to: '/revise', icon: 'book', label: 'Revise', section: 'Study', also: /^\/(notes|flashcards)/ },
-      { to: '/practise', icon: 'target', label: 'Practise', section: 'Study', also: /^\/(paper|question)\// },
-      { to: '/past-papers', icon: 'layers', label: 'Past papers', section: 'Study' },
-      { to: '/assignments', icon: 'list', label: 'My assignments', section: 'My work', badge: 'assignments' },
-      { to: '/competition', icon: 'school', label: 'Competition', section: 'My work', badge: 'place' },
-      { to: '/bookmarks', icon: 'star', label: 'Saved questions', section: 'My work' },
-    );
+    return [
+      { to: '/', icon: 'target', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
+      { to: '/revise', icon: 'book', label: 'Revise', also: /^\/(notes|flashcards)/ },
+      { to: '/past-papers', icon: 'layers', label: 'Past papers' },
+      { to: '/assignments', icon: 'list', label: 'Assignments', badge: 'assignments' },
+      { to: '/progress', icon: 'home', label: 'My progress' },
+      { to: '/competition', icon: 'school', label: 'Competition', badge: 'place' },
+      { to: '/bookmarks', icon: 'star', label: 'Saved' },
+    ];
   }
-  if (isTeacher(user)) {
-    pages.push(
-      { to: '/', icon: 'home', label: 'Home', end: true, section: 'Teaching' },
-      { to: '/classes', icon: 'school', label: 'My classes', section: 'Teaching' },
-      { to: '/teacher', icon: 'users', label: isAdmin(user) ? 'Students' : 'My students', end: true, section: 'Teaching' },
-      { to: '/teacher/assignments', icon: 'list', label: 'Assignments and mock exams', section: 'Teaching' },
-      { to: '/teacher/feedback', icon: 'eye', label: 'AI feedback', section: 'Teaching', badge: 'feedback' },
-      { to: '/competition', icon: 'target', label: 'Competition', section: 'Teaching' },
-    );
-    if (isAdmin(user)) pages.push({ to: '/admin', icon: 'shield', label: 'Admin', section: 'Teaching' });
-    pages.push({ to: '/practice', icon: 'layers', label: 'Practice questions', section: 'Question bank' });
-    pages.push({ to: '/revise', icon: 'book', label: 'Revise', section: 'Question bank', also: /^\/(notes|flashcards)/ });
-    pages.push({ to: '/past-papers', icon: 'layers', label: 'Past papers', section: 'Question bank' });
-  }
-  pages.push({ to: '/account', icon: 'settings', label: 'Account & settings', section: '' });
-  return pages;
+  return [
+    { to: '/classes', icon: 'school', label: 'My classes', end: true },
+    { to: '/teacher', icon: 'users', label: 'Students', end: true, also: /^\/teacher\/student\// },
+    { to: '/teacher/assignments', icon: 'list', label: 'Assignments' },
+    { to: '/teacher/feedback', icon: 'eye', label: 'AI feedback', badge: 'feedback' },
+    { to: '/practice', icon: 'layers', label: 'Question bank', also: /^\/(paper|question)/ },
+    { to: '/past-papers', icon: 'layers', label: 'Past papers' },
+    { to: '/revise', icon: 'book', label: 'Revise', also: /^\/(notes|flashcards)/ },
+    { to: '/competition', icon: 'target', label: 'Competition' },
+    ...(isAdmin(user) ? [{ to: '/admin', icon: 'shield', label: 'Admin' }] : []),
+  ];
 }
 
 // "Find": pages, papers and chapters whose name contains every word typed.
@@ -158,144 +119,46 @@ function QuickFind({ pages, papers, inputRef }) {
   );
 }
 
-function Sidebar({ user, papers, limited, onToggleTheme, dark, logout, id, hidden, mode, setMode, findRef, badges }) {
-  const location = useLocation();
-  const inBank = BANK_PATHS.test(location.pathname);
-  const groups = groupPapers(papers);
-  const pages = menuPages(user);
-  const rail = mode === 'rail';
-  const current = Number((location.pathname.match(/^\/paper\/(\d+)/) || [])[1]) || null;
-  const chapterNow = new URLSearchParams(location.search).get('chapter');
-  // Subject groups start open when they hold the paper being viewed (or when there is only one subject).
-  const [open, setOpen] = useState(() => Object.fromEntries(groups.map((g) => [g.name, groups.length === 1])));
-  // Papers whose chapters are listed under them, opened with the arrow. The paper being viewed does not open
-  // by itself: its page already shows the chapter line, and one list of chapters is enough.
-  const [expanded, setExpanded] = useState({});
+// Left side for teachers: the classes they teach.
+function TeacherRail() {
+  const { pathname, search } = useLocation();
+  const { classes, reload } = useMyClasses();
   useEffect(() => {
-    const g = groups.find((x) => x.papers.some((p) => p.number === current));
-    if (g) setOpen((o) => ({ ...o, [g.name]: true }));
-  }, [current, papers]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const badgeFor = (p) => {
-    if (p.badge === 'assignments' && badges.assignments) return { badge: badges.assignments, tone: 'warn' };
-    if (p.badge === 'feedback' && badges.feedback) return { badge: badges.feedback, tone: 'warn' };
-    if (p.badge === 'place' && badges.place) return { badge: ordinal(badges.place), tone: badges.place === 1 ? 'gold' : '' };
-    return {};
-  };
-  const sections = [...new Set(pages.filter((p) => p.section).map((p) => p.section))];
-
+    window.addEventListener('nl-classes', reload);
+    return () => window.removeEventListener('nl-classes', reload);
+  }, [reload]);
+  const open = pathname === '/classes/view' ? new URLSearchParams(search).get('name') : pathname === '/' ? classes?.[0]?.name : null;
   return (
-    <aside className={`sidebar${rail ? ' rail' : ''}`} id={id} aria-label="Main navigation" inert={hidden || undefined}>
-      <div className="sidebar-top">
-        <Link to="/" className="sidebar-logo" title="Next Level"><Logo sub={courseInfo(user.subject_name || '', user).short} /></Link>
-        <div className="sidebar-controls">
-          <button type="button" className="icon-btn menu-narrow" onClick={() => setMode(rail ? 'full' : 'rail')}
-            title={rail ? 'Show the full menu ( [ )' : 'Make the menu narrow ( [ )'} aria-label={rail ? 'Show the full menu' : 'Make the menu narrow'}>
-            <Icon name="chevron" size={18} />
-          </button>
-          <button type="button" className="icon-btn menu-hide" onClick={() => setMode('hidden')} title="Hide the menu ( \\ )" aria-label="Hide the menu" aria-controls={id} aria-expanded="true">
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-      </div>
-
-      {!limited && (rail
-        ? <button type="button" className="side-link rail-find" title="Find a paper or chapter ( / )" onClick={() => { setMode('full'); setTimeout(() => findRef.current?.focus(), 0); }}><Icon name="search" size={18} /><span className="side-label">Find</span></button>
-        : <QuickFind pages={pages} papers={papers} inputRef={findRef} />)}
-
-      {!limited && (
-        <nav className="side-nav">
-          {sections.map((sec) => (
-            <div className="side-section" key={sec}>
-              <span className="side-title">{sec}</span>
-              {pages.filter((p) => p.section === sec).map((p) => {
-                const b = badgeFor(p);
-                return <SideLink key={p.to + p.label} to={p.to} icon={p.icon} end={p.end} badge={b.badge} badgeTone={b.tone} also={p.also}>{p.label}</SideLink>;
-              })}
-            </div>
-          ))}
-
-          {groups.length > 0 && !isStudent(user) && inBank && (
-            <div className="side-section">
-              <span className="side-title">Papers</span>
-              {groups.map((g) => (
-                <div key={g.name} className={`side-group line-${lineOf(g.name)}`}>
-                  {groups.length > 1 && !rail && (
-                    <button type="button" className={`side-group-btn${open[g.name] ? ' open' : ''}`} aria-expanded={!!open[g.name]}
-                      onClick={() => setOpen({ ...open, [g.name]: !open[g.name] })}>
-                      <span className="line-chip" aria-hidden="true" /><span>{g.name}</span><Icon name="chevron" size={14} />
-                    </button>
-                  )}
-                  {(groups.length === 1 || open[g.name] || rail) && (
-                    <div className="side-line">
-                      {g.papers.map((p) => {
-                        const show = expanded[p.number] && !rail && p.chapters?.length > 0;
-                        return (
-                          <div key={p.number} className="station-wrap">
-                            <div className="station-row">
-                              <NavLink to={`/paper/${p.number}`} end className={() => `side-link station${p.number === current ? ' active' : ''}`} title={`${p.label} · ${p.title} · ${stopLabel(p)}`}>
-                                <span className={`stop ${stopState(p)} ${stopSize(p)}`} aria-hidden="true" />
-                                <span className="side-label"><b>{shortLabel(p)}</b><small>{p.title}</small></span>
-                                <span className="visually-hidden">, {stopLabel(p)}</span>
-                              </NavLink>
-                              {!rail && p.chapters?.length > 0 && (
-                                <button type="button" className={`icon-btn chap-toggle${show ? ' open' : ''}`} aria-expanded={!!show}
-                                  aria-label={`${show ? 'Hide' : 'Show'} the chapters of ${p.label}`} title={show ? 'Hide chapters' : 'Show chapters'}
-                                  onClick={() => setExpanded({ ...expanded, [p.number]: !show })}>
-                                  <Icon name="chevron" size={14} />
-                                </button>
-                              )}
-                            </div>
-                            {show && (
-                              <ul className="side-chapters plain">
-                                {p.chapters.map((c) => {
-                                  const on = p.number === current && chapterNow === String(c.number);
-                                  const pctTried = c.questions ? Math.round((c.attempted / c.questions) * 100) : 0;
-                                  return (
-                                    <li key={c.number}>
-                                      <Link to={`/paper/${p.number}?chapter=${c.number}`} className={`side-chapter${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined}
-                                        title={`${c.name}: ${c.attempted} of ${c.questions} tried`}>
-                                        <span className="side-chapter-name">{c.name}</span>
-                                        <span className="side-chapter-pct" style={{ '--p': `${pctTried}%` }} aria-label={`${pctTried}% tried`}>{pctTried > 0 ? `${pctTried}%` : ''}</span>
-                                      </Link>
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </nav>
-      )}
-
-      <div className="side-foot">
-        {pages.filter((p) => !p.section).map((p) => <SideLink key={p.to} to={p.to} icon={p.icon}>{p.label}</SideLink>)}
-        <button type="button" className="side-link" onClick={onToggleTheme} title={dark ? 'Light mode' : 'Dark mode'}>
-          <Icon name={dark ? 'sun' : 'moon'} size={18} /><span className="side-label">{dark ? 'Light mode' : 'Dark mode'}</span>
-        </button>
-        <div className="side-user">
-          <span className="avatar sm" title={user.name}>{initials(user.name)}</span>
-          <span className="side-user-text side-label"><b>{user.name}</b><small>@{user.username} · {roleLabel(user)}</small></span>
-          <button type="button" className="icon-btn" onClick={() => logout(true)} title="Log out" aria-label="Log out"><Icon name="logout" size={18} /></button>
-        </div>
-      </div>
-    </aside>
+    <nav className="sk-list" aria-label="My classes">
+      {classes?.map((c) => {
+        const on = open !== null && open !== undefined && c.name.toLowerCase() === open.toLowerCase();
+        return <Link key={c.name} to={classPath(c.name)} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{c.name || 'No class'}</Link>;
+      })}
+      <Link to="/classes" className="sk-add">Add class</Link>
+    </nav>
   );
 }
 
-// Menu on wide screens: 'full', 'rail' (icons only) or 'hidden'. Remembered in this browser.
-const MENU_KEY = 'nl-app-menu';
-const readMenu = () => {
-  const v = localStorage.getItem(MENU_KEY);
-  return v === 'hidden' || v === 'rail' ? v : 'full';
-};
+// Left side for students: their subjects.
+function StudentRail({ papers }) {
+  const { pathname, search } = useLocation();
+  const paper = Number((pathname.match(/^\/paper\/(\d+)/) || [])[1]);
+  const open = (pathname === '/' && new URLSearchParams(search).get('subject'))
+    || papers?.find((p) => p.number === paper)?.subject_name
+    || (pathname === '/' || /^\/(paper|question)\//.test(pathname) ? lastSubject() || papers?.[0]?.subject_name : null);
+  useEffect(() => { if (open) rememberSubject(open); }, [open]);
+  return (
+    <nav className="sk-list" aria-label="My subjects">
+      {groupPapers(papers).map((g) => (
+        <Link key={g.name} to={`/?subject=${encodeURIComponent(g.name)}`} className={`line-${lineOf(g.name)}${g.name === open ? ' on' : ''}`}
+          aria-current={g.name === open ? 'page' : undefined}>
+          <span className="sk-dot" aria-hidden="true" />{shortSubject(g.name)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 // Numbers on the menu: open assignments and the student's place in this week's competition,
@@ -335,64 +198,24 @@ function useBadges(user, pathname) {
 }
 
 export default function Layout({ limited = false }) {
-  const { user, logout, setUser } = useAuth();
-  const location = useLocation();
-  const papers = usePapers(`${user?.status}:${(user?.subjects || []).map((s) => s.subject_id).join(',')}`, !limited);
-  const badges = useBadges(user, location.pathname);
-  const [drawer, setDrawer] = useState(false); // sidebar on small screens
-  // Below 900px the sidebar is a drawer: closed, it is out of the Tab order and hidden from screen readers.
-  const narrowQuery = '(max-width: 900px)';
-  const [narrow, setNarrow] = useState(() => window.matchMedia(narrowQuery).matches);
-  const menuBtn = useRef(null);
+  const { user, setUser, logout } = useAuth();
+  const { pathname, search } = useLocation();
+  const approved = user.status === 'approved';
+  const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`, approved);
+  const badges = useBadges(user, pathname);
   const findRef = useRef(null);
-  // Wide screens: the menu can be full, narrow (icons only) or hidden, whenever the student wants.
-  const [mode, setMode] = useState(readMenu);
-  useEffect(() => { localStorage.setItem(MENU_KEY, mode); }, [mode]);
+  const profile = useRef(null);
+  useEffect(() => { if (profile.current) profile.current.open = false; }, [pathname, search]);
   useEffect(() => {
-    // [ narrow ↔ full · \ hide ↔ show · / or Ctrl+K find.
     const onKey = (e) => {
+      if (e.key === 'Escape' && profile.current?.open) profile.current.open = false;
       if (typing(e.target)) return;
-      const k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 'k') {
-        e.preventDefault();
-        if (window.matchMedia(narrowQuery).matches) setDrawer(true); else setMode('full');
-        setTimeout(() => findRef.current?.focus(), 0);
-        return;
-      }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === '[') { e.preventDefault(); setMode((m) => (m === 'full' ? 'rail' : 'full')); }
-      else if (e.key === '\\') { e.preventDefault(); setMode((m) => (m === 'hidden' ? 'full' : 'hidden')); }
-      else if (e.key === '/') {
-        e.preventDefault();
-        if (window.matchMedia(narrowQuery).matches) setDrawer(true); else setMode('full');
-        setTimeout(() => findRef.current?.focus(), 0);
-      }
+      const find = ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '/');
+      if (find) { e.preventDefault(); findRef.current?.focus(); }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia(narrowQuery);
-    const onChange = () => { setNarrow(mq.matches); if (!mq.matches) setDrawer(false); };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  useEffect(() => { setDrawer(false); }, [location.pathname, location.search]);
-  useEffect(() => {
-    if (!drawer) return undefined;
-    // Open: move focus into the menu, stop the page behind it scrolling, close on Escape and return focus.
-    if (document.activeElement !== findRef.current) document.querySelector('#app-sidebar .side-link')?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e) => { if (e.key === 'Escape') setDrawer(false); };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      document.removeEventListener('keydown', onKey);
-      menuBtn.current?.focus({ preventScroll: true });
-    };
-  }, [drawer]);
 
   const toggleTheme = async () => {
     const next = effectiveTheme(user.settings.theme) === 'dark' ? 'light' : 'dark';
@@ -402,35 +225,45 @@ export default function Layout({ limited = false }) {
   };
 
   const dark = effectiveTheme(user.settings.theme) === 'dark';
-  const wideMode = narrow ? 'full' : mode;
+  const pages = limited ? [] : menuPages(user);
+  const badgeFor = (p) => {
+    if (p.badge === 'place') return badges.place ? ordinal(badges.place) : null;
+    return p.badge ? badges[p.badge] || null : null;
+  };
 
   return (
-    <div className={`app${!limited && isStudent(user) ? ' has-tabbar' : ''}${drawer ? ' drawer-open' : ''}${wideMode === 'hidden' ? ' menu-hidden' : ''}${wideMode === 'rail' ? ' menu-rail' : ''}`}>
-      <Sidebar user={user} papers={papers} limited={limited} onToggleTheme={toggleTheme} dark={dark} logout={logout}
-        id="app-sidebar" hidden={(narrow && !drawer) || wideMode === 'hidden'} mode={wideMode} setMode={setMode} findRef={findRef} badges={badges} />
-      <button type="button" className="drawer-scrim" aria-label="Close menu" tabIndex={-1} onClick={() => setDrawer(false)} />
-      <div className="app-main">
-        <header className="mobilebar">
-          <button type="button" className="icon-btn" ref={menuBtn} onClick={() => setDrawer(true)}
-            aria-label="Open menu" aria-expanded={drawer} aria-controls="app-sidebar"><Icon name="menu" /></button>
-          <Link to="/" className="topbar-logo"><Logo sub={courseInfo(user.subject_name || '', user).short} /></Link>
+    <div className={`sk${limited ? ' limited' : ''}`}>
+      <aside className="sk-rail">
+        <Link to="/" className="sk-logo" title="Next Level"><Logo sub={courseInfo(user.subject_name || '', user).short} /></Link>
+        {!limited && (isTeacher(user) ? <TeacherRail /> : <StudentRail papers={papers} />)}
+      </aside>
+      <div className="sk-body">
+        <header className="sk-top">
+          <nav className="sk-nav" aria-label="Main">
+            {pages.map((p) => {
+              const b = badgeFor(p);
+              return (
+                <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>
+                  {p.label}{b && <span className="side-badge warn">{b}</span>}
+                </NavLink>
+              );
+            })}
+          </nav>
+          {!limited && <QuickFind pages={pages} papers={papers} inputRef={findRef} />}
+          <Link to="/account" className="icon-btn" aria-label="Settings" title="Settings"><Icon name="settings" /></Link>
+          <details className="sk-profile" ref={profile}>
+            <summary aria-label="Your profile" title={user.name}><span className="avatar sm">{initials(user.name)}</span></summary>
+            <div className="sk-menu">
+              <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
+              <Link to="/account"><Icon name="settings" size={16} /> Account and settings</Link>
+              <button type="button" onClick={toggleTheme}><Icon name={dark ? 'sun' : 'moon'} size={16} /> {dark ? 'Light mode' : 'Dark mode'}</button>
+              <button type="button" onClick={() => logout(true)}><Icon name="logout" size={16} /> Log out</button>
+            </div>
+          </details>
         </header>
-        {wideMode === 'hidden' && (
-          <button type="button" className="menu-show" onClick={() => setMode('full')} title="Show the menu ( \\ )" aria-controls="app-sidebar" aria-expanded="false">
-            <Icon name="menu" size={18} /> Menu
-          </button>
-        )}
         <main className="page">
           <Outlet />
         </main>
-        {!limited && isStudent(user) && (
-          <nav className="tabbar" aria-label="Study">
-            {menuPages(user).filter((p) => p.section === 'Study').map((p) => {
-              const on = (p.end ? location.pathname === p.to : location.pathname.startsWith(p.to)) || p.also?.test(location.pathname);
-              return <Link key={p.to} to={p.to} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon name={p.icon} size={20} />{p.label}</Link>;
-            })}
-          </nav>
-        )}
         <footer className="foot muted small">
           Next Level · Dombit International School · {courseInfo(user.subject_name || '', user).full}
         </footer>
