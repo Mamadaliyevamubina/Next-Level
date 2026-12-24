@@ -27,7 +27,8 @@ const TeacherAssignments = lazy(() => import('./pages/TeacherAssignments.jsx'));
 const TeacherAssignment = lazy(() => import('./pages/TeacherAssignment.jsx'));
 const MockMarking = lazy(() => import('./pages/MockMarking.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
-const TeacherHome = lazy(() => import('./pages/TeacherHome.jsx'));
+const TeacherStart = lazy(() => import('./pages/TeacherStart.jsx'));
+const SubjectHome = lazy(() => import('./pages/SubjectHome.jsx'));
 const PracticeBank = lazy(() => import('./pages/PracticeBank.jsx'));
 const OpenPaper = lazy(() => import('./pages/OpenPaper.jsx'));
 import { OLD_PAGES } from './open/banks.js';
@@ -105,7 +106,8 @@ function AppRoutes() {
       <Route path="paper/:paper/q/:qid" element={<ToQuestion />} />
       <Route element={<Layout />}>
         {/* Teachers' main page shows their classes; the question bank has its own section (/practice). */}
-        <Route index element={isTeacher(user) ? <TeacherHome /> : <Dashboard />} />
+        <Route index element={isTeacher(user) ? <TeacherStart /> : <SubjectHome />} />
+        {isStudent(user) && <Route path="progress" element={<Dashboard />} />}
         <Route path="revise" element={<Revise />} />
         <Route path="practise" element={<Home courses />} />
         <Route path="past-papers" element={<PastPapers />} />

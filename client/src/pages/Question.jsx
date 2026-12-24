@@ -249,22 +249,22 @@ function QuestionView({ data, setData }) {
 
       {phase === 'answer' && (
         <>
-          <div className="row">
+          <div className="row submit-row">
             {aiMarking && (
               <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
-                {checking ? 'Checking…' : 'Check my answer'}
+                {checking ? 'Checking…' : 'Submit'}
               </button>
             )}
             {!q.scheme_hidden && (
               <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
-                {aiMarking ? 'Mark it myself' : 'Mark my answer'}
+                {aiMarking ? 'Mark it myself' : 'Submit'}
               </button>
             )}
             <span className="muted small">
               {q.scheme_hidden
                 ? 'The AI marks your answer and gives you a hint without telling you the answer. Your teacher sees its full feedback.'
                 : aiMarking
-                  ? 'Check my answer: the AI marker gives you a mark and shows which mark-scheme points you made.'
+                  ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
                   : 'You will tick the mark-scheme points your answer covers.'}
               {examiner && ' The examiner report for this question opens next to the mark scheme.'}
             </span>

@@ -15,7 +15,7 @@ export default function Classes() {
       </header>
       {error && <p className="error">{error}</p>}
       {classes && <ClassCards classes={classes} />}
-      <ClassesManager admin={isAdmin(user)} onChange={reload} />
+      <ClassesManager admin={isAdmin(user)} onChange={() => { reload(); window.dispatchEvent(new Event('nl-classes')); }} />
     </div>
   );
 }

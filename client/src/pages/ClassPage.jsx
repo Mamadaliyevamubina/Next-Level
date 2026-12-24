@@ -6,13 +6,14 @@ import Meter from '../components/Meter.jsx';
 import { studentsIn, useMyClasses } from '../components/myClasses.js';
 
 // One class: the subjects taught in it, each with its students.
-export default function ClassPage() {
+export default function ClassPage({ first }) {
   const [params] = useSearchParams();
-  const name = params.get('name') || '';
+  const name = first ?? (params.get('name') || '');
   const { classes, error } = useMyClasses();
   const [students, setStudents] = useState(null);
+  const [papers, setPapers] = useState([]);
   const [problem, setProblem] = useState('');
-  useEffect(() => { api('/teacher/students').then((d) => setStudents(d.students)).catch((e) => setProblem(e.message)); }, []);
+  useEffect(() => { api('/teacher/students').then((d) => { setStudents(d.students); setPapers(d.papers); }).catch((e) => setProblem(e.message)); }, []);
 
   if (error || problem) return <p className="error">{error || problem}</p>;
   if (!classes || !students) return <p className="muted">Loading…</p>;
@@ -22,13 +23,22 @@ export default function ClassPage() {
   const inSubject = (subject) => students.filter((s) => s.subjects.some((x) => x.subject_id === subject.id
     && (x.class_name || s.class_name || '').toLowerCase() === cls.name.toLowerCase()));
 
+  // A student's score in one subject, from their latest answer to each question of its papers.
+  const score = (student, subject) => {
+    const mine = student.papers.filter((p) => papers.some((x) => x.number === p.paper && x.subject_name === subject.name));
+    const available = mine.reduce((t, p) => t + p.available, 0);
+    return available ? `${Math.round((mine.reduce((t, p) => t + p.earned, 0) / available) * 100)}%` : '—';
+  };
+  const waiting = students.filter((s) => s.status === 'pending' && cls.subjects.some((x) => inSubject(x).some((y) => y.id === s.id))).length;
+
   return (
     <div className="study stack-lg">
       <header className="study-head">
-        <Link to="/classes" className="small">All classes</Link>
         <h1>{cls.name ? `Class ${cls.name}` : 'No class'}</h1>
         {cls.grades.length > 0 && <p className="muted">Grade {cls.grades.join(', ')}</p>}
       </header>
+
+      {waiting > 0 && <p className="notice">{waiting} waiting for approval. <Link to="/teacher?status=pending">Review sign-ups</Link></p>}
 
       {cls.subjects.length === 0 && <p className="muted">This class has no subject yet. <Link to="/classes">Edit it</Link> to choose one.</p>}
 
@@ -46,16 +56,18 @@ export default function ClassPage() {
             )}
             {subject.progress && <Meter earned={subject.progress.earned} available={subject.progress.available} />}
             {list.length === 0 ? <p className="muted">No students have joined yet.</p> : (
-              <ul className="plain sittings-list">
-                {list.map((s) => (
-                  <li key={s.id}>
-                    <Link to={`/teacher/student/${s.id}`} className="card study-row">
-                      <span className="grow"><b>{s.name}</b><small className="muted">{s.status === 'pending' ? 'Waiting for approval' : `${s.week_attempts} answers this week`}</small></span>
-                      <Icon name="arrow" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <table className="sk-results">
+                <thead><tr><th scope="col">Student</th><th scope="col">Score</th><th scope="col">This week</th></tr></thead>
+                <tbody>
+                  {list.map((s) => (
+                    <tr key={s.id}>
+                      <th scope="row"><Link to={`/teacher/student/${s.id}`}>{s.name}</Link>{s.status === 'pending' && <small className="muted">Waiting for approval</small>}</th>
+                      <td>{score(s, subject)}</td>
+                      <td>{s.week_attempts} answers</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
             <div className="row">
               <Link className="btn sm" to="/teacher/assignments"><Icon name="list" size={16} /> Assign work</Link>
