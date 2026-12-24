@@ -220,7 +220,7 @@ function QuestionView({ data, setData }) {
             </button>
           </div>
         </div>
-        <p className="q-sub">{q.exam_label} · Q{q.label} <span className="kbd-hint">· use ← → to move between questions</span></p>
+        <p className="q-sub">{q.exam_label} · Q{q.label}</p>
       </header>
 
       {(q.context_note || ctxFigs.length > 0) && (

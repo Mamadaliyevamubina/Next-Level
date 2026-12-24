@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import { isAdmin, isStudent, isTeacher, useAuth } from '../auth.jsx';
 import { effectiveTheme } from '../theme.js';
@@ -35,88 +35,38 @@ const ordinal = (n) => {
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
 
-// The pages in the top bar, also searched by "Find".
+// The few main links in the top bar, then everything else under "More".
 function menuPages(user) {
   if (isStudent(user)) {
-    return [
-      { to: '/', icon: 'target', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
-      { to: '/revise', icon: 'book', label: 'Revise', also: /^\/(notes|flashcards)/ },
+    return {
+      main: [
+        { to: '/', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
+        { to: '/revise', label: 'Revise', also: /^\/(notes|flashcards)/ },
+        { to: '/past-papers', label: 'Past papers' },
+      ],
+      more: [
+        { to: '/assignments', icon: 'list', label: 'Assignments', badge: 'assignments' },
+        { to: '/progress', icon: 'home', label: 'My progress' },
+        { to: '/competition', icon: 'school', label: 'Competition', badge: 'place' },
+        { to: '/bookmarks', icon: 'star', label: 'Saved questions' },
+      ],
+    };
+  }
+  return {
+    main: [
+      { to: '/classes', label: 'My classes', also: /^\/$/ },
+      { to: '/teacher/assignments', label: 'Assignments' },
+    ],
+    more: [
+      { to: '/teacher', icon: 'users', label: 'Students', end: true },
+      { to: '/teacher/feedback', icon: 'eye', label: 'AI feedback', badge: 'feedback' },
+      { to: '/practice', icon: 'layers', label: 'Question bank' },
       { to: '/past-papers', icon: 'layers', label: 'Past papers' },
-      { to: '/assignments', icon: 'list', label: 'Assignments', badge: 'assignments' },
-      { to: '/progress', icon: 'home', label: 'My progress' },
-      { to: '/competition', icon: 'school', label: 'Competition', badge: 'place' },
-      { to: '/bookmarks', icon: 'star', label: 'Saved' },
-    ];
-  }
-  return [
-    { to: '/classes', icon: 'school', label: 'My classes', end: true },
-    { to: '/teacher', icon: 'users', label: 'Students', end: true, also: /^\/teacher\/student\// },
-    { to: '/teacher/assignments', icon: 'list', label: 'Assignments' },
-    { to: '/teacher/feedback', icon: 'eye', label: 'AI feedback', badge: 'feedback' },
-    { to: '/practice', icon: 'layers', label: 'Question bank', also: /^\/(paper|question)/ },
-    { to: '/past-papers', icon: 'layers', label: 'Past papers' },
-    { to: '/revise', icon: 'book', label: 'Revise', also: /^\/(notes|flashcards)/ },
-    { to: '/competition', icon: 'target', label: 'Competition' },
-    ...(isAdmin(user) ? [{ to: '/admin', icon: 'shield', label: 'Admin' }] : []),
-  ];
-}
-
-// "Find": pages, papers and chapters whose name contains every word typed.
-function searchMenu(q, pages, papers) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const hit = (text) => words.every((w) => text.toLowerCase().includes(w));
-  const out = [];
-  for (const p of pages) if (hit(p.label)) out.push({ key: `page${p.to}`, to: p.to, icon: p.icon, title: p.label, sub: 'Page' });
-  for (const p of papers || []) {
-    const name = `${p.subject_name || ''} ${p.label} ${p.title}`;
-    if (hit(name)) out.push({ key: `paper${p.number}`, to: `/paper/${p.number}`, icon: 'book', title: `${p.label} · ${p.title}`, sub: p.subject_name || 'Paper' });
-    for (const c of p.chapters || []) {
-      if (hit(`${c.name} ${p.label} ${p.subject_name || ''}`)) {
-        out.push({ key: `ch${p.number}-${c.number}`, to: `/paper/${p.number}?chapter=${c.number}`, icon: 'layers', title: c.name, sub: `${p.label} · chapter ${c.number}` });
-      }
-    }
-  }
-  return out.slice(0, 12);
-}
-
-function QuickFind({ pages, papers, inputRef }) {
-  const navigate = useNavigate();
-  const [q, setQ] = useState('');
-  const [sel, setSel] = useState(0);
-  const results = searchMenu(q, pages, papers);
-  useEffect(() => setSel(0), [q]);
-  const go = (r) => { if (!r) return; navigate(r.to); setQ(''); inputRef.current?.blur(); };
-  const onKey = (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => Math.min(i + 1, results.length - 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((i) => Math.max(i - 1, 0)); }
-    else if (e.key === 'Enter') { e.preventDefault(); go(results[sel]); }
-    else if (e.key === 'Escape') { if (q) { e.stopPropagation(); setQ(''); } else inputRef.current?.blur(); }
+      { to: '/revise', icon: 'book', label: 'Revise' },
+      { to: '/competition', icon: 'target', label: 'Competition' },
+      ...(isAdmin(user) ? [{ to: '/admin', icon: 'shield', label: 'Admin' }] : []),
+    ],
   };
-  return (
-    <div className="quick-find">
-      <label className="quick-find-box">
-        <Icon name="search" size={16} />
-        <span className="visually-hidden">Find a page, paper or chapter</span>
-        <input ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
-          placeholder="Find a paper or chapter" autoComplete="off" role="combobox" aria-expanded={results.length > 0}
-          aria-controls="quick-find-list" aria-activedescendant={results[sel] ? `qf-${results[sel].key}` : undefined} />
-        <kbd aria-hidden="true">/</kbd>
-      </label>
-      {q.trim() && (
-        <ul className="quick-find-list plain" id="quick-find-list" role="listbox" aria-label="Results">
-          {results.length === 0 && <li className="muted small qf-none">Nothing matches “{q.trim()}”.</li>}
-          {results.map((r, i) => (
-            <li key={r.key} id={`qf-${r.key}`} role="option" aria-selected={i === sel}
-              className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>
-              <Icon name={r.icon} size={16} />
-              <span><b>{r.title}</b><small>{r.sub}</small></span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }
 
 // Left side for teachers: the classes they teach.
@@ -159,7 +109,6 @@ function StudentRail({ papers }) {
   );
 }
 
-const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 // Numbers on the menu: open assignments and the student's place in this week's competition,
 // or for teachers the AI feedback they have not read yet.
@@ -203,19 +152,17 @@ export default function Layout({ limited = false }) {
   const approved = user.status === 'approved';
   const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`, approved);
   const badges = useBadges(user, pathname);
-  const findRef = useRef(null);
   const profile = useRef(null);
-  useEffect(() => { if (profile.current) profile.current.open = false; }, [pathname, search]);
+  const more = useRef(null);
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape' && profile.current?.open) profile.current.open = false;
-      if (typing(e.target)) return;
-      const find = ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '/');
-      if (find) { e.preventDefault(); findRef.current?.focus(); }
-    };
+    const close = () => { for (const m of [profile, more]) if (m.current) m.current.open = false; };
+    close();
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const onClick = (e) => { for (const m of [profile, more]) if (m.current && !m.current.contains(e.target)) m.current.open = false; };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
+    document.addEventListener('click', onClick);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); };
+  }, [pathname, search]);
 
   const toggleTheme = async () => {
     const next = effectiveTheme(user.settings.theme) === 'dark' ? 'light' : 'dark';
@@ -225,7 +172,7 @@ export default function Layout({ limited = false }) {
   };
 
   const dark = effectiveTheme(user.settings.theme) === 'dark';
-  const pages = limited ? [] : menuPages(user);
+  const pages = limited ? { main: [], more: [] } : menuPages(user);
   const badgeFor = (p) => {
     if (p.badge === 'place') return badges.place ? ordinal(badges.place) : null;
     return p.badge ? badges[p.badge] || null : null;
@@ -240,22 +187,25 @@ export default function Layout({ limited = false }) {
       <div className="sk-body">
         <header className="sk-top">
           <nav className="sk-nav" aria-label="Main">
-            {pages.map((p) => {
-              const b = badgeFor(p);
-              return (
-                <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>
-                  {p.label}{b && <span className="side-badge warn">{b}</span>}
-                </NavLink>
-              );
-            })}
+            {pages.main.map((p) => (
+              <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>{p.label}</NavLink>
+            ))}
           </nav>
-          {!limited && <QuickFind pages={pages} papers={papers} inputRef={findRef} />}
+          {!limited && (
+            <details className="sk-profile sk-more" ref={more}>
+              <summary>More{pages.more.some((p) => p.badge !== 'place' && badgeFor(p)) && <span className="sk-new" aria-label="(new)" />}</summary>
+              <div className="sk-menu">
+                {pages.more.map((p) => (
+                  <Link key={p.to} to={p.to}><Icon name={p.icon} size={16} /> {p.label}{badgeFor(p) && <span className="side-badge warn">{badgeFor(p)}</span>}</Link>
+                ))}
+              </div>
+            </details>
+          )}
           <Link to="/account" className="icon-btn" aria-label="Settings" title="Settings"><Icon name="settings" /></Link>
           <details className="sk-profile" ref={profile}>
             <summary aria-label="Your profile" title={user.name}><span className="avatar sm">{initials(user.name)}</span></summary>
             <div className="sk-menu">
               <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
-              <Link to="/account"><Icon name="settings" size={16} /> Account and settings</Link>
               <button type="button" onClick={toggleTheme}><Icon name={dark ? 'sun' : 'moon'} size={16} /> {dark ? 'Light mode' : 'Dark mode'}</button>
               <button type="button" onClick={() => logout(true)}><Icon name="logout" size={16} /> Log out</button>
             </div>
