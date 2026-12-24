@@ -7,6 +7,7 @@ import Home from './pages/Home.jsx';
 import Revise from './pages/Revise.jsx';
 const PastPapers = lazy(() => import('./pages/PastPapers.jsx'));
 const Classes = lazy(() => import('./pages/Classes.jsx'));
+const ClassPage = lazy(() => import('./pages/ClassPage.jsx'));
 import Login from './pages/Login.jsx';
 import Pending from './pages/Pending.jsx';
 import Notes from './pages/Notes.jsx';
@@ -119,6 +120,7 @@ function AppRoutes() {
         <Route path="competition" element={<Competition />} />
         {isTeacher(user) && <Route path="practice" element={<PracticeBank />} />}
         {isTeacher(user) && <Route path="classes" element={<Classes />} />}
+        {isTeacher(user) && <Route path="classes/view" element={<ClassPage />} />}
         {isTeacher(user) && <Route path="teacher" element={<Teacher />} />}
         {isTeacher(user) && <Route path="teacher/student/:id" element={<StudentDetail />} />}
         {isTeacher(user) && <Route path="teacher/assignments" element={<TeacherAssignments />} />}

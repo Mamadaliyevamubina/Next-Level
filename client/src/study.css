@@ -55,3 +55,11 @@ ul.plain.sittings { padding: 4px var(--pad); gap: 0; }
 .site-nav a { white-space: nowrap; }
 
 .google-btn { display: flex; justify-content: center; min-height: 44px; margin-top: 12px; }
+
+/* A teacher's classes. */
+ul.plain.class-cards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--gap); }
+.class-cards li { display: grid; }
+a.class-card { display: flex; flex-direction: column; gap: 4px; color: inherit; margin: 0; }
+a.class-card:hover { text-decoration: none; border-color: var(--accent); }
+.class-card b { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+.class-card-subjects { font-weight: 600; margin-top: 6px; }
