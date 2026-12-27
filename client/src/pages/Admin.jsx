@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
 import { initials } from '../components/Layout.jsx';
 import ClassesManager from '../components/ClassesManager.jsx';
+import SchoolReset from '../components/SchoolReset.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, LEVEL_NAMES, choicesOf, choicesProblem, levelOf } from '../components/SubjectPicker.jsx';
 import { Stat, timeAgo } from './Teacher.jsx';
 
@@ -111,7 +112,7 @@ export default function Admin() {
             const d = await api('/admin/users', { method: 'POST', body });
             setCreating(false);
             setNotice(d.user.student_id
-              ? `Account created for ${d.user.name}. Student ID: ${d.user.student_id}. They log in with this ID and the password you set.`
+              ? `Account created for ${d.user.name}. Student ID: ${d.user.student_id}. They log in with their full name and this ID.`
               : `Account created for ${d.user.name}. They can log in as @${d.user.username}.`);
           })} />
       )}
@@ -157,6 +158,7 @@ export default function Admin() {
 
       <SubjectsManager onChange={load} />
       <ClassesManager admin teachers={options.teachers} onChange={load} />
+      {superAdmin && <SchoolReset onDone={load} />}
     </div>
   );
 }
@@ -285,8 +287,8 @@ function NewUser({ roles, options, onCreate, onCancel }) {
   const submit = (e) => {
     e.preventDefault();
     const body = { role: f.role, name: f.name, email: f.email, password: f.password };
-    // A student logs in with their student ID; staff log in with a login name.
-    if (f.role === 'student') body.student_id = f.student_id.trim();
+    // A student logs in with their name and student ID; staff log in with a login name.
+    if (f.role === 'student') Object.assign(body, { student_id: f.student_id.trim(), password: undefined });
     else body.username = f.username;
     if (f.role === 'teacher') body.subjects = f.subjects;
     if (f.role === 'student') {
@@ -314,7 +316,7 @@ function NewUser({ roles, options, onCreate, onCancel }) {
           <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>
         )}
         <label>Email <span className="label-note">(optional)</span><input type="email" value={f.email} onChange={set('email')} /></label>
-        <label>Password<input type="text" value={f.password} onChange={set('password')} minLength={8} required autoComplete="new-password" /></label>
+        {f.role !== 'student' && <label>Password<input type="text" value={f.password} onChange={set('password')} minLength={8} required autoComplete="new-password" /></label>}
         {f.role === 'student' && (
           <GradeSelect value={f.grade} onChange={(grade) => setF({ ...f, grade })} subjects={options.subjects} choices={choices} onChoices={setChoices} />
         )}

@@ -83,7 +83,8 @@ h1 { font-weight: 700; font-size: 1.5rem; }
 .pills a.on { background: var(--btn); color: var(--btn-ink); }
 .pills .side-badge { margin-left: 7px; }
 .panel { padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.board { display: grid; gap: 8px; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.my-class .table td { white-space: normal; }
 
 /* Rows: a figure on the left, then the row itself with a bar on its left edge. */
 ul.plain.lrows { display: grid; gap: 10px; }
