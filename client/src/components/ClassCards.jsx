@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
-import { classPath, studentsIn } from './myClasses.js';
+import { classPath, studentsIn } from '../lib/myClasses.js';
 
 // One card per class; opening it shows the subjects taught there.
 export default function ClassCards({ classes }) {

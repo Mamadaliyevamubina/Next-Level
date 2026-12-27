@@ -20,7 +20,7 @@ export const choicesOf = (user) => (user.subjects || []).map((s) => ({ subject_i
 export const usesSubjectClass = (choices) => choices.some((c) => c.class_id !== undefined && c.class_id !== null);
 
 // Keeps only the choices that fit the new grade's level.
-export function keepForGrade(choices, grade, subjects) {
+function keepForGrade(choices, grade, subjects) {
   const level = levelForGrade(grade);
   return choices.filter((c) => {
     const subject = subjects.find((s) => s.id === c.subject_id);

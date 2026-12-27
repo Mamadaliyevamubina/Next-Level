@@ -7,7 +7,7 @@ WORKDIR /app
 COPY client/package.json client/package-lock.json client/
 RUN cd client && npm ci
 COPY client client
-# Question images, the favicon and site.css live in the repo-level public/ folder (vite.config.js: publicDir '../public').
+# Question images, and the favicon live in the repo-level public/ folder (vite.config.js: publicDir '../public').
 COPY public public
 # Question banks for open practice (copied to /data/ by vite.config.js).
 COPY data data

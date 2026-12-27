@@ -1,15 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { AuthProvider } from './auth.jsx';
-import { applyAppearance, savedAppearance } from './theme.js';
+import { AuthProvider } from './lib/auth.jsx';
+import { applyAppearance, savedAppearance } from './lib/theme.js';
 import App from './App.jsx';
 import ErrorBoundary, { reloadOnceForNewVersion } from './components/ErrorBoundary.jsx';
-import './styles.css';
-import './site.css';
-import './revise.css';
-import './study.css';
-import './fresh.css';
+// The order matters: theme.css sets the final look, so it comes last.
+import './styles/base.css';
+import './styles/visitor.css';
+import './styles/learn.css';
+import './styles/study.css';
+import './styles/theme.css';
 
 applyAppearance(savedAppearance());
 // Vite fires this when a lazy chunk can't be loaded (usually: a new version was deployed while the tab was open).

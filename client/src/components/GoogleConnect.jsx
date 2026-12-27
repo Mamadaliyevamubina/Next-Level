@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
-import { useAuth } from '../auth.jsx';
+import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import GoogleButton from './GoogleButton.jsx';
 
 // Account & settings: connect or disconnect Google. Shown only when the server has Google sign-in set up.

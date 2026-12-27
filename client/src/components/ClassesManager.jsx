@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
-import { useAuth } from '../auth.jsx';
+import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import Icon from './Icon.jsx';
 import { GRADES, levelForGrade, levelOf } from './SubjectPicker.jsx';
 
