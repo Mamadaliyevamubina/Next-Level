@@ -43,6 +43,30 @@ function Continue({ papers }) {
   );
 }
 
+// The student's class: every subject with its teacher, also those with no questions on the site yet.
+function MyClass({ user, groups }) {
+  if (!user.subjects.length) return null;
+  return (
+    <section className="panel my-class" aria-label="My class">
+      <h2>{user.class_name ? `Class ${user.class_name}` : 'My subjects'}</h2>
+      <div className="table-wrap">
+        <table className="table">
+          <thead><tr><th>Subject</th><th>Teacher</th></tr></thead>
+          <tbody>
+            {user.subjects.map((s) => (
+              <tr key={s.subject_id}>
+                <td>{groups.some((g) => g.name === s.name) ? <Link to={`/?subject=${encodeURIComponent(s.name)}`}>{shortSubject(s.name)}</Link>
+                  : <>{shortSubject(s.name)}<br /><span className="muted small">No questions here yet</span></>}</td>
+                <td>{s.teacher_name || 'No teacher yet'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 // A student's start page: the papers of the subject chosen at the top.
 export default function SubjectHome() {
   const { user } = useAuth();
@@ -54,7 +78,10 @@ export default function SubjectHome() {
   const open = subject?.name;
   useEffect(() => { if (open) rememberSubject(open); }, [open]);
   if (!papers) return <p className="muted">Loading…</p>;
-  if (!subject) return <p className="muted">You have no subjects yet. Ask your teacher to add you to a class.</p>;
+  if (!subject) {
+    return user.subjects.length ? <div className="board"><PageBar title="Practise" /><MyClass user={user} groups={groups} /></div>
+      : <p className="muted">You have no subjects yet. Ask your teacher to add you to a class.</p>;
+  }
 
   return (
     <div className="board">
@@ -75,6 +102,7 @@ export default function SubjectHome() {
           </li>
         ))}
       </ul>
+      <MyClass user={user} groups={groups} />
     </div>
   );
 }

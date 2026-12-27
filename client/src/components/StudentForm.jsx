@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { ClassSelect, GRADES, LEVEL_NAMES, levelForGrade, levelOf } from './SubjectPicker.jsx';
 
 // A teacher adds or edits a student in their own subjects.
-// New student: the teacher sets the student ID (or leaves it empty for the site to pick one) and the password,
-// and gives both to the student. Editing changes only this teacher's subjects; the student's other subjects stay.
+// New student: the teacher sets the student ID (or leaves it empty for the site to pick one). The student logs in
+// with their full name and this ID. Editing changes only this teacher's subjects; the student's other subjects stay.
 // options: /api/auth/options (subjects with level, classes). mine: ids of the subjects this teacher teaches.
 export default function StudentForm({ student, options, mine, onSave, onCancel }) {
   const [f, setF] = useState({
     name: student?.name || '',
     student_id: student?.student_id || '',
-    password: '',
     grade: String(student?.grade || ''),
     class_name: student?.class_name || '',
     subjects: (student?.subjects || []).map((s) => s.subject_id).filter((id) => mine.includes(id)),
@@ -29,7 +28,7 @@ export default function StudentForm({ student, options, mine, onSave, onCancel }
     if (!student && !subjects.length) return setProblem('Choose at least one of your subjects.');
     setProblem('');
     const body = { name: f.name.trim(), grade: Number(f.grade), class_name: f.class_name, subjects };
-    if (!student) Object.assign(body, { password: f.password, student_id: f.student_id.trim() });
+    if (!student) Object.assign(body, { student_id: f.student_id.trim() });
     else if (f.student_id.trim() && f.student_id.trim() !== student.student_id) body.student_id = f.student_id.trim();
     onSave(body);
   };
@@ -42,9 +41,6 @@ export default function StudentForm({ student, options, mine, onSave, onCancel }
           <span>Student ID {!student && <span className="label-note">(empty: the site picks one)</span>}</span>
           <input value={f.student_id} onChange={set('student_id')} pattern="[A-Za-z0-9\-]{4,20}" title="4–20 letters, digits or dashes" placeholder="e.g. 482917" />
         </label>
-        {!student && (
-          <label>Password<input type="text" value={f.password} onChange={set('password')} minLength={8} required autoComplete="new-password" placeholder="At least 8 characters" /></label>
-        )}
         <label>Grade
           <select value={f.grade} onChange={set('grade')} required>
             <option value="">Choose the grade</option>

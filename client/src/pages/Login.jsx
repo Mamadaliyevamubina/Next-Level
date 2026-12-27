@@ -150,6 +150,10 @@ function LoginForm({ onSwitch, googleId }) {
     setParams(next, { replace: true });
     setError('');
   };
+  // Students on the school list write their name and DIS number; those who signed up themselves use a password.
+  const [withPassword, setWithPassword] = useState(false);
+  const byId = !teacher && !withPassword;
+  const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -160,7 +164,8 @@ function LoginForm({ onSwitch, googleId }) {
     setBusy(true);
     setError('');
     try {
-      await signIn('login', { username, password, as: teacher ? 'teacher' : 'student' });
+      if (byId) await signIn('student', { name, student_id: username });
+      else await signIn('login', { username, password, as: teacher ? 'teacher' : 'student' });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -180,7 +185,7 @@ function LoginForm({ onSwitch, googleId }) {
     <div className="auth-box">
       <DMark size={44} className="auth-mark-small" />
       <h1 className="auth-title">Welcome back!</h1>
-      <p className="muted auth-sub">{teacher ? 'Log in to see your classes.' : 'Log in to continue your practice.'}</p>
+      <p className="muted auth-sub">{teacher ? 'Log in to see your classes.' : byId ? 'Write your name and your DIS number.' : 'Log in to continue your practice.'}</p>
       <div className="role-pick" role="group" aria-label="I am signing in as">
         {[['student', 'Student', 'users'], ['teacher', 'Teacher', 'school']].map(([role, label, icon]) => (
           <button key={role} type="button" className={`btn${(role === 'teacher') === teacher ? ' primary' : ''}`} aria-pressed={(role === 'teacher') === teacher} onClick={() => pickRole(role)}>
@@ -189,26 +194,36 @@ function LoginForm({ onSwitch, googleId }) {
         ))}
       </div>
       <form className="auth-card" onSubmit={submit}>
+        {byId && (
+          <label>
+            Full name
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Surname and first name" autoComplete="name" spellCheck={false} autoFocus required />
+          </label>
+        )}
         <label>
-          {teacher ? 'Login name or email' : 'Student ID or login name'}
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={teacher ? 'Your login name' : 'e.g. 482917'} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />
+          {byId ? 'DIS number' : teacher ? 'Login name or email' : 'Student ID or login name'}
+          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={byId ? 'e.g. DIS260000' : teacher ? 'Your login name' : 'e.g. 482917'} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={!byId} required />
         </label>
-        <label>
-          Password
-          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" />
-        </label>
+        {!byId && (
+          <label>
+            Password
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" />
+          </label>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
-      {googleId && <GoogleButton clientId={googleId} onCredential={google} />}
+      {googleId && !byId && <GoogleButton clientId={googleId} onCredential={google} />}
       {teacher ? (
         <p className="auth-switch small">Teacher accounts are made by the school admin. Ask them for yours, or for a new password.</p>
       ) : (
         <>
           <p className="auth-switch">
-            New here? <button type="button" className="link" onClick={onSwitch}>Create an account</button>
+            Not on the school list? <button type="button" className="link" onClick={onSwitch}>Create an account</button>
           </p>
-          <p className="auth-switch small">Forgot your password? Your teacher can give you a new one.</p>
+          <p className="auth-switch small">
+            <button type="button" className="link" onClick={() => { setWithPassword(byId); setError(''); }}>{byId ? 'Log in with a password' : 'Log in with your DIS number'}</button>
+          </p>
         </>
       )}
     </div>
