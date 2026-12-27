@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { COURSE_INFO, sortCourses, useCatalog } from '../catalog.js';
-import { applyAppearance, effectiveTheme, savedAppearance } from '../theme.js';
+import { sortCourses, useCatalog } from '../lib/catalog.js';
+import { applyAppearance, effectiveTheme, savedAppearance } from '../lib/theme.js';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
 
 // Light / dark switch for visitors who are not logged in (logged-in users keep it in their settings).
-export function ThemeButton() {
+function ThemeButton() {
   const [theme, setTheme] = useState(() => effectiveTheme(savedAppearance().theme));
   const toggle = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -20,7 +20,7 @@ export function ThemeButton() {
   );
 }
 
-export function SiteHeader() {
+function SiteHeader() {
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
   useEffect(() => setNavOpen(false), [location.pathname]);
@@ -50,7 +50,7 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+function SiteFooter() {
   const { courses } = useCatalog();
   return (
     <footer className="site-footer">

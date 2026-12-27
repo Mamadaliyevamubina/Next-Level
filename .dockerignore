@@ -1,8 +1,6 @@
 .git
 **/node_modules
 client/dist
-server
-worker
 tools
 .impeccable
 *.md

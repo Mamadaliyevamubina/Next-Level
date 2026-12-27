@@ -1,0 +1,69 @@
+/* Revise, Practise and Past papers. Colours stay neutral here: in this site a colour means a subject. */
+.stops3-go { margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
+.study-head h1 { margin: 0 0 4px; font-size: clamp(1.8rem, 3.4vw, 2.4rem); font-weight: 800; }
+.study-head p { margin: 0; max-width: 62ch; }
+.study h2 { margin: 0 0 10px; }
+.study-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; color: inherit; }
+.study-row h2, .study-row p { margin: 0; }
+.study-row .grow { flex: 1 1 200px; display: grid; gap: 2px; }
+a.study-row { padding-block: 14px; }
+a.study-row:hover { text-decoration: none; border-color: var(--accent); }
+.study-icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--surface2); border: 1px solid var(--line); }
+.study-list { display: grid; gap: 10px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; padding: 8px 18px; font-weight: 600; }
+.small-chips button { min-height: 40px; padding: 6px 16px; }
+.year { font-variant-numeric: tabular-nums; }
+ul.plain.sittings { padding: 4px var(--pad); gap: 0; }
+.sittings li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; }
+.sittings li + li { border-top: 1px solid var(--line); }
+.sitting-name { display: grid; min-width: 120px; font-variant-numeric: tabular-nums; }
+.sitting-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 760px) {
+  .sitting-actions { width: 100%; }
+  .sitting-actions .btn { flex: 1; justify-content: center; min-height: 44px; }
+}
+.site-nav a { white-space: nowrap; }
+
+.google-btn { display: flex; justify-content: center; min-height: 44px; margin-top: 12px; }
+
+/* A teacher's classes. */
+ul.plain.class-cards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--gap); }
+.class-cards li { display: grid; }
+a.class-card { display: flex; flex-direction: column; gap: 4px; color: inherit; margin: 0; }
+a.class-card:hover { text-decoration: none; }
+.class-card b { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+.class-card-subjects { font-weight: 600; margin-top: 6px; }
+
+/* The signed-in layout: classes or subjects on the left, everything else along the top. */
+.sk { grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+.sk.limited { grid-template-columns: minmax(0, 1fr); }
+.sk-rail { height: 100dvh; }
+.sk-logo { display: block; }
+.sk-logo:hover { text-decoration: none; }
+.sk-body { min-width: 0; display: flex; flex-direction: column; }
+.sk-top { display: flex; align-items: center; }
+.sk-profile { position: relative; flex: none; }
+.sk-profile summary { list-style: none; cursor: pointer; display: flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+.sk-profile summary::-webkit-details-marker { display: none; }
+.sk-menu { position: absolute; right: 0; top: 48px; z-index: 30; display: grid; min-width: 230px; padding: 8px; background: var(--surface); }
+.sk-menu p { display: grid; margin: 0; padding: 6px 10px 10px; }
+.sk-menu a, .sk-menu button { display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-height: 44px; padding: 8px 10px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
+.sk-body > .page { width: 100%; flex: 1; }
+.sk-results { width: 100%; border-collapse: collapse; }
+.sk-results th, .sk-results td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.sk-results thead th { color: var(--ink2); font-size: .8rem; }
+.sk-results th small { display: block; font-weight: 400; }
+.sk-results td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.submit-row { justify-content: flex-end; }
+.submit-row > span { order: -1; flex: 1; min-width: 200px; }
+@media (max-width: 900px) {
+  .sk { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .sk-rail { height: auto; border-bottom: 1px solid var(--line); }
+  .sk-logo { padding-bottom: 8px; }
+}
+
+/* "More" sits beside the main links. */
+.sk-menu .side-badge { margin-left: auto; }

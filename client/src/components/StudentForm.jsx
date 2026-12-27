@@ -3,7 +3,7 @@ import { ClassSelect, GRADES, LEVEL_NAMES, levelForGrade, levelOf } from './Subj
 
 // A teacher adds or edits a student in their own subjects.
 // New student: the teacher sets the student ID (or leaves it empty for the site to pick one). The student logs in
-// with their full name and this ID. Editing changes only this teacher's subjects; the student's other subjects stay.
+// with their full name and this ID, and chooses a PIN the first time. Editing changes only this teacher's subjects; the student's other subjects stay.
 // options: /api/auth/options (subjects with level, classes). mine: ids of the subjects this teacher teaches.
 export default function StudentForm({ student, options, mine, onSave, onCancel }) {
   const [f, setF] = useState({

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { api } from '../api.js';
-import { isAdmin, isStudent, isTeacher, useAuth } from '../auth.jsx';
-import { effectiveTheme } from '../theme.js';
-import { usePapers } from '../papers.js';
-import { rememberSubject } from './subjects.js';
+import { api } from '../lib/api.js';
+import { isAdmin, isStudent, isTeacher, useAuth } from '../lib/auth.jsx';
+import { effectiveTheme } from '../lib/theme.js';
+import { usePapers } from '../lib/papers.js';
+import { rememberSubject } from '../lib/subjects.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
+import { ordinal } from '../lib/format.js';
 
 export const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
@@ -28,13 +29,8 @@ function courseInfo(course, user) {
   return { short: 'Dombit International School', full: 'Cambridge IGCSE and AS & A Level practice' };
 }
 
-const ordinal = (n) => {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
-};
 
-// The menu on the left, in groups. `c` is the colour of the icon (see fresh.css).
+// The menu on the left, in groups. `c` is the colour of the icon (see theme.css).
 function menuGroups(user, hasChat) {
   const chat = hasChat ? [{ to: '/chat', icon: 'chat', c: 'teal', label: 'Class chat', badge: 'chat' }] : [];
   if (isStudent(user)) {
