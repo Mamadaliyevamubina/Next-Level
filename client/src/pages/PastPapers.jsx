@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth, isStudent } from '../auth.jsx';
-import { loadBank, OPEN_PAPERS } from '../open/banks.js';
+import { loadSittings, LISTED_PAPERS, OPEN_PAPERS } from '../open/banks.js';
 import { usePapers } from '../papers.js';
 import Icon from '../components/Icon.jsx';
 
+const PAPERS = { ...OPEN_PAPERS, ...LISTED_PAPERS };
 const SERIES = ['Feb/March', 'May/June', 'Oct/Nov'];
 const web = (url) => (/^https?:\/\//.test(url || '') ? url : null);
 
 // "9618/11 May/June 2024" → year, series and the paper's number with variant.
 function sitting(key, p) {
   const m = p.code.match(/^\d+\/(\d+) (.+) (\d{4})$/);
-  return { key, label: p.code, qp: web(p.qp), ms: web(p.ms), variant: m?.[1] || '', series: m?.[2] || '', year: m?.[3] || 'Other' };
+  return { key, label: p.code, qp: web(p.qp), ms: web(p.ms), insert: web(p.insert), variant: m?.[1] || '', series: m?.[2] || '', year: m?.[3] || 'Other' };
 }
 
 const subjectKey = (i) => `${i.level} ${i.subject} (${i.code})`;
@@ -26,13 +27,13 @@ export default function PastPapers() {
   const [error, setError] = useState('');
 
   // Students see their own papers; visitors and teachers see all of them.
-  const numbers = Object.keys(OPEN_PAPERS).map(Number)
-    .filter((n) => n !== 63 && (!user || !isStudent(user) || !mine || mine.some((p) => p.number === n)));
-  const subjects = [...new Set(numbers.map((n) => subjectKey(OPEN_PAPERS[n])))];
+  const numbers = Object.keys(PAPERS).map(Number)
+    .filter((n) => n !== 63 && (!user || !isStudent(user) || !mine || mine.some((p) => p.number === n || (LISTED_PAPERS[n] && PAPERS[p.number]?.code === PAPERS[n].code))));
+  const subjects = [...new Set(numbers.map((n) => subjectKey(PAPERS[n])))];
   const asked = Number(params.get('paper'));
   const number = numbers.includes(asked) ? asked : numbers[0];
-  const info = OPEN_PAPERS[number];
-  const inSubject = info ? numbers.filter((n) => subjectKey(OPEN_PAPERS[n]) === subjectKey(info)) : [];
+  const info = PAPERS[number];
+  const inSubject = info ? numbers.filter((n) => subjectKey(PAPERS[n]) === subjectKey(info)) : [];
   const pick = (n) => setParams({ paper: String(n) }, { replace: true });
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function PastPapers() {
     let live = true;
     setBank(null);
     setError('');
-    loadBank(number).then((b) => live && setBank({ number, ...b })).catch((e) => live && setError(e.message));
+    loadSittings(number).then((papers) => live && setBank({ number, papers })).catch((e) => live && setError(e.message));
     return () => { live = false; };
   }, [number]);
 
@@ -52,6 +53,7 @@ export default function PastPapers() {
 
   // Logged in, the practice page knows each sitting by the server's code, so match on the printed name.
   const practiseLink = (s) => {
+    if (LISTED_PAPERS[number]) return null;
     if (!user) return `/paper/${number}?exam=${s.key}`;
     const exam = mine?.find((p) => p.number === number)?.exams?.find((e) => e.label === s.label);
     return exam ? `/paper/${number}?exam=${exam.code}` : null;
@@ -67,12 +69,12 @@ export default function PastPapers() {
       <div className="stack">
         <div className="chips" role="group" aria-label="Subject">
           {subjects.map((s) => (
-            <button key={s} type="button" className="btn" aria-pressed={!!info && s === subjectKey(info)} onClick={() => pick(numbers.find((n) => subjectKey(OPEN_PAPERS[n]) === s))}>{s}</button>
+            <button key={s} type="button" className="btn" aria-pressed={!!info && s === subjectKey(info)} onClick={() => pick(numbers.find((n) => subjectKey(PAPERS[n]) === s))}>{s}</button>
           ))}
         </div>
         <div className="chips small-chips" role="group" aria-label="Paper">
           {inSubject.map((n) => (
-            <button key={n} type="button" className="btn" aria-pressed={n === number} onClick={() => pick(n)}>Paper {OPEN_PAPERS[n].label.match(/(\d+)$/)?.[1]}</button>
+            <button key={n} type="button" className="btn" aria-pressed={n === number} onClick={() => pick(n)}>Paper {PAPERS[n].label.match(/(\d+)$/)?.[1]}</button>
           ))}
         </div>
         {info && <p className="muted">{info.title}</p>}
@@ -91,6 +93,7 @@ export default function PastPapers() {
                 <span className="sitting-name"><b>{s.series}</b><small className="muted">{s.label.split(' ')[0]}</small></span>
                 <span className="sitting-actions">
                   {s.qp && <a className="btn sm" href={s.qp} target="_blank" rel="noopener noreferrer">Question paper</a>}
+                  {s.insert && <a className="btn sm" href={s.insert} target="_blank" rel="noopener noreferrer">Case study</a>}
                   {s.ms && <a className="btn sm" href={s.ms} target="_blank" rel="noopener noreferrer">Mark scheme</a>}
                   {practiseLink(s) && <Link className="btn sm ghost" to={practiseLink(s)}>Practise online <Icon name="arrow" size={14} /></Link>}
                 </span>
