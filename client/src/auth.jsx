@@ -50,12 +50,15 @@ export function AuthProvider({ children }) {
     };
   }, [logout, refresh]);
 
+  // Returns the next step ('pin' or 'new_pin') when the server needs one more thing before it logs the student in.
   const signIn = async (mode, fields) => {
     const d = await api(`/auth/${mode}`, { method: 'POST', body: fields });
+    if (d.next) return d.next;
     clearPapers();
     setSignedOut(false);
     setToken(d.token);
     setUser(d.user);
+    return null;
   };
 
   return (

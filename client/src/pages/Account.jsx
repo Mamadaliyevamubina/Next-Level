@@ -3,6 +3,7 @@ import { day } from '../catalog.js';
 import { api, setToken } from '../api.js';
 import GoogleConnect from '../components/GoogleConnect.jsx';
 import { useAuth } from '../auth.jsx';
+import { PinInput } from './Login.jsx';
 import Icon from '../components/Icon.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem, usesSubjectClass } from '../components/SubjectPicker.jsx';
 import { initials, roleLabel } from '../components/Layout.jsx';
@@ -50,7 +51,7 @@ export default function Account() {
           {tab === 'class' && <ClassDetails />}
           {tab === 'appearance' && <Appearance />}
           {tab === 'study' && <Study />}
-          {tab === 'security' && <div className="stack"><Security /><GoogleConnect /></div>}
+          {tab === 'security' && (user.id_login ? <ChangePin /> : <div className="stack"><Security /><GoogleConnect /></div>)}
         </section>
       </div>
     </div>
@@ -89,10 +90,10 @@ function Profile() {
   return (
     <form onSubmit={save} className="stack">
       <h2>Profile</h2>
-      <p className="muted small">Your login name is what you type to sign in. Teachers see your full name.</p>
-      <label>Full name<input value={f.name} onChange={set('name')} required /></label>
-      <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>
-      <label><span>Email <span className="label-note">(optional, you can also log in with it)</span></span><input type="email" value={f.email} onChange={set('email')} /></label>
+      <p className="muted small">{user.id_login ? 'You log in with your full name, DIS number and PIN. If your name is wrong, ask your teacher to change it.' : 'Your login name is what you type to sign in. Teachers see your full name.'}</p>
+      <label>Full name<input value={f.name} onChange={set('name')} disabled={user.id_login} required /></label>
+      {!user.id_login && <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>}
+      <label><span>Email <span className="label-note">{user.id_login ? '(optional)' : '(optional, you can also log in with it)'}</span></span><input type="email" value={f.email} onChange={set('email')} /></label>
       <p className="muted small">Member since {day(user.created_at)}</p>
       {note}
       <div><button className="btn primary" disabled={state.busy}>Save profile</button></div>
@@ -230,6 +231,33 @@ function Study() {
       <Toggle label="Show practice streak" checked={s.showStreak} onChange={(showStreak) => update({ showStreak })} />
       {error && <p className="error">{error}</p>}
     </div>
+  );
+}
+
+// Students on the school list have a PIN instead of a password.
+function ChangePin() {
+  const [f, setF] = useState({ current: '', next: '', again: '' });
+  const [state, run, note] = useSaver();
+  const set = (k) => (v) => setF({ ...f, [k]: v });
+  const save = (e) => {
+    e.preventDefault();
+    run(async () => {
+      if (f.next !== f.again) throw new Error('The two new PINs are not the same.');
+      const d = await api('/account/pin', { method: 'POST', body: { current: f.current, next: f.next } });
+      setToken(d.token);
+      setF({ current: '', next: '', again: '' });
+    }, 'PIN changed. Other devices have been logged out.');
+  };
+  return (
+    <form onSubmit={save} className="stack">
+      <h2>Change PIN</h2>
+      <p className="muted small">Change it if a classmate has seen it.</p>
+      <label>Current PIN<PinInput value={f.current} onChange={set('current')} /></label>
+      <label>New PIN<PinInput value={f.next} onChange={set('next')} /></label>
+      <label>New PIN again<PinInput value={f.again} onChange={set('again')} /></label>
+      {note}
+      <div><button className="btn primary" disabled={state.busy}>Change PIN</button></div>
+    </form>
   );
 }
 

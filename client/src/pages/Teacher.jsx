@@ -65,13 +65,20 @@ export default function Teacher() {
   const addStudent = (body) => run(async () => {
     const d = await api('/teacher/students', { method: 'POST', body });
     setAdding(false);
-    setNotice(`Added ${d.student.name}. Give them their student ID ${d.student.student_id} and the password ${body.password}.`);
+    setNotice(`Added ${d.student.name}. They log in with their full name and the ID ${d.student.student_id}, then choose a PIN.`);
   });
   const saveStudent = (s, body) => run(async () => {
     const d = await api(`/teacher/students/${s.id}`, { method: 'PATCH', body });
     setEditing(null);
     setNotice(d.student ? `Saved ${s.name}.` : `${s.name} no longer takes any of your subjects.`);
   });
+  const resetPin = (s) => {
+    if (!window.confirm(`Reset the PIN of ${s.name}? They choose a new one the next time they log in.`)) return;
+    run(async () => {
+      await api(`/teacher/students/${s.id}/pin`, { method: 'DELETE' });
+      setNotice(`PIN reset. Ask ${s.name} to log in now and choose a new one.`);
+    });
+  };
   const resetPassword = (s) => {
     const password = window.prompt(`New password for ${s.name} (at least 8 characters):`);
     if (password) run(async () => {
@@ -122,7 +129,7 @@ export default function Teacher() {
       {adding && (
         <section className="card">
           <h2>Add a student</h2>
-          <p className="muted small">The student logs in with the student ID and the password you set here. Give both to them.</p>
+          <p className="muted small">The student logs in with their full name and student ID, then chooses a PIN.</p>
           <StudentForm options={options} mine={mine} onSave={addStudent} onCancel={() => setAdding(false)} />
         </section>
       )}
@@ -248,7 +255,8 @@ export default function Teacher() {
                         <summary className="btn sm ghost" aria-label={`More for ${s.name}`}><Icon name="more" size={18} /></summary>
                         <div className="row-menu-panel">
                           <button type="button" onClick={(e) => { e.target.closest('details').open = false; setEditing(s.id); }}><Icon name="settings" size={16} /> Edit details</button>
-                          <button type="button" onClick={(e) => { e.target.closest('details').open = false; resetPassword(s); }}><Icon name="lock" size={16} /> New password</button>
+                          {!s.id_login && <button type="button" onClick={(e) => { e.target.closest('details').open = false; resetPassword(s); }}><Icon name="lock" size={16} /> New password</button>}
+                          {s.id_login && s.has_pin && <button type="button" onClick={(e) => { e.target.closest('details').open = false; resetPin(s); }}><Icon name="lock" size={16} /> Reset PIN</button>}
                           {s.status === 'approved' && <button type="button" className="danger" onClick={(e) => { e.target.closest('details').open = false; setStudentStatus(s, 'rejected'); }}><Icon name="x" size={16} /> Block account</button>}
                         </div>
                       </details>

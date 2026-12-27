@@ -68,6 +68,11 @@ export default function Admin() {
     run(() => api(`/admin/users/${u.id}/role`, { method: 'POST', body: { role: next } }), `${u.name} is now ${ROLE_LABELS[next].toLowerCase()}.`);
   };
   const resetPassword = (u) => {
+    if (u.id_login) {
+      if (!window.confirm(`Reset the PIN of ${u.name}? They choose a new one the next time they log in.`)) return;
+      run(() => api(`/teacher/students/${u.id}/pin`, { method: 'DELETE' }), `PIN reset. Ask ${u.name} to log in now and choose a new one.`);
+      return;
+    }
     const password = window.prompt(`New password for ${u.name} (at least 8 characters):`);
     if (password) run(() => api(`/admin/users/${u.id}/password`, { method: 'POST', body: { password } }), `Password changed for ${u.name}.`);
   };
@@ -112,7 +117,7 @@ export default function Admin() {
             const d = await api('/admin/users', { method: 'POST', body });
             setCreating(false);
             setNotice(d.user.student_id
-              ? `Account created for ${d.user.name}. Student ID: ${d.user.student_id}. They log in with their full name and this ID.`
+              ? `Account created for ${d.user.name}. Student ID: ${d.user.student_id}. They log in with their full name and this ID, then choose a PIN.`
               : `Account created for ${d.user.name}. They can log in as @${d.user.username}.`);
           })} />
       )}
@@ -198,7 +203,7 @@ function UserRow({ u, me, roles, superAdmin, editing, options, onEdit, onSave, o
               {u.status !== 'approved' && <button type="button" className="btn sm primary" onClick={() => onStatus('approved')}>Approve</button>}
               {u.status === 'approved' && <button type="button" className="btn sm ghost" onClick={() => onStatus('rejected')}>Block</button>}
               <button type="button" className="btn sm" onClick={onEdit}>{editing ? 'Close' : 'Edit'}</button>
-              <button type="button" className="btn sm ghost" onClick={onPassword} title="Set a new password"><Icon name="lock" size={14} /></button>
+              <button type="button" className="btn sm ghost" onClick={onPassword} title={u.id_login ? 'Reset PIN' : 'Set a new password'} aria-label={u.id_login ? 'Reset PIN' : 'Set a new password'}><Icon name="lock" size={14} /></button>
               {superAdmin && <button type="button" className="btn sm ghost" onClick={onDelete} title="Delete account"><Icon name="trash" size={14} /></button>}
             </div>
           ) : <span className="muted small">{me ? 'Use Account page' : 'Super admin only'}</span>}

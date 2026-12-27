@@ -140,6 +140,52 @@ function PasswordInput({ value, onChange, autoComplete, placeholder }) {
   );
 }
 
+// 4 digits, hidden like a password; phones show the number keys.
+export function PinInput({ value, onChange, ...props }) {
+  return (
+    <input type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} title="4 digits" autoComplete="off" value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))} required {...props} />
+  );
+}
+
+// The second step for a student on the school list: type the PIN, or choose one at the first login.
+function PinForm({ isNew, name, studentId, onNext, onBack }) {
+  const { signIn } = useAuth();
+  const [pin, setPin] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (isNew && pin !== again) return setError('The two PINs are not the same.');
+    setBusy(true);
+    setError('');
+    try {
+      const next = await signIn('student', { name, student_id: studentId, [isNew ? 'new_pin' : 'pin']: pin });
+      if (next) onNext(next);
+    } catch (err) {
+      setError(err.message);
+      if (!isNew) setPin('');
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="auth-box">
+      <DMark size={44} className="auth-mark-small" />
+      <h1 className="auth-title">{isNew ? 'Choose your PIN' : 'Type your PIN'}</h1>
+      <p className="muted auth-sub">{isNew ? 'Choose 4 digits. You will need them every time you log in. Do not tell your classmates.' : name.trim()}</p>
+      <form className="auth-card" onSubmit={submit}>
+        <label>{isNew ? 'New PIN' : 'PIN'}<PinInput value={pin} onChange={setPin} placeholder="4 digits" autoFocus /></label>
+        {isNew && <label>Type it again<PinInput value={again} onChange={setAgain} placeholder="4 digits" /></label>}
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : isNew ? 'Save PIN and log in' : 'Log in'}</button>
+        <button type="button" className="btn block" onClick={onBack} disabled={busy}>Back</button>
+      </form>
+      {!isNew && <p className="auth-switch small">Forgot your PIN? Ask any of your teachers to reset it.</p>}
+    </div>
+  );
+}
+
 function LoginForm({ onSwitch, googleId }) {
   const { signIn } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -153,6 +199,7 @@ function LoginForm({ onSwitch, googleId }) {
   // Students on the school list write their name and DIS number; those who signed up themselves use a password.
   const [withPassword, setWithPassword] = useState(false);
   const byId = !teacher && !withPassword;
+  const [pinStep, setPinStep] = useState(null); // 'pin' or 'new_pin' once the name and DIS number match
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -164,7 +211,13 @@ function LoginForm({ onSwitch, googleId }) {
     setBusy(true);
     setError('');
     try {
-      if (byId) await signIn('student', { name, student_id: username });
+      if (byId) {
+        const next = await signIn('student', { name, student_id: username });
+        if (next) {
+          setPinStep(next);
+          setBusy(false);
+        }
+      }
       else await signIn('login', { username, password, as: teacher ? 'teacher' : 'student' });
     } catch (err) {
       setError(err.message);
@@ -181,6 +234,9 @@ function LoginForm({ onSwitch, googleId }) {
     }
   };
 
+  if (byId && pinStep) {
+    return <PinForm key={pinStep} isNew={pinStep === 'new_pin'} name={name} studentId={username} onNext={setPinStep} onBack={() => setPinStep(null)} />;
+  }
   return (
     <div className="auth-box">
       <DMark size={44} className="auth-mark-small" />
