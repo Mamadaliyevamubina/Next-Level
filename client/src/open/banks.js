@@ -29,6 +29,13 @@ export const OPEN_PAPERS = {
   55: { file: 'biology-alevel-paper5', code: '9700', subject: 'Biology', level: 'A Level', label: 'A Level Biology Paper 5', title: 'Planning, Analysis and Evaluation' },
 };
 
+// Papers with links to the question paper and mark scheme, but no questions to practise online.
+export const LISTED_PAPERS = {
+  62: { code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 2', title: 'Business Concepts 2' },
+  64: { code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 3', title: 'Business Decision-Making' },
+  65: { code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 4', title: 'Business Strategy' },
+};
+
 // The old static pages, so bookmarks and shared links keep working: /igcse.html → /paper/11, and so on.
 export const OLD_PAGES = {
   'index.html': '/',
@@ -68,6 +75,20 @@ export function loadBank(number) {
     cache.set(number, promise);
   }
   return cache.get(number);
+}
+
+// The sittings of any paper on the Past papers page: { 's25-21': { code, qp, ms, insert } }.
+export function loadSittings(number) {
+  if (!LISTED_PAPERS[number]) return loadBank(number).then((b) => b.papers);
+  if (!cache.has('lists')) {
+    const promise = fetch(`${import.meta.env.BASE_URL}data/past-paper-lists.json`).then((res) => {
+      if (!res.ok) throw new Error(`Could not load the papers (${res.status}).`);
+      return res.json();
+    });
+    promise.catch(() => cache.delete('lists'));
+    cache.set('lists', promise);
+  }
+  return cache.get('lists').then((lists) => lists[number] || {});
 }
 
 // Line colour of a course, as in the app.
