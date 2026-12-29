@@ -56,22 +56,29 @@ function Decks() {
 function Session({ subject, chapter, onExit }) {
   const [cards, setCards] = useState(null);
   const [error, setError] = useState('');
+  useEffect(() => {
+    api(`/cards/${subject}${chapter !== null ? `?chapter=${chapter}` : ''}`).then((d) => setCards(d.cards)).catch((e) => setError(e.message));
+  }, [subject, chapter]);
+  const review = (card, known) => api(`/cards/${card.id}/review`, { method: 'POST', body: { known } }).catch((e) => setError(e.message));
+  if (error) return <div className="stack"><p className="error">{error}</p><button type="button" onClick={onExit}>Back to decks</button></div>;
+  if (!cards) return <p className="muted">Loading…</p>;
+  return <CardSession cards={cards} onReview={review} onExit={onExit} />;
+}
+
+// One card after another; visitors use it too (pages/tools/OpenCards.jsx).
+export function CardSession({ cards, onReview, onExit }) {
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [score, setScore] = useState({ known: 0, missed: 0 });
 
-  useEffect(() => {
-    api(`/cards/${subject}${chapter !== null ? `?chapter=${chapter}` : ''}`).then((d) => setCards(d.cards)).catch((e) => setError(e.message));
-  }, [subject, chapter]);
-
-  const answer = useCallback(async (known) => {
-    const card = cards?.[i];
+  const answer = useCallback((known) => {
+    const card = cards[i];
     if (!card) return;
     setScore((s) => ({ known: s.known + (known ? 1 : 0), missed: s.missed + (known ? 0 : 1) }));
     setFlipped(false);
     setI((n) => n + 1);
-    api(`/cards/${card.id}/review`, { method: 'POST', body: { known } }).catch((e) => setError(e.message));
-  }, [cards, i]);
+    onReview(card, known);
+  }, [cards, i, onReview]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -84,8 +91,6 @@ function Session({ subject, chapter, onExit }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [flipped, answer]);
 
-  if (error) return <div className="stack"><p className="error">{error}</p><button type="button" onClick={onExit}>Back to decks</button></div>;
-  if (!cards) return <p className="muted">Loading…</p>;
   if (i >= cards.length) {
     return (
       <div className="card empty center-text stack">

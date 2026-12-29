@@ -3,10 +3,11 @@ import { dayTime } from '../../lib/catalog.js';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Markdown from '../../components/Markdown.jsx';
-import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints, isPageNotice, withoutNotices } from '../../components/Marks.jsx';
+import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints, setsOwnMark, isPageNotice, withoutNotices } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
+import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import Verdict, { AiResult } from '../../components/Verdict.jsx';
 import { lineOfCode } from '../../lib/subjects.js';
 
@@ -90,6 +91,7 @@ function QuestionView({ data, setData }) {
   const [answer, setAnswer] = useState(() => localStorage.getItem(draftKey(q.id)) || '');
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
   const [phase, setPhase] = useState('answer');
+  const choice = isChoice(q); // marked by the server, with or without the AI
   const [correct, setCorrect] = useState(null);
   const [checking, setChecking] = useState(false);
   const [ticked, setTicked] = useState([]);
@@ -229,42 +231,44 @@ function QuestionView({ data, setData }) {
       <div className="card q-card">
         {/* An image of the whole part already shows the wording, so show only the image (wording kept as alt text). */}
         {/* A cropped figure already ends with the printed [n] tag. */}
-        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <><Markdown>{q.prompt}</Markdown><MarksTag marks={q.marks} /></>}
+        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <><Markdown>{promptOf(q)}</Markdown><MarksTag marks={q.marks} /></>}
       </div>
 
-      <label className="answer">
-        {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} />}
-        <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
-        <textarea
-          className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''}
-          rows={CODE_TYPES.has(q.answer_type) ? 14 : 7}
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          readOnly={phase !== 'answer'}
-          spellCheck={!CODE_TYPES.has(q.answer_type)}
-        />
-      </label>
+      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : (
+        <label className="answer">
+          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} />}
+          <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
+          <textarea
+            className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''}
+            rows={CODE_TYPES.has(q.answer_type) ? 14 : 7}
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            readOnly={phase !== 'answer'}
+            spellCheck={!CODE_TYPES.has(q.answer_type)}
+          />
+        </label>
+      )}
 
       {phase === 'answer' && (
         <>
           <div className="row submit-row">
-            {aiMarking && (
+            {(aiMarking || choice) && (
               <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
                 {checking ? 'Checking…' : 'Submit'}
               </button>
             )}
-            {!q.scheme_hidden && (
+            {!q.scheme_hidden && !choice && (
               <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
                 {aiMarking ? 'Mark it myself' : 'Submit'}
               </button>
             )}
             <span className="muted small">
-              {q.scheme_hidden
+              {choice ? 'Choose a letter, then press Submit.' : q.scheme_hidden
                 ? 'The AI marks your answer and gives you a hint without telling you the answer. Your teacher sees its full feedback.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
                   : 'You will tick the mark-scheme points your answer covers.'}
-              {examiner && ' The examiner report for this question opens next to the mark scheme.'}
+              {examiner && !choice && ' The examiner report for this question opens next to the mark scheme.'}
             </span>
           </div>
           {error && <p className="error">{error}</p>}
@@ -328,7 +332,7 @@ function QuestionView({ data, setData }) {
             </div>
           )}
           {phase !== 'checked' && (
-          <MarkControl marks={q.marks} points={markPoints(q.criteria)} awarded={awarded} disabled={phase === 'saved'}
+          <MarkControl marks={q.marks} manual={setsOwnMark(q)} awarded={awarded} disabled={phase === 'saved'}
             onChange={(n) => { setTouchedScore(true); setAwarded(n); }}>
             {phase === 'marking' && <button type="button" className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save mark'}</button>}
           </MarkControl>

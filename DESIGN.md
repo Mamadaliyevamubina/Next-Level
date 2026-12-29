@@ -14,3 +14,9 @@ and plain cards. The colours are set at the top of `client/src/styles/theme.css`
 - **Dark mode:** every page works in light and dark. Check both.
 
 Not used: the old metro map look (lines, station dots), purple cards, gradients and shadows on cards.
+
+## Practice tools and A–D questions
+
+- Multiple choice uses four large buttons (`Choice.jsx`), never a text box. After marking, green is the right letter and red the wrong one, always with a sentence as well as the colour.
+- `/tools` is a plain list of links in one panel per subject. Tests and mock papers show one question at a time, with the time and number answered at the top.
+- Note diagrams have a white background in both themes; labels must not touch a line (`tools/as-papers/diagrams.py`).

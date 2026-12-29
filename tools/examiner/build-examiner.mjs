@@ -12,8 +12,8 @@ if (!jsonDir || !outFile) {
   console.error('Usage: node build-examiner.mjs <report json dir> <output file> [sources.json]');
   process.exit(1);
 }
-// Exam paper codes in the database: IGCSE CS "ig-s24-12", IGCSE Chemistry "ch-…", A Level Chemistry "ac-…", A Level CS "s24-21".
-const PREFIX = { '0478': 'ig-', '0620': 'ch-', 9701: 'ac-', 9700: 'ab-', 9618: '' };
+// Exam paper codes in the database: IGCSE CS "ig-s24-12", IGCSE Chemistry "ch-…", A Level Chemistry "ac-…", A Level CS "s24-21", Business "bu-…", Economics "ec-…".
+const PREFIX = { '0478': 'ig-', '0620': 'ch-', 9701: 'ac-', 9700: 'ab-', 9618: '', 9609: 'bu-', 9708: 'ec-' };
 const sources = sourcesFile && fs.existsSync(sourcesFile) ? JSON.parse(fs.readFileSync(sourcesFile, 'utf8')) : {};
 
 const clean = (s) => s

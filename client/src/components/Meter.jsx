@@ -24,6 +24,6 @@ export default function Meter({ earned, available, label }) {
 export function ScoreBadge({ awarded, marks, markedBy }) {
   if (awarded === null || awarded === undefined) return <span className="badge">new</span>;
   const tone = awarded >= marks ? 'ok' : awarded > 0 ? 'warn' : 'bad';
-  const by = markedBy === 'ai' || markedBy === 'auto' ? ' · AI' : '';
+  const by = markedBy === 'ai' ? ' · AI' : '';
   return <span className={`badge ${tone}`}>{awarded}/{marks}{by}</span>;
 }

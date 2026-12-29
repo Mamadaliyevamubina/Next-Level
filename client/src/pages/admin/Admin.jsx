@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { initials } from '../../components/Layout.jsx';
 import ClassesManager from '../../components/ClassesManager.jsx';
+import AddTeacher from './AddTeacher.jsx';
 import SchoolReset from './SchoolReset.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, LEVEL_NAMES, choicesOf, choicesProblem, levelOf } from '../../components/SubjectPicker.jsx';
 import { Stat, timeAgo } from '../teacher/Teacher.jsx';
@@ -163,6 +164,7 @@ export default function Admin() {
 
       <SubjectsManager onChange={load} />
       <ClassesManager admin teachers={options.teachers} onChange={load} />
+      {superAdmin && <AddTeacher options={options} onDone={load} />}
       {superAdmin && <SchoolReset onDone={load} />}
     </div>
   );

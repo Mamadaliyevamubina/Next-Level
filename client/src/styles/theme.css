@@ -3,18 +3,18 @@
    Loaded last, so it sets the colours, type and shapes for the whole site. */
 :root, :root[data-theme="light"], :root[data-theme="system"] { --ink:#1e293b; --ink2:#55637a; --bg:#ffffff; --bg2:#ffffff; --surface:#ffffff; --surface-solid:#ffffff; --surface2:#f1f5f9;
   --line:#e2e8f0; --line-strong:#94a3b8; --accent:#5b2d8e; --accent-ink:#ffffff; --btn:#334155; --btn-ink:#ffffff; --bar:#cbd5e1; --here:#d99a1b; --deep:#1e293b;
-  --line-cs:#1d4ed8; --line-chem:#0b6e66; --line-bio:#be123c; --line-math:#94470a; --line-biz:#94470a;
+  --line-cs:#1d4ed8; --line-chem:#0b6e66; --line-bio:#be123c; --line-math:#94470a; --line-biz:#94470a; --line-econ:#5b4bb0;
   --c-violet:#6d28d9; --c-blue:#2563eb; --c-sky:#0369a1; --c-teal:#0f766e; --c-rose:#be123c; --c-green:#15803d; --c-orange:#c2410c; --c-slate:#475569; --c-pink:#a21caf;
   --shadow:none;
   --radius:10px; --radius-sm:7px; --f-body:Inter, system-ui, -apple-system, "Segoe UI", sans-serif; --f-head:var(--f-body); }
 :root[data-theme="dark"] { --ink:#e6ebf2; --ink2:#a5b1c2; --bg:#10151d; --bg2:#10151d; --surface:#161c26; --surface-solid:#161c26; --surface2:#212a37;
   --line:#2c3645; --line-strong:#5b687b; --accent:#c3a2ea; --accent-ink:#22103a; --btn:#dbe3ee; --btn-ink:#161c26; --bar:#465366; --here:#e8b04a; --deep:#0b1018;
-  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-biz:#f0a868;
+  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-biz:#f0a868; --line-econ:#b3a7f5;
   --c-violet:#b79bf5; --c-blue:#8ab0ff; --c-sky:#6cc3f2; --c-teal:#5ccfc0; --c-rose:#ff8fa6; --c-green:#6fd394; --c-orange:#ffa873; --c-slate:#b3bfce; --c-pink:#eb9df5;
   --shadow:none; }
 @media (prefers-color-scheme: dark) { :root[data-theme="system"] { --ink:#e6ebf2; --ink2:#a5b1c2; --bg:#10151d; --bg2:#10151d; --surface:#161c26; --surface-solid:#161c26; --surface2:#212a37;
   --line:#2c3645; --line-strong:#5b687b; --accent:#c3a2ea; --accent-ink:#22103a; --btn:#dbe3ee; --btn-ink:#161c26; --bar:#465366; --here:#e8b04a; --deep:#0b1018;
-  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-biz:#f0a868;
+  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-biz:#f0a868; --line-econ:#b3a7f5;
   --c-violet:#b79bf5; --c-blue:#8ab0ff; --c-sky:#6cc3f2; --c-teal:#5ccfc0; --c-rose:#ff8fa6; --c-green:#6fd394; --c-orange:#ffa873; --c-slate:#b3bfce; --c-pink:#eb9df5;
   --shadow:none; } }
 :root[data-font="readable"] { --f-body:"Atkinson Hyperlegible", Inter, system-ui, sans-serif; }
@@ -162,7 +162,7 @@ ul.plain.class-totals { display: flex; flex-wrap: wrap; gap: 6px 32px; }
 
 /* Paper labels, chapter lists and question numbers. */
 .crumbs .plate, .progress-head .plate, .plate { border: 0; border-radius: var(--radius-sm); background: var(--surface2); color: var(--ink); }
-.plate .plate-code, :root[data-theme="dark"] .plate .plate-code { background: none; color: var(--accent); padding-right: 0; }
+.plate .plate-code, :root[data-theme="dark"] .plate .plate-code, :root[data-theme="system"] .plate .plate-code { background: none; color: var(--accent); padding-right: 0; }
 .chapter-stop.active { background: var(--surface2) !important; box-shadow: none; }
 .qpill { border-radius: var(--radius-sm); }
 .stops { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; padding: 0; }

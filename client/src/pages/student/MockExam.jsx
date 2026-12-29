@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
+import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
 import { CODE_TYPES, Figures, isContextFigure } from '../study/Question.jsx';
@@ -168,23 +169,26 @@ function Exam({ data, reload }) {
                 <span className="muted small">{q.exam_label} · Q{q.label}</span>
               </header>
               {ctx.length ? <Figures list={ctx} alt={q.context_note} /> : q.context_note ? <Markdown>{q.context_note}</Markdown> : null}
-              {part.length ? <Figures list={part} alt={q.prompt} /> : <Markdown>{q.prompt}</Markdown>}
+              {part.length ? <Figures list={part} alt={q.prompt} /> : <Markdown>{promptOf(q)}</Markdown>}
               <MarksTag marks={q.marks} />
-              <label className="answer">
+              <div className="answer">
                 <span className="row spread small">
                   <span className="muted">Your answer</span>
                   <span className="muted" aria-live="polite">{st === 'saving' ? 'Saving…' : st === 'saved' ? 'Saved' : st === 'typing' ? '' : st || ''}</span>
                 </span>
-                <textarea
-                  className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''}
-                  rows={CODE_TYPES.has(q.answer_type) ? 12 : Math.min(12, 3 + q.marks)}
-                  value={answers[q.id]}
-                  onChange={(e) => change(q.id, e.target.value)}
-                  onBlur={() => timers.current[q.id] && saveOne(q.id)}
-                  spellCheck={!CODE_TYPES.has(q.answer_type)}
-                  disabled={handing || left <= 0}
-                />
-              </label>
+                {isChoice(q) ? <Choice value={answers[q.id]} onChange={(l) => change(q.id, answers[q.id] === l ? '' : l)} disabled={handing || left <= 0} /> : (
+                  <textarea
+                    aria-label={`Your answer to question ${i + 1}`}
+                    className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''}
+                    rows={CODE_TYPES.has(q.answer_type) ? 12 : Math.min(12, 3 + q.marks)}
+                    value={answers[q.id]}
+                    onChange={(e) => change(q.id, e.target.value)}
+                    onBlur={() => timers.current[q.id] && saveOne(q.id)}
+                    spellCheck={!CODE_TYPES.has(q.answer_type)}
+                    disabled={handing || left <= 0}
+                  />
+                )}
+              </div>
             </li>
           );
         })}
@@ -247,7 +251,7 @@ function MockResults({ data }) {
               </header>
               <details>
                 <summary>Show the question</summary>
-                {(q.figures || []).length ? <Figures list={q.figures} alt={q.prompt} /> : <Markdown>{q.prompt}</Markdown>}
+                {(q.figures || []).length ? <Figures list={q.figures} alt={q.prompt} /> : <Markdown>{promptOf(q)}</Markdown>}
               </details>
               <div>
                 <span className="muted small">Your answer</span>

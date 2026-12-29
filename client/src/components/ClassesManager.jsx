@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Icon from './Icon.jsx';
-import { GRADES, levelForGrade, levelOf } from './SubjectPicker.jsx';
+import { GRADES, levelForGrade, fitsGrade } from './SubjectPicker.jsx';
 
 // The school's class list: add, rename and remove classes. Teachers manage the classes they look after;
 // admins manage every class and can say which teacher looks after it (teachers: from /api/auth/options).
@@ -95,7 +95,7 @@ function ClassForm({ c, admin, teachers, subjects, user, onSave, onCancel }) {
   // Only subjects the class's teacher teaches, at the level of the grade.
   const taught = admin ? teachers.find((t) => String(t.id) === f.teacher_id)?.subject_ids : user.teaches.map((t) => t.id);
   const level = levelForGrade(f.grade);
-  const offered = subjects.filter((s) => (!taught || taught.includes(s.id)) && (!level || levelOf(s) === level));
+  const offered = subjects.filter((s) => (!taught || taught.includes(s.id)) && (!level || fitsGrade(s, f.grade)));
   const submit = (e) => {
     e.preventDefault();
     const body = {

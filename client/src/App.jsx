@@ -13,6 +13,8 @@ import Pending from './pages/student/Pending.jsx';
 import Notes from './pages/study/Notes.jsx';
 const Note = lazy(() => import('./pages/study/Note.jsx'));
 const OpenNotes = lazy(() => import('./pages/visitor/OpenNotes.jsx'));
+const Tools = lazy(() => import('./pages/tools/Tools.jsx'));
+const TestRun = lazy(() => import('./pages/tools/TestRun.jsx'));
 const Flashcards = lazy(() => import('./pages/study/Flashcards.jsx'));
 import Dashboard from './pages/student/Dashboard.jsx';
 import Paper from './pages/study/Paper.jsx';
@@ -31,6 +33,11 @@ const TeacherStart = lazy(() => import('./pages/teacher/TeacherStart.jsx'));
 const SubjectHome = lazy(() => import('./pages/student/SubjectHome.jsx'));
 const PracticeBank = lazy(() => import('./pages/teacher/PracticeBank.jsx'));
 const OpenPaper = lazy(() => import('./pages/visitor/OpenPaper.jsx'));
+// Practice tools are the same with and without an account.
+const toolRoutes = () => [
+  <Route key="tools" path="tools/:code?/:tool?/:id?" element={<Tools />} />,
+  <Route key="test" path="test/:id" element={<TestRun />} />,
+];
 import { OLD_PAGES } from './lib/banks.js';
 const Competition = lazy(() => import('./pages/account/Competition.jsx'));
 const Chat = lazy(() => import('./pages/account/Chat.jsx'));
@@ -74,6 +81,7 @@ function AppRoutes() {
           <Route path="revise" element={<Revise />} />
           <Route path="practise" element={<Home courses />} />
           <Route path="past-papers" element={<PastPapers />} />
+          {toolRoutes()}
           <Route path="notes" element={<OpenNotes />} />
           <Route path="notes/:subject" element={<OpenNotes />} />
           <Route path="notes/:subject/:chapter" element={<OpenNotes />} />
@@ -114,6 +122,7 @@ function AppRoutes() {
         <Route path="past-papers" element={<PastPapers />} />
         <Route path="courses" element={<Navigate to="/practise" replace />} />
         <Route path="paper/:paper" element={<Paper />} />
+        {toolRoutes()}
         <Route path="notes" element={<Notes />} />
         <Route path="notes/:subject/:chapter" element={<Note />} />
         <Route path="flashcards" element={<Flashcards />} />
