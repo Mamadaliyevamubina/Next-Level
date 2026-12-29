@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isStudent, useAuth } from '../../lib/auth.jsx';
+import { STUDY } from '../../lib/studyFiles.js';
 import Icon from '../../components/Icon.jsx';
 
 // Revise: flashcards, notes and the topics where marks were lost, in one place.
@@ -29,16 +30,19 @@ export default function Revise() {
       </header>
 
       {!user && (
-        <section className="card study-row">
-          <span className="study-icon" aria-hidden="true"><Icon name="book" size={24} /></span>
-          <div className="grow">
-            <h2>AS Level Business notes</h2>
-            <p className="muted">Short notes for each topic. Open to everyone. Notes for other subjects are not written yet.</p>
-          </div>
-          <Link to="/notes/9609" className="btn primary">Read the notes</Link>
-        </section>
+        <ul className="plain study-list">
+          {Object.entries(STUDY).map(([code, x]) => (
+            <li key={code} className="card study-row">
+              <span className="grow"><b>{x.name}</b><small className="muted">{x.notes ? 'Notes on every topic, flashcards and definitions' : 'Flashcards, definitions and practical guides'}</small></span>
+              {x.notes && <Link to={`/notes/${code}`} className="btn primary">Notes</Link>}
+              <Link to={`/tools/${code}/cards`} className="btn">Flashcards</Link>
+              <Link to={`/tools/${code}/definitions`} className="btn">Definitions</Link>
+              {x.guides && <Link to={`/tools/${code}/guides`} className="btn">Practical guides</Link>}
+            </li>
+          ))}
+        </ul>
       )}
-      {!user && <p className="muted"><Link to="/login?role=student">Log in</Link> to use flashcards and see the topics you need to go over.</p>}
+      {!user && <p className="muted"><Link to="/login?role=student">Log in</Link> to see the topics you need to go over. Notes for the other subjects are not written yet.</p>}
 
       {user && decks.length > 0 && (
         <section className="card study-row">

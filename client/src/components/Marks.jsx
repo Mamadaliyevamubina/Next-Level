@@ -4,6 +4,7 @@
 // A "choose from" line ("Two from:", "1 mark each for any two of:") heads the points under it; it earns no
 // mark itself. Other lines ending in a colon ("M1:", "dependent variable:") are real points and stay tickable.
 export const isSchemeHeading = (c) => {
+  if (c.heading) return true;
   const p = (c.point || '').trim();
   // Short, and no marking content of its own: "(1)", "/" alternatives or units mean the line itself scores.
   return !c.key_terms?.length && p.length <= 45 && !/[(/]/.test(p) && /\b(from|of|for)\s*:$/i.test(p);
@@ -25,11 +26,13 @@ export function MarksHint({ marks, type }) {
   return <p className="marks-hint">Worth {label(marks)}: write {marks} separate points.</p>;
 }
 
+// True when ticks alone cannot give the mark: fewer points than marks, a point worth several marks ("(2)"),
+// or an answer marked by levels.
+export const setsOwnMark = (q) => markPoints(q.criteria) < q.marks || /levels/i.test(q.max_note || '') || q.criteria.some((c) => /\((up to )?[2-9]\d?( marks?)?\)/i.test(c.point));
+
 // The student's mark while self-marking. The ticked points set it: one mark per point, up to the maximum.
-// Only when the scheme has fewer points than marks (one point worth several marks) can the student set it
-// themselves, with a sentence saying why.
-export function MarkControl({ marks, points, awarded, onChange, disabled, children }) {
-  const manual = points < marks;
+// With `manual` (see setsOwnMark) the student can change it, with a sentence saying why.
+export function MarkControl({ marks, manual, awarded, onChange, disabled, children }) {
   return (
     <div className="score">
       <div className="row">

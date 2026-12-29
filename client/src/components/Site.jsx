@@ -31,6 +31,7 @@ function SiteHeader() {
         <NavLink to="/" end>Home</NavLink>
         <NavLink to="/revise">Revise</NavLink>
         <NavLink to="/practise">Practise</NavLink>
+        <NavLink to="/tools">Practice tools</NavLink>
         <NavLink to="/past-papers">Past papers</NavLink>
         {/* Phones: the header has room for one button, so both account actions also live in the menu. */}
         <div className="site-nav-account">
@@ -57,7 +58,7 @@ function SiteFooter() {
       <div className="site-footer-in">
         <div>
           <Link to="/" className="site-footer-brand"><Logo sub="Dombit International School" /></Link>
-          <p>Cambridge IGCSE Computer Science (0478) and Chemistry (0620), and AS &amp; A Level Computer Science (9618), Chemistry (9701), Biology (9700) and Business (9609) past-paper practice, checked against the mark scheme point by point.</p>
+          <p>Cambridge IGCSE Computer Science (0478) and Chemistry (0620), and AS &amp; A Level Computer Science (9618), Chemistry (9701), Biology (9700), Business (9609) and Economics (9708) past-paper practice, checked against the mark scheme point by point.</p>
         </div>
         <div className="site-footer-practice">
           <h4>Practice</h4>

@@ -8,7 +8,10 @@ export const OPEN_PAPERS = {
   3: { file: 'alevel-paper3', code: '9618', subject: 'Computer Science', level: 'A Level', label: 'Paper 3', title: 'Advanced Theory' },
   4: { file: 'alevel-paper4', code: '9618', subject: 'Computer Science', level: 'A Level', label: 'Paper 4', title: 'Practical (Python)' },
   61: { file: 'business-paper1', code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 1', title: 'Business Concepts 1' },
+  62: { file: 'business-paper2', code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 2', title: 'Business Concepts 2' },
   63: { file: 'business-practice', code: '9609', subject: 'Business', level: 'A Level', label: 'Business Topic practice', title: 'Topic practice' },
+  71: { file: 'economics-paper1', code: '9708', subject: 'Economics', level: 'A Level', label: 'Economics Paper 1', title: 'Multiple Choice' },
+  72: { file: 'economics-paper2', code: '9708', subject: 'Economics', level: 'A Level', label: 'Economics Paper 2', title: 'Data Response and Essays' },
   11: { file: 'igcse-paper1', code: '0478', subject: 'Computer Science', level: 'IGCSE', label: 'IGCSE Paper 1', title: 'Computer Systems' },
   12: { file: 'igcse-paper2', code: '0478', subject: 'Computer Science', level: 'IGCSE', label: 'IGCSE Paper 2', title: 'Algorithms, Programming and Logic' },
   21: { file: 'chemistry-paper1', code: '0620', subject: 'Chemistry', level: 'IGCSE', label: 'Chemistry Paper 1', title: 'Multiple Choice (Core)' },
@@ -31,7 +34,6 @@ export const OPEN_PAPERS = {
 
 // Papers with links to the question paper and mark scheme, but no questions to practise online.
 export const LISTED_PAPERS = {
-  62: { code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 2', title: 'Business Concepts 2' },
   64: { code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 3', title: 'Business Decision-Making' },
   65: { code: '9609', subject: 'Business', level: 'A Level', label: 'Business Paper 4', title: 'Business Strategy' },
 };
@@ -62,8 +64,9 @@ export function loadBank(number) {
         return res.json();
       })
       .then((bank) => {
-        const items = bank.items.map((it) => ({
+        const items = bank.items.map((it, order) => ({
           ...it,
+          order, // the order in the exam paper
           exam: `${it.session}-${it.variant}`,
           exam_label: bank.papers[`${it.session}-${it.variant}`]?.code || it.paper_code,
           chapter_name: bank.chapters[it.chapter] || `Chapter ${it.chapter}`,

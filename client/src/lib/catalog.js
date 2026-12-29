@@ -56,8 +56,15 @@ export const COURSE_INFO = {
     level: 'A Level',
     eyebrow: 'Cambridge International AS & A Level · 9609',
     heading: 'AS Level Business',
-    blurb: 'Paper 1 past-paper questions from 2023 to 2026 on all 19 topics, plus quick topic practice. Paper 2 (case studies) is coming.',
-    icons: { 61: 'layers', 63: 'list' },
+    blurb: 'Paper 1 and Paper 2 from 2021 to 2026, each case study shown with its questions, plus quick topic practice.',
+    icons: { 61: 'layers', 62: 'file', 63: 'list' },
+  },
+  9708: {
+    level: 'A Level',
+    eyebrow: 'Cambridge International AS & A Level · 9708',
+    heading: 'AS Level Economics',
+    blurb: 'Multiple choice marked at once, and data response and essay questions, from 2021 to 2026.',
+    icons: { 71: 'list', 72: 'chart' },
   },
   9700: {
     level: 'A Level',
@@ -69,7 +76,7 @@ export const COURSE_INFO = {
 };
 
 // Order of the course sections: IGCSE first, then A Level.
-const COURSE_ORDER = ['0478', '0620', '9618', '9701', '9700', '9609'];
+const COURSE_ORDER = ['0478', '0620', '9618', '9701', '9700', '9609', '9708'];
 
 export const sortCourses = (courses) => [...courses].sort((a, b) => {
   const i = (c) => (COURSE_ORDER.includes(c.code) ? COURSE_ORDER.indexOf(c.code) : 99);

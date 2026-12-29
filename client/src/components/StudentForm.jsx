@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ClassSelect, GRADES, LEVEL_NAMES, levelForGrade, levelOf } from './SubjectPicker.jsx';
+import { ClassSelect, GRADES, LEVEL_NAMES, levelForGrade, fitsGrade } from './SubjectPicker.jsx';
 
 // A teacher adds or edits a student in their own subjects.
 // New student: the teacher sets the student ID (or leaves it empty for the site to pick one). The student logs in
@@ -17,7 +17,7 @@ export default function StudentForm({ student, options, mine, onSave, onCancel }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const level = levelForGrade(f.grade);
-  const offered = options.subjects.filter((s) => mine.includes(s.id) && (!level || levelOf(s) === level));
+  const offered = options.subjects.filter((s) => mine.includes(s.id) && (!level || fitsGrade(s, f.grade)));
   const toggle = (id) => setF({ ...f, subjects: f.subjects.includes(id) ? f.subjects.filter((x) => x !== id) : [...f.subjects, id] });
   // Subjects the student takes with other teachers: shown, not changed here.
   const others = (student?.subjects || []).filter((s) => !mine.includes(s.subject_id));

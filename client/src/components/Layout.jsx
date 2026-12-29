@@ -19,6 +19,7 @@ function courseInfo(course, user) {
       ? { short: `IGCSE · ${user.subjects.length} subjects`, full: 'Cambridge IGCSE' }
       : { short: `A Level · ${user.subjects.length} subjects`, full: 'Cambridge International AS & A Level' };
   }
+  if (/9708|Economics/.test(course)) return { short: 'A Level · Economics', full: 'Cambridge International AS & A Level Economics 9708' };
   if (/9609|Business/.test(course)) return { short: 'A Level · Business', full: 'Cambridge International AS & A Level Business 9609' };
   if (/9700|Biology/.test(course)) return { short: 'A Level · Biology', full: 'Cambridge International AS & A Level Biology 9700' };
   if (/9701/.test(course)) return { short: 'A Level · Chemistry', full: 'Cambridge International AS & A Level Chemistry 9701' };
@@ -37,6 +38,7 @@ function menuGroups(user, hasChat) {
     return [
       ['Study', [
         { to: '/', icon: 'target', c: 'violet', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
+        { to: '/tools', icon: 'clock', c: 'teal', label: 'Practice tools', also: /^\/test\// },
         { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|flashcards)/ },
         { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
       ]],
@@ -63,6 +65,7 @@ function menuGroups(user, hasChat) {
     ]],
     ['Library', [
       { to: '/practice', icon: 'layers', c: 'pink', label: 'Question bank', also: /^\/(paper|question)\// },
+      { to: '/tools', icon: 'clock', c: 'teal', label: 'Practice tools', also: /^\/test\// },
       { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
       { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|flashcards)/ },
       { to: '/competition', icon: 'school', c: 'green', label: 'Competition' },

@@ -52,13 +52,19 @@ two minutes. The address of the server is set in that file (`VITE_API_URL`).
 | A Level Computer Science 9618 | `alevel-paper1` … `4` | 1,487 |
 | A Level Chemistry 9701 | `chemistry-alevel-paper1` … `5` | 4,523 |
 | A Level Biology 9700 | `biology-alevel-paper1` … `5` | 3,424 |
-| A Level Business 9609 | `business-paper1`, `business-practice` | 316 |
+| AS Level Business 9609 | `business-paper1`, `business-paper2`, `business-practice` | 960 |
+| AS Level Economics 9708 | `economics-paper1`, `economics-paper2` | 1,717 |
 
 Questions, mark schemes and examiner reports come from Cambridge papers. `business-practice` was written by the school.
-`examiner-reports.json` has the examiners' comments, `business-notes.json` the notes visitors can read, and
-`past-paper-lists.json` the links on the Past papers page.
+`examiner-reports.json` has the examiners' comments and `past-paper-lists.json` the links on the Past papers page.
 
-To add papers, see [tools/igcse/README.md](tools/igcse/README.md) and [tools/examiner/README.md](tools/examiner/README.md).
+Revision files, also in `data/`: `*-notes` (Business and Economics), `*-cards` (flashcards; `term` marks a definition)
+and `chemistry-guides` (practical guides). They are built from the text files in `tools/as-papers/notes/`.
+
+**Practice tools** (`client/src/pages/tools/`) use these files directly, so they work without an account. Tests and
+mock papers are kept in the student's browser (`client/src/lib/tests.js`).
+
+To add papers, see [tools/as-papers/build.py](tools/as-papers/build.py) and [examiner.py](tools/as-papers/examiner.py) (Business and Economics), [tools/igcse/README.md](tools/igcse/README.md) and [tools/examiner/README.md](tools/examiner/README.md).
 After changing a bank, copy it to the server's `seed/` folder too.
 
 Never put student names, DIS numbers or passwords in this repository: it is public.

@@ -19,12 +19,14 @@ export const choicesOf = (user) => (user.subjects || []).map((s) => ({ subject_i
 // True when a chosen subject is joined through a teacher's class (so no school class has to be typed).
 export const usesSubjectClass = (choices) => choices.some((c) => c.class_id !== undefined && c.class_id !== null);
 
+// Business and Economics are A Level subjects that grades 9 and 10 take as well.
+export const fitsGrade = (s, grade) => !!s?.all_grades || levelOf(s) === levelForGrade(grade);
+
 // Keeps only the choices that fit the new grade's level.
 function keepForGrade(choices, grade, subjects) {
-  const level = levelForGrade(grade);
   return choices.filter((c) => {
     const subject = subjects.find((s) => s.id === c.subject_id);
-    return subject && levelOf(subject) === level;
+    return subject && fitsGrade(subject, grade);
   });
 }
 
@@ -51,7 +53,7 @@ export function GradeSelect({ value, onChange, subjects, choices, onChoices }) {
 export default function SubjectPicker({ grade, subjects, teachers, classes = [], value, onChange }) {
   const level = levelForGrade(grade);
   if (!level) return <p className="muted small">Choose your grade first: it decides whether you see IGCSE or A Level subjects.</p>;
-  const offered = subjects.filter((s) => levelOf(s) === level);
+  const offered = subjects.filter((s) => fitsGrade(s, grade));
   if (!offered.length) return <p className="muted small">There are no {LEVEL_NAMES[level]} subjects yet.</p>;
 
   const teachersOf = (subjectId) => teachers.filter((t) => t.subject_ids.includes(subjectId));

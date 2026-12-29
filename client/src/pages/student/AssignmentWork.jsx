@@ -5,6 +5,7 @@ import Markdown from '../../components/Markdown.jsx';
 import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Icon from '../../components/Icon.jsx';
+import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import Verdict, { AiResult } from '../../components/Verdict.jsx';
 import MockExam from './MockExam.jsx';
 import { CODE_TYPES, Figures, isContextFigure } from '../study/Question.jsx';
@@ -125,6 +126,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
   // Questions already answered (or a handed-in assignment) open on the saved result.
   const aiChecked = previous && (previous.marked_by === 'ai' || previous.marked_by === 'auto');
   const [phase, setPhase] = useState(aiChecked ? 'checked' : previous || locked ? 'saved' : 'answer');
+  const choice = isChoice(q); // marked by the server, with or without the AI
   const [correct, setCorrect] = useState(aiChecked ? previous.awarded >= previous.marks : null);
   const [checking, setChecking] = useState(false);
   const [ticked, setTicked] = useState(previous?.ticked || []);
@@ -205,38 +207,40 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
         </div>
       )}
       <div className="card">
-        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <Markdown>{q.prompt}</Markdown>}
+        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <Markdown>{promptOf(q)}</Markdown>}
         <MarksTag marks={q.marks} />
       </div>
 
-      <label className="answer">
-        {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} />}
-        <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
-        <textarea
-          className={code ? 'mono' : ''}
-          rows={code ? 14 : 7}
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          readOnly={phase !== 'answer'}
-          spellCheck={!code}
-        />
-      </label>
+      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : (
+        <label className="answer">
+          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} />}
+          <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
+          <textarea
+            className={code ? 'mono' : ''}
+            rows={code ? 14 : 7}
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            readOnly={phase !== 'answer'}
+            spellCheck={!code}
+          />
+        </label>
+      )}
 
       {phase === 'answer' && (
         <>
           <div className="row">
-            {aiMarking && (
+            {(aiMarking || choice) && (
               <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
                 {checking ? 'Checking…' : 'Check my answer'}
               </button>
             )}
-            {!q.scheme_hidden && (
+            {!q.scheme_hidden && !choice && (
               <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
                 {aiMarking ? 'Mark it myself' : 'Mark my answer'}
               </button>
             )}
             <span className="muted small">
-              {q.scheme_hidden
+              {choice ? 'Choose a letter, then check it.' : q.scheme_hidden
                 ? 'The AI marks your answer and gives you a hint without telling you the answer. Your teacher sees its full feedback.'
                 : aiMarking
                   ? 'Check my answer: the AI marker gives you a mark and shows which mark-scheme points you made.'

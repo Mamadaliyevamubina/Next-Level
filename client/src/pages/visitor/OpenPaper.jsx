@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
-import Markdown from '../../components/Markdown.jsx';
-import { MarkControl, MarksHint, MarksTag, isSchemeHeading, markPoints } from '../../components/Marks.jsx';
+import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Verdict from '../../components/Verdict.jsx';
+import Choice, { isChoice, isRight } from '../../components/Choice.jsx';
+import { QuestionText, Scheme } from '../../components/QuestionParts.jsx';
 import { OPEN_PAPERS, loadBank } from '../../lib/banks.js';
 import { getDraft, lastAttempt, resetProgress, saveAttempt, setDraft, useProgress } from '../../lib/progress.js';
-import { CODE_TYPES, Figures, ModelAnswer, isContextFigure } from '../study/Question.jsx';
+import { CODE_TYPES } from '../study/Question.jsx';
 import { STATUSES } from '../../lib/papers.js';
 import { lineOfCode } from '../../lib/subjects.js';
 
@@ -213,8 +214,6 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
   const [touched, setTouched] = useState(false);
   const last = lastAttempt(it.id);
   const code = CODE_TYPES.has(it.answer_type);
-  const ctxFigs = (it.figures || []).filter(isContextFigure);
-  const partFigs = (it.figures || []).filter((f) => !isContextFigure(f));
   const go = (q) => navigate(`/paper/${number}/q/${q.id}?${params}`);
 
   useEffect(() => { setDraft(it.id, answer); }, [answer, it.id]);
@@ -225,7 +224,10 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
     if (!touched) setAwarded(Math.min(nextTicked.length, it.marks));
   };
   const save = () => { saveAttempt(it.id, awarded, it.marks); setPhase('saved'); };
-  const retry = () => { setPhase('answer'); setTicked([]); setAwarded(0); setTouched(false); };
+  // A–D questions are marked at once.
+  const choice = isChoice(it);
+  const pick = (letter) => { setAnswer(letter); saveAttempt(it.id, isRight(it, letter) ? it.marks : 0, it.marks); setPhase('saved'); };
+  const retry = () => { setPhase('answer'); if (choice) setAnswer(''); setTicked([]); setAwarded(0); setTouched(false); };
 
   return (
     <article className={`question open-page line-${lineOfCode(info.code)}`}>
@@ -244,23 +246,27 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
         </div>
       </header>
 
-      {(it.context_note || ctxFigs.length > 0) && (
-        <div className="card context">
-          {ctxFigs.length ? <Figures list={ctxFigs} alt={it.context_note} /> : <Markdown>{it.context_note}</Markdown>}
+      <QuestionText q={it} />
+
+      {choice ? <Choice value={answer} onChange={pick} disabled={phase === 'saved'} right={phase === 'saved' ? it.final_answer.trim() : undefined} /> : (
+        <label className="answer">
+          {phase === 'answer' && <MarksHint marks={it.marks} type={it.answer_type} />}
+          <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
+          <textarea className={code ? 'mono' : ''} rows={code ? 14 : 7} value={answer} onChange={(e) => setAnswer(e.target.value)}
+            readOnly={phase !== 'answer'} spellCheck={!code} />
+        </label>
+      )}
+
+      {choice && phase === 'answer' && <p className="muted small">Choose a letter: your answer is marked at once.</p>}
+      {choice && phase === 'saved' && (
+        <div className="row">
+          <b role="status">{isRight(it, answer) ? 'Correct.' : `Not correct. The answer is ${it.final_answer.trim()}.`}</b>
+          <button type="button" onClick={retry}>Try again</button>
+          {next && <button type="button" className="primary" onClick={() => go(next)}>Next question</button>}
         </div>
       )}
-      <div className="card">
-        {partFigs.length ? <Figures list={partFigs} alt={it.prompt} /> : <><Markdown>{it.prompt}</Markdown><MarksTag marks={it.marks} /></>}
-      </div>
 
-      <label className="answer">
-        {phase === 'answer' && <MarksHint marks={it.marks} type={it.answer_type} />}
-        <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
-        <textarea className={code ? 'mono' : ''} rows={code ? 14 : 7} value={answer} onChange={(e) => setAnswer(e.target.value)}
-          readOnly={phase !== 'answer'} spellCheck={!code} />
-      </label>
-
-      {phase === 'answer' && (
+      {!choice && phase === 'answer' && (
         <div className="row">
           <button type="button" className="primary" onClick={() => setPhase('marking')}>Mark my answer</button>
           {next && <button type="button" onClick={() => go(next)}>Skip</button>}
@@ -268,33 +274,14 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
         </div>
       )}
 
-      {phase !== 'answer' && (
+      {!choice && phase !== 'answer' && (
         <section className="card scheme">
           {phase === 'saved' && <Verdict awarded={awarded} marks={it.marks} criteria={it.criteria} ticked={ticked} />}
           <h2>Mark scheme</h2>
-          <p className="muted small">Tick each point your answer clearly makes.{it.max_note && ` ${it.max_note}.`}</p>
-          <ul className="plain criteria">
-            {it.criteria.map((c, i) => (isSchemeHeading(c) ? <li key={i} className="criteria-head">{c.point}</li> : (
-              <li key={i}>
-                <label className={ticked.includes(i) ? 'checked' : ''}>
-                  <input type="checkbox" checked={ticked.includes(i)} onChange={() => toggle(i)} disabled={phase === 'saved'} />
-                  <span>
-                    {c.point}
-                    {c.key_terms?.length > 0 && <span className="terms">{c.key_terms.map((t) => <code key={t}>{t}</code>)}</span>}
-                  </span>
-                </label>
-              </li>
-            )))}
-          </ul>
-          {it.rejects?.length > 0 && (
-            <div className="rejects small">
-              <strong>Examiner notes</strong>
-              <ul>{it.rejects.map((r, i) => <li key={i}>{r}</li>)}</ul>
-            </div>
-          )}
-          <ModelAnswer item={it} code={code} />
+          <p className="muted small">Tick each point your answer clearly makes.</p>
+          <Scheme q={it} ticked={ticked} onToggle={toggle} disabled={phase === 'saved'} />
           {phase === 'marking' && (
-            <MarkControl marks={it.marks} points={markPoints(it.criteria)} awarded={awarded}
+            <MarkControl marks={it.marks} manual={setsOwnMark(it)} awarded={awarded}
               onChange={(n) => { setTouched(true); setAwarded(n); }}>
               <button type="button" className="primary" onClick={save}>Save mark</button>
             </MarkControl>

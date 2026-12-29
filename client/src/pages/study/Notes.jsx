@@ -55,16 +55,16 @@ export default function Notes() {
         <h1>{current.name}</h1>
         <p className="muted">Read the topic, then go straight to its questions. Every card shows how much of the topic you have practised.</p>
         {data.subjects.length > 1 && (
-          <div className="tabs" role="tablist" aria-label="Subject">
+          <div className="chips small-chips" role="group" aria-label="Subject">
             {data.subjects.map((s, i) => (
-              <button key={s.id} type="button" role="tab" aria-selected={i === subject} className={i === subject ? 'on' : ''} onClick={() => setSubject(i)}>{s.name}</button>
+              <button key={s.id} type="button" className="btn" aria-pressed={i === subject} onClick={() => setSubject(i)}>{s.name}</button>
             ))}
           </div>
         )}
         <label className="searchbox">
           <Icon name="search" size={16} />
           <span className="visually-hidden">Search the notes</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the notes, for example break-even" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the notes, for example elasticity" />
         </label>
       </header>
 
