@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import { isStudent, useAuth } from '../../lib/auth.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Icon from '../../components/Icon.jsx';
 import { STATUSES } from '../../lib/papers.js';
@@ -11,6 +12,7 @@ const dot = (awarded, marks) => (awarded === null || awarded === undefined ? '' 
 
 // One paper: a grid of topics first; open a topic to see its questions, like a revision site's topic pages.
 export default function Paper() {
+  const { user } = useAuth();
   const { paper } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -123,7 +125,8 @@ export default function Paper() {
               })}
             </div>
           </section>
-          <p><button type="button" className="link danger small" onClick={reset}>Reset my {info.label} progress</button></p>
+          {/* Students cannot delete their scores: the first try is kept for the teacher. */}
+          {!isStudent(user) && <p><button type="button" className="link danger small" onClick={reset}>Reset my {info.label} progress</button></p>}
         </>
       )}
 

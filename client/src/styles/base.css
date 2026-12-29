@@ -654,6 +654,7 @@ a.rail-item:hover{text-decoration:none}
 }
 
 /* ---- AI feedback ---- */
+.try-note { margin: 6px 0; }
 .ai-notes { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .ai-notes p { margin: 0; }
 .ai-notes b { margin-right: 4px; }

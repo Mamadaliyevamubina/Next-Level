@@ -134,6 +134,7 @@ export default function StudentDetail() {
                       <b>{r.paper_label} · {r.exam_label} · Q{r.label}</b>
                       <span className="muted small"> · {r.subtopic} · {dayTime(r.created_at)}</span>
                     </span>
+                    {r.try_no > 1 && <span className="muted small">Try {r.try_no}, does not count</span>}
                     <ScoreBadge awarded={r.awarded} marks={r.marks} />
                   </summary>
                   <pre className="past">{r.answer || '(no answer written)'}</pre>

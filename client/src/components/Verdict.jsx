@@ -13,16 +13,27 @@ function Score({ awarded, marks }) {
   );
 }
 
+// Which try this was, and the score that counts. Only the first try does: the answer is shown after it.
+function TryNote({ awarded, marks, tryNo, first }) {
+  if (!tryNo || !first) return null;
+  return tryNo === 1
+    ? <p className="try-note"><b>This is your score.</b> It is saved for your teacher and cannot be changed. You can try again for practice.</p>
+    : <p className="try-note"><b>Try {tryNo}: {awarded} / {marks}.</b> Your score stays {first.awarded} / {first.marks}, from your first try.</p>;
+}
+
 // Result of "Check my answer": the mark the AI marker gave, and the mark-scheme points the answer missed,
 // so a near miss reads as "5 of 6, add this" rather than as a failure. The scheme below shows every point
 // ticked (made) or open (missed).
-export default function Verdict({ awarded = 0, marks, criteria = [], ticked = [] }) {
+export default function Verdict({ awarded = 0, marks, criteria = [], ticked = [], hint, byAi = false, tryNo, first }) {
   const full = awarded >= marks;
+  const analysed = Boolean(hint); // the AI's notes say what is missing, so the list of points is not needed twice
   const missed = criteria.filter((c, i) => !ticked.includes(i) && !isSchemeHeading(c));
   return (
     <div className={`verdict ${toneOf(awarded, marks)}`} role="status">
       <Score awarded={awarded} marks={marks} />
-      {full
+      <TryNote awarded={awarded} marks={marks} tryNo={tryNo} first={first} />
+      <AiNotes text={hint} />
+      {analysed ? null : full
         ? <p>Your answer makes every point the examiners look for. Compare your wording with the mark scheme below.</p>
         : missed.length
           ? (
@@ -33,21 +44,19 @@ export default function Verdict({ awarded = 0, marks, criteria = [], ticked = []
             </div>
           )
           : <p>Your answer does not earn full marks yet. Read the mark scheme below and try again.</p>}
+      {byAi && <p className="muted small">Marked by AI, which can make mistakes. Ask your teacher if a mark looks wrong.</p>}
     </div>
   );
 }
 
-// Result of "Check my answer" while mark schemes are hidden from students: the mark and the AI's hint,
-// which points the way without giving the answer. The teacher gets the AI's full feedback.
-// byKey: a multiple-choice answer, marked with the official key and not by AI.
-export function AiResult({ awarded = 0, marks, hint, byKey = false }) {
-  const full = awarded >= marks;
+// Result of a multiple-choice answer, or of any answer while the correct answer must stay hidden.
+export function PlainResult({ awarded = 0, marks, right, tryNo, first, locked }) {
   return (
     <div className={`verdict ${toneOf(awarded, marks)}`} role="status">
       <Score awarded={awarded} marks={marks} />
-      <AiNotes text={hint} />
-      {!full && <p className="muted small">Change your answer and check it again.</p>}
-      {!byKey && <p className="muted small">Marked by AI, which can make mistakes. Your teacher sees its full feedback too.</p>}
+      <TryNote awarded={awarded} marks={marks} tryNo={tryNo} first={first} />
+      {right && awarded < marks && <p>The correct answer is <b>{right}</b>.</p>}
+      {locked && <p>This question is in an assignment or mock exam that you still have to do, so the answer is shown after that.</p>}
     </div>
   );
 }

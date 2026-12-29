@@ -120,8 +120,8 @@ function Running({ test, questions, change, user }) {
         )}
         {seen && isChoice(q) && <p role="status"><b>{markOf(test, q) > 0 ? 'Correct.' : `Not correct. The answer is ${q.final_answer.trim()}.`}</b></p>}
         {seen && isChoice(q) && <Why q={q} answer={answer} user={user} />}
-        {!test.exam && !seen && !isChoice(q) && <div className="row"><button type="button" className="btn" disabled={!answer.trim()} onClick={() => show()}>Show the mark scheme</button></div>}
-        {seen && !isChoice(q) && <SelfMark test={test} q={q} change={change} user={user} />}
+        {!test.exam && !seen && !isChoice(q) && <div className="row"><button type="button" className="btn" disabled={!answer.trim()} onClick={() => show()}>Submit</button></div>}
+        {seen && !isChoice(q) && <SelfMark test={test} q={q} change={change} user={user} auto />}
         <footer className="row spread">
           <button type="button" className="btn" onClick={() => move(at - 1)} disabled={at === 0}>Previous</button>
           {at < questions.length - 1 ? <button type="button" className="btn primary" onClick={() => move(at + 1)}>Next</button> : <button type="button" className="btn primary" onClick={ask}>Finish</button>}
@@ -143,11 +143,14 @@ function Explained({ q, answer, user }) {
   return open ? <Why q={q} answer={answer} user={user} /> : <div><button type="button" className="btn sm" onClick={() => setOpen(true)}>Explain</button></div>;
 }
 
-// The student marks a written answer by ticking the points it makes.
-function SelfMark({ test, q, change, user }) {
+// A written answer beside its mark scheme. The AI marks it when it is on: at once in practice mode (auto), or on the
+// button after an exam-style test. The student cannot change that mark. Without the AI they tick the points themselves.
+const asked = new Set(); // answers already sent, so moving between questions does not send one twice
+function SelfMark({ test, q, change, user, auto = false }) {
   const ticked = test.ticked[q.id] || [];
   const mark = test.marks[q.id] ?? 0;
   const [saved, setSaved] = useState(test.marks[q.id] !== undefined);
+  const byAi = test.notes?.[q.id] !== undefined;
   const set = (list, n) => { setSaved(false); change({ ticked: { ...test.ticked, [q.id]: list }, marks: { ...test.marks, [q.id]: n } }); };
   const toggle = (i) => {
     const list = ticked.includes(i) ? ticked.filter((t) => t !== i) : [...ticked, i];
@@ -162,7 +165,7 @@ function SelfMark({ test, q, change, user }) {
     try {
       const { attempt } = await api(`/questions/${q.id}/check`, { method: 'POST', body: { answer: test.answers[q.id] } });
       // The student may have gone on to another question meanwhile, so this adds to the newest version of the test.
-      change((now) => ({ marks: { ...now.marks, [q.id]: attempt.awarded }, notes: { ...now.notes, [q.id]: attempt.ai_hint } }));
+      change((now) => ({ ticked: { ...now.ticked, [q.id]: attempt.ticked }, marks: { ...now.marks, [q.id]: attempt.awarded }, notes: { ...now.notes, [q.id]: attempt.ai_hint || '' } }));
       setSaved(true); // the server has already saved this mark
     } catch (e) {
       setProblem(e.message);
@@ -170,18 +173,26 @@ function SelfMark({ test, q, change, user }) {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    const key = `${test.id} ${q.id}`;
+    if (!auto || !ai || byAi || test.marks[q.id] !== undefined || asked.has(key)) return;
+    asked.add(key);
+    askAi();
+  }, [ai]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => { const next = { marks: { ...test.marks, [q.id]: mark } }; change(next); recordAnswers(user, { ...test, ...next }, [q]); setSaved(true); };
   return (
     <section className="scheme stack">
       <h2>Mark scheme</h2>
-      <p className="muted small">Tick each point your answer clearly makes.</p>
-      <Scheme q={q} ticked={ticked} onToggle={toggle} />
-      {ai && !test.notes?.[q.id] && <div className="row"><button type="button" className="btn" onClick={askAi} disabled={busy}>{busy ? 'Checking…' : 'Let AI mark it'}</button><span className="muted small">AI (Claude) reads your answer and tells you what to improve. It can make mistakes. Do not write personal details.</span></div>}
+      <p className="muted small">{busy ? 'The AI is comparing your answer with the mark scheme…' : byAi ? 'Ticked points are the ones your answer made.' : 'Tick each point your answer clearly makes.'}</p>
+      <Scheme q={q} ticked={ticked} onToggle={byAi || busy ? undefined : toggle} />
+      {ai && !byAi && <div className="row"><button type="button" className="btn" onClick={askAi} disabled={busy}>{busy ? 'Checking…' : 'Let AI mark it'}</button><span className="muted small">AI (Claude) reads your answer and tells you what to improve. It can make mistakes. Do not write personal details.</span></div>}
       {problem && <p className="error">{problem}</p>}
       <AiNotes text={test.notes?.[q.id]} />
-      <MarkControl marks={q.marks} manual={setsOwnMark(q)} awarded={mark} onChange={(n) => set(ticked, n)}>
-        {saved ? <span className="ok-text">Saved</span> : <button type="button" className="btn primary" onClick={save}>Save mark</button>}
-      </MarkControl>
+      {byAi ? <p><b>Your mark: {mark} / {q.marks}</b></p> : !busy && (
+        <MarkControl marks={q.marks} manual={setsOwnMark(q)} awarded={mark} onChange={(n) => set(ticked, n)}>
+          {saved ? <span className="ok-text">Saved</span> : <button type="button" className="btn primary" onClick={save}>Save mark</button>}
+        </MarkControl>
+      )}
     </section>
   );
 }
