@@ -1,4 +1,5 @@
 import Icon from './Icon.jsx';
+import AiNotes from './AiNotes.jsx';
 import { isSchemeHeading } from './Marks.jsx';
 
 const toneOf = (awarded, marks) => (awarded >= marks ? 'ok' : awarded > 0 ? 'part' : 'none');
@@ -38,13 +39,15 @@ export default function Verdict({ awarded = 0, marks, criteria = [], ticked = []
 
 // Result of "Check my answer" while mark schemes are hidden from students: the mark and the AI's hint,
 // which points the way without giving the answer. The teacher gets the AI's full feedback.
-export function AiResult({ awarded = 0, marks, hint }) {
+// byKey: a multiple-choice answer, marked with the official key and not by AI.
+export function AiResult({ awarded = 0, marks, hint, byKey = false }) {
   const full = awarded >= marks;
   return (
     <div className={`verdict ${toneOf(awarded, marks)}`} role="status">
       <Score awarded={awarded} marks={marks} />
-      {hint && <p className="verdict-hint"><Icon name="target" size={16} /> {hint}</p>}
-      {!full && <p className="muted small">Change your answer and check it again. Your teacher can see the AI's full feedback on it.</p>}
+      <AiNotes text={hint} />
+      {!full && <p className="muted small">Change your answer and check it again.</p>}
+      {!byKey && <p className="muted small">Marked by AI, which can make mistakes. Your teacher sees its full feedback too.</p>}
     </div>
   );
 }

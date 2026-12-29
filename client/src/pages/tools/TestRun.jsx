@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
 import { listTests, loadTest, mainNumber, markOf, recordAnswers, resultOf, saveTest } from '../../lib/tests.js';
+import { api } from '../../lib/api.js';
+import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import Icon from '../../components/Icon.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
@@ -26,7 +28,7 @@ export default function TestRun() {
 
   // Every change is saved at once, so closing the page loses nothing.
   const change = useCallback((next) => {
-    const merged = { ...latest.current, ...next };
+    const merged = { ...latest.current, ...(typeof next === 'function' ? next(latest.current) : next) };
     if (merged.ended && questions) {
       const { got, total, unmarked } = resultOf(merged, questions);
       merged.result = { got, total, unmarked };
@@ -117,6 +119,7 @@ function Running({ test, questions, change, user }) {
           </label>
         )}
         {seen && isChoice(q) && <p role="status"><b>{markOf(test, q) > 0 ? 'Correct.' : `Not correct. The answer is ${q.final_answer.trim()}.`}</b></p>}
+        {seen && isChoice(q) && <Why q={q} answer={answer} user={user} />}
         {!test.exam && !seen && !isChoice(q) && <div className="row"><button type="button" className="btn" disabled={!answer.trim()} onClick={() => show()}>Show the mark scheme</button></div>}
         {seen && !isChoice(q) && <SelfMark test={test} q={q} change={change} user={user} />}
         <footer className="row spread">
@@ -126,6 +129,18 @@ function Running({ test, questions, change, user }) {
       </article>
     </>
   );
+}
+
+// The explanations of the chosen letter and of the right one. They need an account.
+function Why({ q, answer, user }) {
+  if (!user) return null;
+  return [...new Set([answer, q.final_answer.trim()])].filter(Boolean).map((l) => <WhyChoice key={l} id={q.id} letter={l} />);
+}
+// On the results page the student asks for them, so a finished test does not use up the free AI's daily limit at once.
+function Explained({ q, answer, user }) {
+  const [open, setOpen] = useState(false);
+  if (!user) return null;
+  return open ? <Why q={q} answer={answer} user={user} /> : <div><button type="button" className="btn sm" onClick={() => setOpen(true)}>Explain</button></div>;
 }
 
 // The student marks a written answer by ticking the points it makes.
@@ -138,17 +153,49 @@ function SelfMark({ test, q, change, user }) {
     const list = ticked.includes(i) ? ticked.filter((t) => t !== i) : [...ticked, i];
     set(list, Math.min(list.length, q.marks));
   };
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const ai = useAi(user);
+  const askAi = async () => {
+    setBusy(true);
+    setProblem('');
+    try {
+      const { attempt } = await api(`/questions/${q.id}/check`, { method: 'POST', body: { answer: test.answers[q.id] } });
+      // The student may have gone on to another question meanwhile, so this adds to the newest version of the test.
+      change((now) => ({ marks: { ...now.marks, [q.id]: attempt.awarded }, notes: { ...now.notes, [q.id]: attempt.ai_hint } }));
+      setSaved(true); // the server has already saved this mark
+    } catch (e) {
+      setProblem(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const save = () => { const next = { marks: { ...test.marks, [q.id]: mark } }; change(next); recordAnswers(user, { ...test, ...next }, [q]); setSaved(true); };
   return (
     <section className="scheme stack">
       <h2>Mark scheme</h2>
       <p className="muted small">Tick each point your answer clearly makes.</p>
       <Scheme q={q} ticked={ticked} onToggle={toggle} />
+      {ai && !test.notes?.[q.id] && <div className="row"><button type="button" className="btn" onClick={askAi} disabled={busy}>{busy ? 'Checking…' : 'Let AI mark it'}</button><span className="muted small">AI (Claude) reads your answer and tells you what to improve. It can make mistakes. Do not write personal details.</span></div>}
+      {problem && <p className="error">{problem}</p>}
+      <AiNotes text={test.notes?.[q.id]} />
       <MarkControl marks={q.marks} manual={setsOwnMark(q)} awarded={mark} onChange={(n) => set(ticked, n)}>
         {saved ? <span className="ok-text">Saved</span> : <button type="button" className="btn primary" onClick={save}>Save mark</button>}
       </MarkControl>
     </section>
   );
+}
+
+// Whether the AI marks written answers right now, for people with an account.
+function useAi(user) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!user) return undefined;
+    let live = true;
+    api('/health').then((d) => live && setOn(Boolean(d.ai?.enabled))).catch(() => {});
+    return () => { live = false; };
+  }, [user]);
+  return on;
 }
 
 function Result({ test, questions, change, user }) {
@@ -190,7 +237,7 @@ function Result({ test, questions, change, user }) {
                   </summary>
                   <div className="stack result-body">
                     <QuestionText q={q} />
-                    {isChoice(q) ? <><Choice value={answer} disabled right={q.final_answer.trim()} onChange={() => {}} /><p>{answer ? `You chose ${answer}. ` : ''}The answer is <b>{q.final_answer.trim()}</b>.</p></>
+                    {isChoice(q) ? <><Choice value={answer} disabled right={q.final_answer.trim()} onChange={() => {}} /><p>{answer ? `You chose ${answer}. ` : ''}The answer is <b>{q.final_answer.trim()}</b>.</p><Explained q={q} answer={answer} user={user} /></>
                       : answer ? <><pre className="past">{answer}</pre><SelfMark test={test} q={q} change={change} user={user} /></>
                         : <div className="scheme"><h2>Mark scheme</h2><Scheme q={q} /></div>}
                   </div>

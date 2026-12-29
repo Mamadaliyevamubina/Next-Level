@@ -8,6 +8,7 @@ import { ScoreBadge } from '../../components/Meter.jsx';
 import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
+import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { AiResult } from '../../components/Verdict.jsx';
 import { lineOfCode } from '../../lib/subjects.js';
 
@@ -249,6 +250,8 @@ function QuestionView({ data, setData }) {
         </label>
       )}
 
+      {choice && phase === 'checked' && <WhyChoice id={q.id} letter={answer} />}
+
       {phase === 'answer' && (
         <>
           <div className="row submit-row">
@@ -264,7 +267,7 @@ function QuestionView({ data, setData }) {
             )}
             <span className="muted small">
               {choice ? 'Choose a letter, then press Submit.' : q.scheme_hidden
-                ? 'The AI marks your answer and gives you a hint without telling you the answer. Your teacher sees its full feedback.'
+                ? 'AI (Claude) marks your answer and tells you what is good and what to improve. Do not write your name or other personal details. Your teacher sees the feedback too.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
                   : 'You will tick the mark-scheme points your answer covers.'}
@@ -277,7 +280,7 @@ function QuestionView({ data, setData }) {
 
       {phase !== 'answer' && q.scheme_hidden && (
         <section className="card scheme">
-          {phase === 'checked' && <AiResult awarded={awarded} marks={q.marks} hint={hint} />}
+          {phase === 'checked' && <AiResult awarded={awarded} marks={q.marks} hint={hint} byKey={choice} />}
           {error && <p className="error">{error}</p>}
           {phase === 'checked' && (
             <div className="row">
@@ -362,6 +365,7 @@ function QuestionView({ data, setData }) {
                     <ScoreBadge awarded={a.awarded} marks={a.marks} markedBy={a.marked_by} />
                   </summary>
                   <pre className="past">{a.answer || '(no answer written)'}</pre>
+                  {a.marked_by === 'ai' && <AiNotes text={a.ai_hint} />}
                 </details>
               </li>
             ))}

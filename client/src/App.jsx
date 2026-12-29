@@ -28,6 +28,7 @@ const AssignmentWork = lazy(() => import('./pages/student/AssignmentWork.jsx'));
 const TeacherAssignments = lazy(() => import('./pages/teacher/TeacherAssignments.jsx'));
 const TeacherAssignment = lazy(() => import('./pages/teacher/TeacherAssignment.jsx'));
 const MockMarking = lazy(() => import('./pages/teacher/MockMarking.jsx'));
+const AiSettings = lazy(() => import('./pages/admin/AiSettings.jsx'));
 const Requests = lazy(() => import('./pages/admin/Requests.jsx'));
 const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
 const TeacherStart = lazy(() => import('./pages/teacher/TeacherStart.jsx'));
@@ -144,6 +145,7 @@ function AppRoutes() {
         {isStudent(user) && <Route path="assignments" element={<MyAssignments />} />}
         {isStudent(user) && <Route path="assignments/:id" element={<AssignmentWork />} />}
         {isAdmin(user) && <Route path="admin" element={<Admin />} />}
+        {user.role === 'super_admin' && <Route path="admin/ai" element={<AiSettings />} />}
         {user.role === 'super_admin' && <Route path="admin/requests" element={<Requests />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

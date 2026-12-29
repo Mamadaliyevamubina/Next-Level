@@ -72,7 +72,7 @@ function menuGroups(user, hasChat) {
     ]],
     ...(isAdmin(user) ? [['School', [
       { to: '/admin', icon: 'shield', c: 'slate', label: 'Admin', end: true },
-      ...(user.role === 'super_admin' ? [{ to: '/admin/requests', icon: 'chat', c: 'blue', label: 'Website requests' }] : []),
+      ...(user.role === 'super_admin' ? [{ to: '/admin/requests', icon: 'chat', c: 'blue', label: 'Website requests' }, { to: '/admin/ai', icon: 'target', c: 'violet', label: 'AI settings' }] : []),
     ]]] : []),
   ];
 }
