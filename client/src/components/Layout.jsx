@@ -70,7 +70,10 @@ function menuGroups(user, hasChat) {
       { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|flashcards)/ },
       { to: '/competition', icon: 'school', c: 'green', label: 'Competition' },
     ]],
-    ...(isAdmin(user) ? [['School', [{ to: '/admin', icon: 'shield', c: 'slate', label: 'Admin' }]]] : []),
+    ...(isAdmin(user) ? [['School', [
+      { to: '/admin', icon: 'shield', c: 'slate', label: 'Admin', end: true },
+      ...(user.role === 'super_admin' ? [{ to: '/admin/requests', icon: 'chat', c: 'blue', label: 'Website requests' }] : []),
+    ]]] : []),
   ];
 }
 
