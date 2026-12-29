@@ -6,6 +6,7 @@ import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Icon from '../../components/Icon.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
+import { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { AiResult } from '../../components/Verdict.jsx';
 import MockExam from './MockExam.jsx';
 import { CODE_TYPES, Figures, isContextFigure } from '../study/Question.jsx';
@@ -226,6 +227,8 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
         </label>
       )}
 
+      {choice && phase === 'checked' && /^[A-D]$/.test(answer) && <WhyChoice id={q.id} letter={answer} />}
+
       {phase === 'answer' && (
         <>
           <div className="row">
@@ -241,7 +244,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
             )}
             <span className="muted small">
               {choice ? 'Choose a letter, then check it.' : q.scheme_hidden
-                ? 'The AI marks your answer and gives you a hint without telling you the answer. Your teacher sees its full feedback.'
+                ? 'AI (Claude) marks your answer and tells you what is good and what to improve. Do not write your name or other personal details. Your teacher sees the feedback too.'
                 : aiMarking
                   ? 'Check my answer: the AI marker gives you a mark and shows which mark-scheme points you made.'
                   : 'You will tick the mark-scheme points your answer covers.'}
@@ -253,7 +256,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
 
       {phase !== 'answer' && q.scheme_hidden && (
         <section className="card scheme">
-          {phase === 'checked' && <AiResult awarded={awarded} marks={q.marks} hint={hint} />}
+          {phase === 'checked' && <AiResult awarded={awarded} marks={q.marks} hint={hint} byKey={choice} />}
           {error && <p className="error">{error}</p>}
           {phase === 'checked' && (
             <div className="row">
