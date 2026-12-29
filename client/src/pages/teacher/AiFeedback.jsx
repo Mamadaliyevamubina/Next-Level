@@ -6,8 +6,8 @@ import Icon from '../../components/Icon.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import { initials } from '../../components/Layout.jsx';
 
-// Teacher: the AI's feedback on every answer it marked. Students get a mark and a hint only; the full
-// feedback (what was right, what was missed, misconceptions) comes here. New feedback stays bold until read.
+// Teacher: the AI's feedback on every answer it marked. Students get a mark, short notes
+// and the mark scheme; the full feedback (misconceptions, what to address) comes here. New feedback stays bold until read.
 export default function AiFeedback() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -41,7 +41,7 @@ export default function AiFeedback() {
       <header className="card hero-card row spread">
         <div>
           <h1>AI feedback</h1>
-          <p className="muted">What the AI marker noticed in your students' answers. Students see their mark and a hint, never the answer, so this is only shown to you.</p>
+          <p className="muted">What the AI marker noticed in your students' answers. The first try is the student's score and cannot be changed. Later tries are practice: the student has seen the answer by then.</p>
         </div>
         {data?.unseen > 0 && (
           <button type="button" className="btn" disabled={busy} onClick={() => markSeen({ all: true })}>
@@ -71,7 +71,7 @@ export default function AiFeedback() {
       {data && list.length === 0 && (
         <section className="card empty">
           <p><b>{onlyNew ? 'No unread feedback.' : 'No AI feedback yet.'}</b></p>
-          <p className="muted">When a student presses “Check my answer”, the AI's notes on the answer appear here.</p>
+          <p className="muted">When a student submits an answer, the AI's notes on the answer appear here.</p>
         </section>
       )}
 
@@ -86,7 +86,7 @@ export default function AiFeedback() {
                   <span className="muted small">{f.class_name ? ` · Class ${f.class_name}` : ''} · {dayTime(f.created_at)}</span>
                 </span>
               </span>
-              <ScoreBadge awarded={f.awarded} marks={f.marks} />
+              <span className="row">{f.try_no > 1 && <span className="muted small">Try {f.try_no}, does not count</span>}<ScoreBadge awarded={f.awarded} marks={f.marks} /></span>
             </header>
             <p className="small muted feedback-q">
               <Link to={`/question/${f.question_id}`}>{f.paper_label} · {f.exam_label} · Q{f.label}</Link> · {f.subtopic}

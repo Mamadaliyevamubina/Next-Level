@@ -32,7 +32,7 @@ export default function ClassPage({ first }) {
   const inSubject = (subject) => students.filter((s) => s.subjects.some((x) => x.subject_id === subject.id
     && (x.class_name || s.class_name || '').toLowerCase() === cls.name.toLowerCase()));
 
-  // A student's score in one subject, from their latest answer to each question of its papers.
+  // A student's score in one subject, from their first try at each question of its papers.
   const score = (student, subject) => {
     const mine = student.papers.filter((p) => papers.some((x) => x.number === p.paper && x.subject_name === subject.name));
     const available = mine.reduce((t, p) => t + p.available, 0);

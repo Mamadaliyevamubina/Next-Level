@@ -9,7 +9,7 @@ import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
-import Verdict, { AiResult } from '../../components/Verdict.jsx';
+import Verdict, { PlainResult } from '../../components/Verdict.jsx';
 import { lineOfCode } from '../../lib/subjects.js';
 
 export const CODE_TYPES = new Set(['code', 'pseudocode', 'sql', 'trace']);
@@ -48,13 +48,13 @@ export function Figures({ list, alt }) {
 
 // The mark scheme's model answer. When it is a picture, the picture is the answer: its text goes in the
 // alt text instead of being printed again underneath.
-export function ModelAnswer({ item, code }) {
+export function ModelAnswer({ item, code, open = false }) {
   const figs = item.answer_figures || [];
   const text = withoutNotices(item.final_answer || '');
   if (!text && !figs.length) return null;
   const sameAsShown = text.startsWith('Answer matches the mark scheme answer shown');
   return (
-    <details open={figs.length > 0 && markPoints(item.criteria.filter((c) => !isPageNotice(c))) <= 1}>
+    <details open={open || (figs.length > 0 && markPoints(item.criteria.filter((c) => !isPageNotice(c))) <= 1)}>
       <summary>Model answer</summary>
       {figs.length > 0
         ? <Figures list={figs} alt={sameAsShown || !text ? 'Mark scheme answer' : `Mark scheme answer: ${text.replace(/[`*#|]/g, '')}`} />
@@ -89,23 +89,29 @@ function QuestionView({ data, setData }) {
   const ctxFigs = (q.figures || []).filter(isContextFigure);
   const partFigs = (q.figures || []).filter((f) => !isContextFigure(f));
   const navigate = useNavigate();
-  const [answer, setAnswer] = useState(() => localStorage.getItem(draftKey(q.id)) || '');
+  // attempts are newest first. The first try is the score; a question that was tried opens on it, unless a draft is waiting.
+  const first = attempts[attempts.length - 1];
+  const [opened] = useState(() => (!localStorage.getItem(draftKey(q.id)) && ['ai', 'auto'].includes(first?.marked_by) ? first : null));
+  const [answer, setAnswer] = useState(() => opened?.answer || localStorage.getItem(draftKey(q.id)) || '');
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
-  const [phase, setPhase] = useState('answer');
+  const [phase, setPhase] = useState(opened ? 'checked' : 'answer');
+  const [shownId, setShownId] = useState(opened?.id); // the try whose result is on the page
+  const tryNo = attempts.length - attempts.findIndex((a) => a.id === shownId);
   const choice = isChoice(q); // marked by the server, with or without the AI
-  const [correct, setCorrect] = useState(null);
+  const [correct, setCorrect] = useState(opened ? opened.awarded >= opened.marks : null);
   const [checking, setChecking] = useState(false);
-  const [ticked, setTicked] = useState([]);
-  const [awarded, setAwarded] = useState(0);
-  const [hint, setHint] = useState(null);
+  const [ticked, setTicked] = useState(opened?.ticked || []);
+  const [awarded, setAwarded] = useState(opened?.awarded || 0);
+  const [hint, setHint] = useState(opened?.ai_hint || null);
   const [touchedScore, setTouchedScore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (phase !== 'answer') return;
     if (answer) localStorage.setItem(draftKey(q.id), answer);
     else localStorage.removeItem(draftKey(q.id));
-  }, [answer, q.id]);
+  }, [answer, phase, q.id]);
 
   const toggle = (i) => {
     const next = ticked.includes(i) ? ticked.filter((t) => t !== i) : [...ticked, i];
@@ -128,14 +134,15 @@ function QuestionView({ data, setData }) {
     }
   };
 
-  // The AI marker marks the answer against the mark scheme and saves it; it only says whether it is correct.
+  // The server marks the answer and saves it. Then the question is loaded again, now with its answer.
   const check = async () => {
     setChecking(true);
     setError('');
     try {
       const d = await api(`/questions/${q.id}/check`, { method: 'POST', body: { answer } });
-      setData({ ...data, attempts: [d.attempt, ...attempts] });
       localStorage.removeItem(draftKey(q.id));
+      setData(await api(`/questions/${q.id}`).catch(() => ({ ...data, attempts: [d.attempt, ...attempts] })));
+      setShownId(d.attempt.id);
       setCorrect(d.correct);
       setTicked(d.attempt.ticked || []);
       setAwarded(d.attempt.awarded ?? 0);
@@ -150,6 +157,7 @@ function QuestionView({ data, setData }) {
 
   const retry = () => {
     setPhase('answer');
+    if (choice) setAnswer('');
     setCorrect(null);
     setTicked([]);
     setAwarded(0);
@@ -260,27 +268,27 @@ function QuestionView({ data, setData }) {
                 {checking ? 'Checking…' : 'Submit'}
               </button>
             )}
-            {!q.scheme_hidden && !choice && (
+            {data.self_marking && (
               <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
                 {aiMarking ? 'Mark it myself' : 'Submit'}
               </button>
             )}
             <span className="muted small">
-              {choice ? 'Choose a letter, then press Submit.' : q.scheme_hidden
-                ? 'AI (Claude) marks your answer and tells you what is good and what to improve. Do not write your name or other personal details. Your teacher sees the feedback too.'
+              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : !data.self_marking
+                ? 'AI (Claude) compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
                   : 'You will tick the mark-scheme points your answer covers.'}
-              {examiner && !choice && ' The examiner report for this question opens next to the mark scheme.'}
+              {(examiner || data.examiner_later) && !choice && ' The examiner report for this question opens next to the mark scheme.'}
             </span>
           </div>
           {error && <p className="error">{error}</p>}
         </>
       )}
 
-      {phase !== 'answer' && q.scheme_hidden && (
+      {phase !== 'answer' && (q.scheme_hidden || choice) && (
         <section className="card scheme">
-          {phase === 'checked' && <AiResult awarded={awarded} marks={q.marks} hint={hint} byKey={choice} />}
+          {phase === 'checked' && <PlainResult awarded={awarded} marks={q.marks} right={q.final_answer?.trim()} tryNo={tryNo} first={first} locked={q.answer_locked} />}
           {error && <p className="error">{error}</p>}
           {phase === 'checked' && (
             <div className="row">
@@ -297,10 +305,10 @@ function QuestionView({ data, setData }) {
         </section>
       )}
 
-      {phase !== 'answer' && !q.scheme_hidden && (
+      {phase !== 'answer' && !q.scheme_hidden && !choice && (
         <div className={examiner ? 'marking-grid' : undefined}>
         <section className="card scheme">
-          {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} />}
+          {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} hint={hint} byAi tryNo={tryNo} first={first} />}
           <h2>Mark scheme</h2>
           <p className="muted small">
             {phase === 'checked' ? 'Ticked points are the ones your answer made.' : q.criteria.every(isPageNotice) ? 'Compare your answer with the model answer, then set your mark.' : 'Tick each point your answer clearly makes.'}
@@ -326,7 +334,7 @@ function QuestionView({ data, setData }) {
               <ul>{q.rejects.map((r, i) => <li key={i}>{r}</li>)}</ul>
             </div>
           )}
-          <ModelAnswer item={q} code={CODE_TYPES.has(q.answer_type)} />
+          <ModelAnswer item={q} code={CODE_TYPES.has(q.answer_type)} open={phase === 'checked'} />
 
           {phase === 'checked' && (
             <div className="row">
@@ -355,13 +363,13 @@ function QuestionView({ data, setData }) {
 
       {attempts.length > 0 && (
         <section className="card">
-          <h2>Your previous tries</h2>
+          <h2>Your tries</h2>
           <ul className="plain">
-            {attempts.map((a) => (
+            {attempts.map((a, i) => (
               <li key={a.id}>
                 <details>
                   <summary className="row spread">
-                    <span className="muted small">{dayTime(a.created_at)}</span>
+                    <span><b>Try {attempts.length - i}</b>{i === attempts.length - 1 && ' (your score)'} <span className="muted small">{dayTime(a.created_at)}</span></span>
                     <ScoreBadge awarded={a.awarded} marks={a.marks} markedBy={a.marked_by} />
                   </summary>
                   <pre className="past">{a.answer || '(no answer written)'}</pre>

@@ -117,7 +117,7 @@ export default function Dashboard() {
 
       <div className="stats">
         <Stat icon="book" value={t.answered} label={`of ${t.questions} questions answered`} />
-        <Stat icon="chart" value={`${t.available ? Math.round((t.earned / t.available) * 100) : 0}%`} label={`${t.earned} / ${t.available} marks on latest tries`} />
+        <Stat icon="chart" value={`${t.available ? Math.round((t.earned / t.available) * 100) : 0}%`} label={`${t.earned} / ${t.available} marks on first tries`} />
         <Stat icon="check" value={t.full_marks} label="questions with full marks" />
         {s.showStreak && <Stat icon="flame" value={`${stats.streak} ${stats.streak === 1 ? 'day' : 'days'}`} label="practice streak" />}
       </div>
