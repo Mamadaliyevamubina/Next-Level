@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { day } from '../../lib/catalog.js';
-import { api, setToken } from '../../lib/api.js';
+import { api } from '../../lib/api.js';
+import { replaceToken } from '../../lib/session.js';
+import Devices from './Devices.jsx';
 import GoogleConnect from '../../components/GoogleConnect.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { PinInput } from '../visitor/Login.jsx';
@@ -51,7 +53,7 @@ export default function Account() {
           {tab === 'class' && <ClassDetails />}
           {tab === 'appearance' && <Appearance />}
           {tab === 'study' && <Study />}
-          {tab === 'security' && (user.id_login ? <ChangePin /> : <div className="stack"><Security /><GoogleConnect /></div>)}
+          {tab === 'security' && <div className="stack">{user.id_login ? <ChangePin /> : <><Security /><GoogleConnect /></>}<Devices /></div>}
         </section>
       </div>
     </div>
@@ -244,17 +246,17 @@ function ChangePin() {
     run(async () => {
       if (f.next !== f.again) throw new Error('The two new PINs are not the same.');
       const d = await api('/account/pin', { method: 'POST', body: { current: f.current, next: f.next } });
-      setToken(d.token);
+      replaceToken(d.token);
       setF({ current: '', next: '', again: '' });
     }, 'PIN changed. Other devices have been logged out.');
   };
   return (
     <form onSubmit={save} className="stack">
       <h2>Change PIN</h2>
-      <p className="muted small">Change it if a classmate has seen it.</p>
+      <p className="muted small">Change it if a classmate has seen it, or if it still has 4 digits. The new one has 6.</p>
       <label>Current PIN<PinInput value={f.current} onChange={set('current')} /></label>
-      <label>New PIN<PinInput value={f.next} onChange={set('next')} /></label>
-      <label>New PIN again<PinInput value={f.again} onChange={set('again')} /></label>
+      <label>New PIN<PinInput isNew value={f.next} onChange={set('next')} /></label>
+      <label>New PIN again<PinInput isNew value={f.again} onChange={set('again')} /></label>
       {note}
       <div><button className="btn primary" disabled={state.busy}>Change PIN</button></div>
     </form>
@@ -274,7 +276,7 @@ function Security() {
       if (pw.next !== pw.confirm) throw new Error('The new passwords do not match.');
       const d = await api('/account/password', { method: 'POST', body: { current: pw.current, next: pw.next } });
       // The change signs out every device; this one carries on with a new token.
-      if (d.token) setToken(d.token);
+      replaceToken(d.token);
       setPw({ current: '', next: '', confirm: '' });
     }, 'Password changed. Other devices have been logged out.');
   };

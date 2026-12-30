@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { sortCourses, useCatalog } from '../lib/catalog.js';
 import { applyAppearance, effectiveTheme, savedAppearance } from '../lib/theme.js';
+import { useAuth } from '../lib/auth.jsx';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
 
@@ -88,11 +89,15 @@ function SiteFooter() {
 
 // Pages for visitors who are not logged in: home page with the site header and footer.
 export default function PublicLayout() {
+  const { notice } = useAuth(); // why the login ended, e.g. nobody used it for a while
   return (
     <>
       <div className="shell site-shell">
         <SiteHeader />
-        <main className="page"><Outlet /></main>
+        <main className="page">
+          {notice && <p className="notice notice-box" role="status">{notice} <Link to="/login">Log in</Link></p>}
+          <Outlet />
+        </main>
       </div>
       <SiteFooter />
     </>

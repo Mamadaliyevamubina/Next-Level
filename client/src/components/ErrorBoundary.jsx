@@ -1,3 +1,5 @@
+import { api } from '../lib/api.js';
+import { forgetLogin } from '../lib/session.js';
 import { Component } from 'react';
 
 // After a new version is deployed the old page's lazy chunks no longer exist, so a tab left open from before
@@ -37,7 +39,7 @@ export default class ErrorBoundary extends Component {
           : 'Your answers are safe. Reload the page; if it happens again, tell your teacher which page you were on.'}</p>
         <p>
           <button type="button" onClick={() => window.location.reload()}>Reload the page</button>{' '}
-          <button type="button" onClick={() => { localStorage.removeItem('nl-token'); window.location.assign('/login'); }}>Log out and start again</button>
+          <button type="button" onClick={() => { api('/auth/logout', { method: 'POST', keepalive: true }).catch(() => {}); forgetLogin({ tellTabs: true }); window.location.assign('/login'); }}>Log out and start again</button>
         </p>
       </main>
     );

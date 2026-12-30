@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './lib/auth.jsx';
 import { applyAppearance, savedAppearance } from './lib/theme.js';
 import App from './App.jsx';
+import ConfirmPassword from './components/ConfirmPassword.jsx';
 import ErrorBoundary, { reloadOnceForNewVersion } from './components/ErrorBoundary.jsx';
 // The order matters: theme.css sets the final look, so it comes last.
 import './styles/base.css';
@@ -12,6 +13,11 @@ import './styles/learn.css';
 import './styles/study.css';
 import './styles/theme.css';
 
+// Another website must not show Next Level inside itself, under its own buttons, to catch clicks and passwords.
+if (window.top !== window.self) {
+  document.body.textContent = 'Open Next Level at next-level.uz';
+  throw new Error('Next Level does not run inside another page');
+}
 applyAppearance(savedAppearance());
 // Vite fires this when a lazy chunk can't be loaded (usually: a new version was deployed while the tab was open).
 window.addEventListener('vite:preloadError', (e) => { if (reloadOnceForNewVersion()) e.preventDefault(); });
@@ -23,6 +29,7 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <ErrorBoundary>
           <App />
+          <ConfirmPassword />
         </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>

@@ -140,16 +140,16 @@ function PasswordInput({ value, onChange, autoComplete, placeholder }) {
   );
 }
 
-// 4 digits, hidden like a password; phones show the number keys.
-export function PinInput({ value, onChange, ...props }) {
+// 6 digits, hidden like a password; phones show the number keys. PINs from before had 4, and still work to log in.
+export function PinInput({ value, onChange, isNew = false, ...props }) {
   return (
-    <input type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} title="4 digits" autoComplete="off" value={value}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))} required {...props} />
+    <input type="password" inputMode="numeric" pattern={isNew ? '[0-9]{6}' : '[0-9]{4}|[0-9]{6}'} maxLength={6} title={isNew ? '6 digits' : 'The digits of your PIN'}
+      autoComplete="off" value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))} required {...props} />
   );
 }
 
 // The second step for a student on the school list: type the PIN, or choose one at the first login.
-function PinForm({ isNew, name, studentId, onNext, onBack }) {
+function PinForm({ isNew, name, studentId, shared, onNext, onBack }) {
   const { signIn } = useAuth();
   const [pin, setPin] = useState('');
   const [again, setAgain] = useState('');
@@ -161,7 +161,7 @@ function PinForm({ isNew, name, studentId, onNext, onBack }) {
     setBusy(true);
     setError('');
     try {
-      const next = await signIn('student', { name, student_id: studentId, [isNew ? 'new_pin' : 'pin']: pin });
+      const next = await signIn('student', { name, student_id: studentId, shared, [isNew ? 'new_pin' : 'pin']: pin });
       if (next) onNext(next);
     } catch (err) {
       setError(err.message);
@@ -173,10 +173,10 @@ function PinForm({ isNew, name, studentId, onNext, onBack }) {
     <div className="auth-box">
       <DMark size={44} className="auth-mark-small" />
       <h1 className="auth-title">{isNew ? 'Choose your PIN' : 'Type your PIN'}</h1>
-      <p className="muted auth-sub">{isNew ? 'Choose 4 digits. You will need them every time you log in. Do not tell your classmates.' : name.trim()}</p>
+      <p className="muted auth-sub">{isNew ? 'Choose 6 digits, not a birthday. You will need them every time you log in. Do not tell your classmates.' : name.trim()}</p>
       <form className="auth-card" onSubmit={submit}>
-        <label>{isNew ? 'New PIN' : 'PIN'}<PinInput value={pin} onChange={setPin} placeholder="4 digits" autoFocus /></label>
-        {isNew && <label>Type it again<PinInput value={again} onChange={setAgain} placeholder="4 digits" /></label>}
+        <label>{isNew ? 'New PIN' : 'PIN'}<PinInput isNew={isNew} value={pin} onChange={setPin} placeholder={isNew ? '6 digits' : ''} autoFocus /></label>
+        {isNew && <label>Type it again<PinInput isNew value={again} onChange={setAgain} placeholder="6 digits" /></label>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : isNew ? 'Save PIN and log in' : 'Log in'}</button>
         <button type="button" className="btn block" onClick={onBack} disabled={busy}>Back</button>
@@ -186,8 +186,42 @@ function PinForm({ isNew, name, studentId, onNext, onBack }) {
   );
 }
 
-function LoginForm({ onSwitch, googleId }) {
+// Two-step login: the code from the app, sent together with what was typed before.
+function CodeForm({ mode, fields, onBack }) {
   const { signIn } = useAuth();
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await signIn(mode, { ...fields, code });
+    } catch (err) {
+      setError(err.message);
+      setCode('');
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="auth-box">
+      <DMark size={44} className="auth-mark-small" />
+      <h1 className="auth-title">Type the code</h1>
+      <p className="muted auth-sub">Open the authenticator app on your phone and type the 6 digits for Next Level.</p>
+      <form className="auth-card" onSubmit={submit}>
+        <label>Code<input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 digits, or a backup code" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} autoFocus required /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+        <button type="button" className="btn block" onClick={onBack} disabled={busy}>Back</button>
+      </form>
+      <p className="auth-switch small">Lost your phone? Use a backup code, or ask an admin for a new password.</p>
+    </div>
+  );
+}
+
+function LoginForm({ onSwitch, googleId }) {
+  const { signIn, notice } = useAuth();
   const [params, setParams] = useSearchParams();
   const teacher = params.get('role') === 'teacher';
   const pickRole = (role) => {
@@ -200,6 +234,8 @@ function LoginForm({ onSwitch, googleId }) {
   const [withPassword, setWithPassword] = useState(false);
   const byId = !teacher && !withPassword;
   const [pinStep, setPinStep] = useState(null); // 'pin' or 'new_pin' once the name and DIS number match
+  const [codeStep, setCodeStep] = useState(null); // { mode, fields } once the password was right and a code is needed
+  const [shared, setShared] = useState(false);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -212,13 +248,20 @@ function LoginForm({ onSwitch, googleId }) {
     setError('');
     try {
       if (byId) {
-        const next = await signIn('student', { name, student_id: username });
+        const next = await signIn('student', { name, student_id: username, shared });
         if (next) {
           setPinStep(next);
           setBusy(false);
         }
       }
-      else await signIn('login', { username, password, as: teacher ? 'teacher' : 'student' });
+      else {
+        const fields = { username, password, as: teacher ? 'teacher' : 'student', shared };
+        if (await signIn('login', fields)) {
+          setCodeStep({ mode: 'login', fields });
+          setPassword('');
+          setBusy(false);
+        }
+      }
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -228,14 +271,16 @@ function LoginForm({ onSwitch, googleId }) {
   const google = async (credential) => {
     setError('');
     try {
-      await signIn('google', { credential, as: teacher ? 'teacher' : 'student' });
+      const fields = { credential, as: teacher ? 'teacher' : 'student', shared };
+      if (await signIn('google', fields)) setCodeStep({ mode: 'google', fields });
     } catch (err) {
       setError(err.message);
     }
   };
 
+  if (codeStep) return <CodeForm {...codeStep} onBack={() => setCodeStep(null)} />;
   if (byId && pinStep) {
-    return <PinForm key={pinStep} isNew={pinStep === 'new_pin'} name={name} studentId={username} onNext={setPinStep} onBack={() => setPinStep(null)} />;
+    return <PinForm key={pinStep} isNew={pinStep === 'new_pin'} name={name} studentId={username} shared={shared} onNext={setPinStep} onBack={() => setPinStep(null)} />;
   }
   return (
     <div className="auth-box">
@@ -249,6 +294,7 @@ function LoginForm({ onSwitch, googleId }) {
           </button>
         ))}
       </div>
+      {notice && <p className="notice notice-box" role="status">{notice}</p>}
       <form className="auth-card" onSubmit={submit}>
         {byId && (
           <label>
@@ -266,6 +312,10 @@ function LoginForm({ onSwitch, googleId }) {
             <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" />
           </label>
         )}
+        <label className="check-row">
+          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+          <span>This is a shared computer <small className="label-note">(logs you out after an hour of no use, and leaves nothing behind)</small></span>
+        </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
