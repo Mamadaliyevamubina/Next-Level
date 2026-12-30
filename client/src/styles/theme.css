@@ -197,4 +197,34 @@ ul.plain.class-totals { display: flex; flex-wrap: wrap; gap: 6px 32px; }
 
 ol.race { padding: 0; }
 .race > li { list-style: none; margin: 0; }
-button.class-row { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.class-row.me { background: var(--accent-soft); }
+button.class-row { width: 100%; border-width: 0 0 1px; border-radius: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+
+/* A new chat message, on any page. */
+.chat-alert { position: fixed; bottom: 16px; right: 16px; z-index: 16; width: min(360px, calc(100vw - 24px)); display: flex; align-items: flex-start; padding: 8px; background: var(--surface-solid); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 8px 28px rgba(15, 23, 42, .22); }
+.chat-alert a { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 4px; color: var(--ink); }
+.chat-alert a:hover { text-decoration: none; }
+.chat-alert a > span:last-child { min-width: 0; display: grid; }
+.chat-alert small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .87rem; }
+.chat-alert-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.chat-alert .icon-btn { border: 0; background: none; }
+
+/* Homework from a whole past paper or the teacher's own file */
+.grid.paper-steps { width: 100%; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: start; }
+.careful { margin: 0; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 10%, var(--surface-solid)); font-size: .92rem; }
+.own-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.chosen > summary { cursor: pointer; padding: 6px 0; }
+.chosen ol { margin: 6px 0 12px; padding-left: 28px; max-height: 340px; overflow-y: auto; }
+.review-q { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.review-q .stack-sm, .upload-review > .stack-sm { justify-items: stretch; }
+.review-q h3 { margin: 0; }
+.review-q.look { border-color: var(--warn); }
+.review-context { border-left: 3px solid var(--line-strong); padding-left: 12px; overflow-x: auto; }
+.review-page { display: block; width: 100%; max-width: 720px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.review-check { font-weight: 400; }
+.review-answer { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface2); overflow-x: auto; }
+.review-answer p, .review-answer ul { margin: 4px 0; }
+.upload-bar { position: sticky; bottom: 0; padding: 12px 0; background: var(--surface-solid); }
+form .grid.two { align-items: start; }
+form .grid.two > label { align-content: start; }
+@media (max-width: 700px) { body:has(.chat-alert) .upload-bar { bottom: 104px; } }

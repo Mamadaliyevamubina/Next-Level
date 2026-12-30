@@ -73,7 +73,7 @@ function ClassTable({ rows, mine, chosen, onChoose }) {
       <ol className="plain race" aria-label="Classes by questions solved per student">
         {rows.map((c) => (
           <li key={c.name}>
-            <button type="button" className={`race-row class-row${c.name === chosen ? ' me' : ''}`} aria-pressed={c.name === chosen} onClick={() => onChoose(c.name)}>
+            <button type="button" className={`bare race-row class-row${c.name === chosen ? ' me' : ''}`} aria-pressed={c.name === chosen} onClick={() => onChoose(c.name)}>
               <span className="race-place">{c.solved > 0 ? c.place : '–'}</span>
               <span className="avatar sm">{c.name.slice(0, 3)}</span>
               <span className="race-name">

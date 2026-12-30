@@ -6,6 +6,8 @@ import { isAdmin, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { usePapers } from '../../lib/papers.js';
 import { formatDate } from '../student/MyAssignments.jsx';
+import PastPaperPicker from '../../components/PastPaperPicker.jsx';
+import UploadQuestions from '../../components/UploadQuestions.jsx';
 import { TimeLimitInput, suggestedMinutes } from '../../components/Clock.jsx';
 
 // Teacher: every assignment they set, and a form to set a new one.
@@ -81,6 +83,9 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
   // The time limit. A mock exam uses the suggestion until the teacher types their own; homework has none unless they do.
   const [minutes, setMinutes] = useState('');
   const [picked, setPicked] = useState([]); // questions, in the order chosen
+  const [source, setSource] = useState('paper'); // where questions come from: paper, pick or file
+  const [exam, setExam] = useState(null); // the whole past paper that was chosen
+  const [autoTitle, setAutoTitle] = useState('');
   const [studentIds, setStudentIds] = useState([]);
   const [students, setStudents] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -119,7 +124,17 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
   };
 
   const totalMarks = picked.reduce((t, q) => t + (q.marks || 0), 0);
-  const suggested = suggestedMinutes(totalMarks);
+  // A whole past paper gets the time of the real exam.
+  const whole = exam && picked.length === exam.count && picked.every((q) => q.exam_code === exam.code);
+  const suggested = (whole && exam.minutes) || suggestedMinutes(totalMarks);
+
+  // Adds a whole paper or file. Its name becomes the title, unless the teacher wrote their own.
+  const addAll = (questions, name, replaces) => {
+    const ids = new Set(questions.map((q) => q.id));
+    setPicked((now) => [...now.filter((q) => !ids.has(q.id) && (!replaces || q.exam_code !== replaces)), ...questions]);
+    setForm((f) => (!f.title.trim() || f.title === autoTitle ? { ...f, title: name } : f));
+    setAutoTitle(name);
+  };
 
   return (
     <form className="card stack" onSubmit={submit}>
@@ -138,17 +153,29 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
         {kind === 'mock' && (
           <label>Time limit (minutes)
             <input type="number" min={5} max={300} value={minutes} placeholder={String(suggested)} onChange={(e) => setMinutes(e.target.value)} />
-            <span className="label-note">{totalMarks ? `${totalMarks} marks picked · suggested ${suggested} min` : 'Pick questions to get a suggestion'}</span>
+            <span className="label-note">{totalMarks ? whole && exam.minutes ? `The real exam: ${suggested} min` : `${totalMarks} marks picked · suggested ${suggested} min` : 'Pick questions to get a suggestion'}</span>
           </label>
         )}
-        {kind === 'practice' && <TimeLimitInput value={minutes} onChange={setMinutes} marks={totalMarks} />}
+        {kind === 'practice' && <TimeLimitInput value={minutes} onChange={setMinutes} marks={totalMarks} suggested={suggested} />}
         <label>Due <span className="label-note">(optional)</span><input type="datetime-local" value={form.due_at} onChange={(e) => setForm({ ...form, due_at: e.target.value })} /></label>
       </div>
       <label>Instructions <span className="label-note">(optional)</span>
         <textarea rows={3} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} placeholder="What students should do, e.g. answer without notes in 30 minutes." />
       </label>
 
-      <QuestionPicker papers={papers} picked={picked} setPicked={setPicked} />
+      <div className="stack">
+        <p className="form-section"><Icon name="book" /> Questions</p>
+        <div className="seg" role="group" aria-label="Where the questions come from">
+          {[['paper', 'Whole past paper'], ['pick', 'Pick questions'], ['file', 'Upload a file']].map(([key, name]) => (
+            <button key={key} type="button" aria-pressed={source === key} className={source === key ? 'on' : ''} onClick={() => setSource(key)}>{name}</button>
+          ))}
+        </div>
+        {source === 'paper' && <PastPaperPicker papers={papers} onPick={(questions, e) => { addAll(questions, e.label, exam?.code); setExam({ ...e, count: questions.length }); }} />}
+        {source === 'pick' && <QuestionPicker papers={papers} picked={picked} setPicked={setPicked} />}
+        {source === 'file' && <UploadQuestions onUse={(questions, name) => addAll(questions, name)} />}
+        {exam?.choice && whole && <p className="careful">In the real exam students choose some of these questions. Here they get all of them, so take out the ones you do not want.</p>}
+        <Chosen picked={picked} setPicked={setPicked} />
+      </div>
       <StudentPicker students={students} selected={studentIds} setSelected={setStudentIds} />
 
       {error && <p className="error">{error}</p>}
@@ -157,6 +184,28 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
         <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+// The questions of the assignment so far.
+function Chosen({ picked, setPicked }) {
+  if (!picked.length) return <p className="muted small">No questions chosen yet.</p>;
+  const marks = picked.reduce((t, q) => t + q.marks, 0);
+  return (
+    <details className="chosen" open={picked.length <= 12}>
+      <summary><b>Chosen: {picked.length} question{picked.length === 1 ? '' : 's'} · {marks} marks</b></summary>
+      <ol>
+        {picked.map((q) => (
+          <li key={q.id}>
+            <span className="row spread nowrap">
+              <span className="small">{q.exam_label ? `${q.exam_label} · ` : ''}Q{q.label} <span className="muted">({q.marks}) {q.preview?.replaceAll('**', '').slice(0, 80)}</span></span>
+              <button type="button" className="btn sm ghost" onClick={() => setPicked(picked.filter((x) => x.id !== q.id))} aria-label={`Take out question ${q.label}`} title="Take out"><Icon name="x" size={14} /></button>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="btn sm" onClick={() => setPicked([])}>Take out all</button>
+    </details>
   );
 }
 
@@ -192,11 +241,9 @@ function QuestionPicker({ papers, picked, setPicked }) {
   const toggle = (q) => setPicked(pickedIds.has(q.id)
     ? picked.filter((x) => x.id !== q.id)
     : [...picked, { ...q, paper_label: current?.label }]);
-  const marks = picked.reduce((t, q) => t + q.marks, 0);
 
   return (
     <div className="stack">
-      <p className="form-section"><Icon name="book" /> Questions</p>
       <div className="toolbar">
         <select value={paper} onChange={(e) => { setPaper(e.target.value); setChapter(''); }}>
           {(papers || []).map((p) => <option key={p.number} value={p.number}>{p.label} · {p.title}</option>)}
@@ -207,7 +254,6 @@ function QuestionPicker({ papers, picked, setPicked }) {
         </select>
         <span className="search-box"><Icon name="search" /><input type="search" placeholder="Search questions" value={search} onChange={(e) => setSearch(e.target.value)} /></span>
       </div>
-      <div className="grid two">
         <div>
           <p className="muted small">{loading ? 'Loading…' : `${questions.length} question${questions.length === 1 ? '' : 's'} found`}</p>
           <ul className="plain criteria" style={{ maxHeight: 360, overflowY: 'auto' }}>
@@ -224,22 +270,6 @@ function QuestionPicker({ papers, picked, setPicked }) {
             ))}
           </ul>
         </div>
-        <div>
-          <p className="muted small">Chosen: {picked.length} question{picked.length === 1 ? '' : 's'} · {marks} marks</p>
-          {picked.length === 0 ? <p className="muted">Tick questions on the left.</p> : (
-            <ol className="stack" style={{ paddingLeft: 20, margin: 0 }}>
-              {picked.map((q) => (
-                <li key={q.id}>
-                  <span className="row spread nowrap">
-                    <span className="small">{q.paper_label} · {q.exam_label} · Q{q.label} <span className="muted">({q.marks})</span></span>
-                    <button type="button" className="btn sm ghost" onClick={() => toggle(q)} title="Remove"><Icon name="x" size={14} /></button>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

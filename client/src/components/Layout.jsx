@@ -9,6 +9,7 @@ import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 import LeaderNotice from './LeaderNotice.jsx';
 import TeacherNews from './TeacherNews.jsx';
+import ChatAlerts from './ChatAlerts.jsx';
 import { ordinal } from '../lib/format.js';
 
 export const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
@@ -117,15 +118,15 @@ function useBadges(user, pathname) {
     if (user.status !== 'approved') return undefined;
     let live = true;
     const load = () => {
-      if (document.hidden) return;
+      if (document.hidden && !isTeacher(user)) return; // teachers get an alert while they work in another tab
       api('/chat/rooms').then((d) => {
         if (!live) return;
         const sum = (k) => d.rooms.reduce((t, r) => t + r[k], 0);
-        setBadges((b) => ({ ...b, hasChat: d.rooms.length > 0, chat: sum('reports') || sum('unread') || null }));
+        setBadges((b) => ({ ...b, hasChat: d.rooms.length > 0, rooms: d.rooms, chat: sum('reports') || sum('unread') || null }));
       }).catch(() => {});
     };
     load();
-    const timer = setInterval(load, 60000);
+    const timer = setInterval(load, 20000);
     window.addEventListener('nl-chat', load);
     return () => { live = false; clearInterval(timer); window.removeEventListener('nl-chat', load); };
   }, [user, pathname]);
@@ -207,6 +208,7 @@ export default function Layout({ limited = false }) {
             ))}
           </nav>
         )}
+        {!limited && <ChatAlerts rooms={badges.rooms} teacher={isTeacher(user)} />}
         {!limited && isStudent(user) && <LeaderNotice />}
         {!limited && isTeacher(user) && <TeacherNews />}
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />

@@ -13,8 +13,7 @@ export const fmtClock = (ms) => {
 export const suggestedMinutes = (marks) => Math.min(300, Math.max(5, Math.round(marks * 1.2)));
 
 // The time limit of an assignment, chosen by the teacher, with a suggestion. Empty means no timer.
-export function TimeLimitInput({ value, onChange, marks }) {
-  const suggested = suggestedMinutes(marks);
+export function TimeLimitInput({ value, onChange, marks, suggested = suggestedMinutes(marks) }) {
   return (
     <div className="stack-sm">
       <label>Time limit in minutes <span className="label-note">(optional)</span>
