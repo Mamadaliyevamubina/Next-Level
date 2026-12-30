@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Icon from '../../components/Icon.jsx';
-import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
+import Choice, { isChoice } from '../../components/Choice.jsx';
 import { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
 import MockExam from './MockExam.jsx';
-import { CODE_TYPES, Figures, isContextFigure } from '../study/Question.jsx';
+import { CODE_TYPES, Figures, QuestionContext, QuestionPart, hasContext } from '../study/Question.jsx';
 import { dueStatus, formatDate } from './MyAssignments.jsx';
 
 const draftKey = (assignmentId, questionId) => `nl-draft-a${assignmentId}-${questionId}`;
@@ -21,6 +21,7 @@ export default function AssignmentWork() {
   const [current, setCurrent] = useState(0);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const work = useRef(null);
 
   const load = () => api(`/assignments/${id}`).then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [id]);
@@ -45,6 +46,15 @@ export default function AssignmentWork() {
   const saved = (attempt) => {
     if (!q.my_attempt) setData({ ...data, questions: questions.map((x, i) => (i === current ? { ...x, my_attempt: attempt } : x)) });
     return load();
+  };
+
+  // On a phone the question is below the list, so go to it; otherwise a tap in the list seems to do nothing.
+  const open = (i) => {
+    setCurrent(i);
+    requestAnimationFrame(() => {
+      const top = work.current?.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight / 2) work.current.scrollIntoView();
+    });
   };
 
   const submit = async () => {
@@ -73,6 +83,7 @@ export default function AssignmentWork() {
         </div>
         <p className="muted small">From {a.teacher_name} · {answered} / {questions.length} answered · {earned} / {marks} marks</p>
         {a.instructions && <Markdown>{a.instructions}</Markdown>}
+        {a.teacher_comment && <TeacherComment name={a.teacher_name}>{a.teacher_comment}</TeacherComment>}
         {locked
           ? <p className="ok-text">You handed this in on {formatDate(a.submitted_at)}. Ask your teacher if you need to change something.</p>
           : (
@@ -90,7 +101,7 @@ export default function AssignmentWork() {
           <ul className="plain">
             {questions.map((x, i) => (
               <li key={x.id}>
-                <button type="button" className={`rail-item ${i === current ? 'active' : ''}`} onClick={() => setCurrent(i)}>
+                <button type="button" className={`rail-item ${i === current ? 'active' : ''}`} onClick={() => open(i)}>
                   <span className="row spread nowrap">
                     <b>{i + 1}. {x.exam_label} · Q{x.label}</b>
                     <ScoreBadge awarded={x.my_attempt?.awarded} marks={x.marks} markedBy={x.my_attempt?.marked_by} />
@@ -103,6 +114,7 @@ export default function AssignmentWork() {
         </aside>
 
         {q && (
+          <div ref={work} className="work-question">
           <AssignmentQuestion
             key={q.id}
             assignmentId={a.id}
@@ -111,23 +123,26 @@ export default function AssignmentWork() {
             locked={locked}
             aiMarking={data.ai_marking}
             onSaved={saved}
-            onNext={current < questions.length - 1 ? () => setCurrent(current + 1) : null}
+            onNext={current < questions.length - 1 ? () => open(current + 1) : null}
           />
+          </div>
         )}
       </div>
     </div>
   );
 }
 
+function TeacherComment({ name = 'Your teacher', children }) {
+  return <blockquote className="teacher-comment"><Icon name="users" size={16} /> <span><b>{name}:</b> {children}</span></blockquote>;
+}
+
 function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSaved, onNext }) {
-  const ctxFigs = (q.figures || []).filter(isContextFigure);
-  const partFigs = (q.figures || []).filter((f) => !isContextFigure(f));
   const code = CODE_TYPES.has(q.answer_type);
   const previous = q.my_attempt;
   const [answer, setAnswer] = useState(() => localStorage.getItem(draftKey(assignmentId, q.id)) ?? previous?.answer ?? '');
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
   // Questions already answered (or a handed-in assignment) open on the saved result.
-  const aiChecked = previous && (previous.marked_by === 'ai' || previous.marked_by === 'auto');
+  const aiChecked = previous && ['ai', 'auto', 'teacher'].includes(previous.marked_by);
   const [phase, setPhase] = useState(aiChecked ? 'checked' : previous || locked ? 'saved' : 'answer');
   const choice = isChoice(q); // marked by the server, with or without the AI
   const [correct, setCorrect] = useState(aiChecked ? previous.awarded >= previous.marks : null);
@@ -207,13 +222,13 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
       </header>
       <p className="muted small">{q.paper_label} › {q.chapter_name} › {q.subtopic}</p>
 
-      {(q.context_note || ctxFigs.length > 0) && (
+      {hasContext(q) && (
         <div className="card context">
-          {ctxFigs.length ? <Figures list={ctxFigs} alt={q.context_note} /> : <Markdown>{q.context_note}</Markdown>}
+          <QuestionContext q={q} />
         </div>
       )}
       <div className="card">
-        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <Markdown>{promptOf(q)}</Markdown>}
+        <QuestionPart q={q} />
         <MarksTag marks={q.marks} />
       </div>
 
@@ -259,6 +274,8 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
         </>
       )}
 
+      {phase !== 'answer' && previous?.teacher_comment && <TeacherComment>{previous.teacher_comment}</TeacherComment>}
+
       {phase !== 'answer' && (q.scheme_hidden || choice) && (
         <section className="card scheme">
           {phase === 'checked' && <PlainResult awarded={awarded} marks={q.marks} right={q.final_answer?.trim()} tryNo={tryNo} first={previous} />}
@@ -281,7 +298,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
 
       {phase !== 'answer' && !q.scheme_hidden && !choice && (
         <section className="card scheme">
-          {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} hint={hint} byAi tryNo={tryNo} first={previous} />}
+          {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} hint={hint} byAi={tryNo > 1 || previous?.marked_by !== 'teacher'} tryNo={tryNo} first={previous} />}
           <h2>Mark scheme</h2>
           <p className="muted small">
             {phase === 'checked' ? 'Ticked points are the ones your answer made.' : 'Tick each point your answer clearly makes.'}

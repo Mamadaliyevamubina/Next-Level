@@ -20,10 +20,10 @@ export default function Meter({ earned, available, label }) {
   );
 }
 
-// The mark for one attempt, the same way whether the student or the AI marker marked it.
+// The mark for one attempt, the same way whether the student, the AI marker or the teacher marked it.
 export function ScoreBadge({ awarded, marks, markedBy }) {
   if (awarded === null || awarded === undefined) return <span className="badge">new</span>;
   const tone = awarded >= marks ? 'ok' : awarded > 0 ? 'warn' : 'bad';
-  const by = markedBy === 'ai' ? ' · AI' : '';
+  const by = markedBy === 'ai' ? ' · AI' : markedBy === 'teacher' ? ' · Teacher' : '';
   return <span className={`badge ${tone}`}>{awarded}/{marks}{by}</span>;
 }

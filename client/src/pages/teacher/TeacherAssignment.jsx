@@ -137,6 +137,10 @@ export default function TeacherAssignment() {
                     </td>
                     <td>
                       <div className="row nowrap">
+                        {s.answered > 0 && (
+                          <Link to={`/teacher/assignments/${a.id}/check/${s.id}`} className={`btn sm ${s.submitted_at && s.checked < s.answered ? 'primary' : ''}`}
+                            title={`${s.checked} of ${s.answered} answers checked`}>{s.checked < s.answered ? 'Check' : 'Checked'}</Link>
+                        )}
                         {s.submitted_at && <button type="button" className="btn sm" onClick={() => reopen(s)} title="Let the student change their answers">Reopen</button>}
                         <button type="button" className="btn sm ghost" onClick={() => remove(s)} title="Remove from this assignment"><Icon name="x" size={14} /></button>
                       </div>
