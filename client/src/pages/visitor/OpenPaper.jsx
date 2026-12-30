@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { markNumbers } from '../../lib/numbers.js';
+import NumericAnswer, { NumberResult, boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
@@ -223,6 +225,12 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
     setTicked(nextTicked);
     if (!touched) setAwarded(Math.min(nextTicked.length, it.marks));
   };
+  const mark = () => {
+    // A calculation that the rules settle starts with its mark filled in; the student can still change it.
+    const settled = it.answer_key && markNumbers(it.answer_key, answer, it.marks, it.prompt);
+    if (settled) { setAwarded(settled.mark); setTouched(true); }
+    setPhase('marking');
+  };
   const save = () => { saveAttempt(it.id, awarded, it.marks); setPhase('saved'); };
   // A–D questions are marked at once.
   const choice = isChoice(it);
@@ -248,9 +256,11 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
 
       <QuestionText q={it} />
 
-      {choice ? <Choice value={answer} onChange={pick} disabled={phase === 'saved'} right={phase === 'saved' ? it.final_answer.trim() : undefined} /> : (
+      {choice ? <Choice value={answer} onChange={pick} disabled={phase === 'saved'} right={phase === 'saved' ? it.final_answer.trim() : undefined} /> : boxesOf(it) ? (
+        <NumericAnswer boxes={boxesOf(it)} value={answer} onChange={setAnswer} disabled={phase !== 'answer'} prompt={it.prompt} />
+      ) : (
         <label className="answer">
-          {phase === 'answer' && <MarksHint marks={it.marks} type={it.answer_type} />}
+          {phase === 'answer' && <MarksHint marks={it.marks} type={it.answer_type} prompt={it.prompt} />}
           <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
           <textarea className={code ? 'mono' : ''} rows={code ? 14 : 7} value={answer} onChange={(e) => setAnswer(e.target.value)}
             readOnly={phase !== 'answer'} spellCheck={!code} />
@@ -268,7 +278,7 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
 
       {!choice && phase === 'answer' && (
         <div className="row">
-          <button type="button" className="primary" onClick={() => setPhase('marking')}>Mark my answer</button>
+          <button type="button" className="primary" onClick={mark}>Mark my answer</button>
           {next && <button type="button" onClick={() => go(next)}>Skip</button>}
           <span className="muted small">You will tick the mark-scheme points your answer makes. <Link to="/login">Log in</Link> to have the AI mark it instead.</span>
         </div>
@@ -277,6 +287,7 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
       {!choice && phase !== 'answer' && (
         <section className="card scheme">
           {phase === 'saved' && <Verdict awarded={awarded} marks={it.marks} criteria={it.criteria} ticked={ticked} />}
+          {phase === 'marking' && it.answer_key && <NumberResult answerKey={it.answer_key} answer={answer} />}
           <h2>Mark scheme</h2>
           <p className="muted small">Tick each point your answer clearly makes.</p>
           <Scheme q={it} ticked={ticked} onToggle={toggle} disabled={phase === 'saved'} />

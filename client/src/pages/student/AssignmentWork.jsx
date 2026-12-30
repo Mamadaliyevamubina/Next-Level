@@ -4,6 +4,7 @@ import { api } from '../../lib/api.js';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
+import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import ClockBar from '../../components/Clock.jsx';
 import StayGuard from '../../components/StayGuard.jsx';
@@ -226,6 +227,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
   const aiChecked = previous && ['ai', 'auto', 'teacher'].includes(previous.marked_by);
   const [phase, setPhase] = useState(aiChecked ? 'checked' : previous || locked ? 'saved' : 'answer');
   const choice = isChoice(q); // marked by the server, with or without the AI
+  const boxes = boxesOf(q); // a calculation: working, number and unit
   const [correct, setCorrect] = useState(aiChecked ? previous.awarded >= previous.marks : null);
   const [checking, setChecking] = useState(false);
   const [ticked, setTicked] = useState(previous?.ticked || []);
@@ -280,6 +282,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
       setPhase('checked');
     } catch (e) {
       setError(e.message);
+      if (boxes && !aiMarking && e.status === 503) setPhase('marking'); // the rules cannot settle it: the student compares the working
     } finally {
       setChecking(false);
     }
@@ -313,9 +316,11 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
         <MarksTag marks={q.marks} />
       </div>
 
-      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : (
+      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
+        <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
+      ) : (
         <label className="answer">
-          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} />}
+          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
           <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
           <textarea
             className={code ? 'mono' : ''}
@@ -333,18 +338,18 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
       {phase === 'answer' && (
         <>
           <div className="row">
-            {(aiMarking || choice) && (
+            {(aiMarking || choice || boxes) && (
               <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
                 {checking ? 'Checking…' : 'Submit'}
               </button>
             )}
-            {q.self_marking && (
+            {q.self_marking && !(boxes && !aiMarking) && (
               <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
                 {aiMarking ? 'Mark it myself' : 'Mark my answer'}
               </button>
             )}
             <span className="muted small">
-              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : !q.self_marking
+              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : boxes && !aiMarking ? 'The number and the unit are checked at once.' : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.' : !q.self_marking
                 ? 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'

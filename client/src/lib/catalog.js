@@ -38,6 +38,13 @@ export const COURSE_INFO = {
     blurb: 'Core and Extended papers from Feb/March 2023 to May/June 2026, with every diagram, table and structure shown as in the exam.',
     icons: { 21: 'list', 22: 'list', 23: 'flask', 24: 'flask', 25: 'beaker', 26: 'beaker' },
   },
+  '0625': {
+    level: 'IGCSE',
+    eyebrow: 'Cambridge IGCSE · 0625',
+    heading: 'IGCSE Physics',
+    blurb: 'Extended papers from Feb/March 2023 to Oct/Nov 2025. Calculations have a box for the working, the number and the unit, checked at once.',
+    icons: { 32: 'list', 34: 'layers' },
+  },
   9618: {
     level: 'A Level',
     eyebrow: 'Cambridge International AS & A Level · 9618',
@@ -76,7 +83,7 @@ export const COURSE_INFO = {
 };
 
 // Order of the course sections: IGCSE first, then A Level.
-const COURSE_ORDER = ['0478', '0620', '9618', '9701', '9700', '9609', '9708'];
+const COURSE_ORDER = ['0478', '0620', '0625', '9618', '9701', '9700', '9609', '9708'];
 
 export const sortCourses = (courses) => [...courses].sort((a, b) => {
   const i = (c) => (COURSE_ORDER.includes(c.code) ? COURSE_ORDER.indexOf(c.code) : 99);

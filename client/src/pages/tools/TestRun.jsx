@@ -5,6 +5,7 @@ import { listTests, loadTest, mainNumber, markOf, recordAnswers, resultOf, saveT
 import { api } from '../../lib/api.js';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
+import NumericAnswer, { NumberResult, boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { QuestionText, Scheme } from '../../components/QuestionParts.jsx';
@@ -111,9 +112,9 @@ function Running({ test, questions, change, user }) {
         {isChoice(q) ? (
           <Choice value={answer} disabled={seen} right={seen ? q.final_answer.trim() : undefined}
             onChange={(l) => (test.exam ? setAnswer(answer === l ? '' : l) : show(l))} />
-        ) : (
+        ) : boxesOf(q) ? <NumericAnswer boxes={boxesOf(q)} value={answer} onChange={setAnswer} disabled={seen} prompt={q.prompt} /> : (
           <label className="answer">
-            <MarksHint marks={q.marks} type={q.answer_type} />
+            <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />
             <span className="muted small">Your answer</span>
             <textarea className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''} rows={Math.min(14, 3 + q.marks)} value={answer} readOnly={seen} onChange={(e) => setAnswer(e.target.value)} />
           </label>
@@ -182,6 +183,7 @@ function SelfMark({ test, q, change, user, auto = false }) {
   const save = () => { const next = { marks: { ...test.marks, [q.id]: mark } }; change(next); recordAnswers(user, { ...test, ...next }, [q]); setSaved(true); };
   return (
     <section className="scheme stack">
+      {q.answer_key && !byAi && !busy && <NumberResult answerKey={q.answer_key} answer={test.answers[q.id]} />}
       <h2>Mark scheme</h2>
       <p className="muted small">{busy ? 'The AI is comparing your answer with the mark scheme…' : byAi ? 'Ticked points are the ones your answer made.' : 'Tick each point your answer clearly makes.'}</p>
       <Scheme q={q} ticked={ticked} onToggle={byAi || busy ? undefined : toggle} />
