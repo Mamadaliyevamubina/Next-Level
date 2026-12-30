@@ -210,7 +210,7 @@ export default function Dashboard() {
             <ul className="plain">
               {stats.recent.map((r) => (
                 <li key={r.id} className="row spread">
-                  <Link to={`/question/${r.question_id}`}>{r.exam_label} · Q{r.label}</Link>
+                  {r.question_id.startsWith('up-') ? <span>{r.exam_label} · Q{r.label}</span> : <Link to={`/question/${r.question_id}`}>{r.exam_label} · Q{r.label}</Link>}
                   <ScoreBadge awarded={r.awarded} marks={r.marks} />
                 </li>
               ))}

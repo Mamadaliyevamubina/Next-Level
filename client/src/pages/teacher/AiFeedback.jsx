@@ -89,7 +89,7 @@ export default function AiFeedback() {
               <span className="row">{f.try_no > 1 && <span className="muted small">Try {f.try_no}, does not count</span>}<ScoreBadge awarded={f.awarded} marks={f.marks} /></span>
             </header>
             <p className="small muted feedback-q">
-              <Link to={`/question/${f.question_id}`}>{f.paper_label} · {f.exam_label} · Q{f.label}</Link> · {f.subtopic}
+              <Link to={f.question_id.startsWith('up-') ? `/teacher/uploads/${f.question_id.split('-')[1]}` : `/question/${f.question_id}`}>{f.paper_label} · {f.exam_label} · Q{f.label}</Link> · {f.subtopic}
               {f.assignment_id && <> · <Link to={`/teacher/assignments/${f.assignment_id}`}>assignment</Link></>}
             </p>
             <p className="feedback-text">{f.ai_feedback}</p>

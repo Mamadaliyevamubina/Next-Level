@@ -105,7 +105,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 button:disabled { opacity: .55; cursor: default; }
 button { cursor: pointer; }
-button:not(.btn):not(.primary):not(.link):not(.icon-btn):not(.avatar-btn):not(.rail-item):not(.swatch):not(.input-icon):not(.choice):not(.qpill):not(.topic-card) {
+button:not(.bare):not(.btn):not(.primary):not(.link):not(.icon-btn):not(.avatar-btn):not(.rail-item):not(.swatch):not(.input-icon):not(.choice):not(.qpill):not(.topic-card) {
   border: 1px solid var(--line-strong); background: var(--surface-solid); border-radius: var(--radius-sm); padding: 6px 14px; min-height: 36px;
 }
 button.link { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; }

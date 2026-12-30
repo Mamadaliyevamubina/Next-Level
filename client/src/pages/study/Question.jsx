@@ -7,6 +7,7 @@ import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints, setsOwnM
 import { ScoreBadge } from '../../components/Meter.jsx';
 import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
+import Picture from '../../components/Picture.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
@@ -28,7 +29,7 @@ export function Figures({ list, alt }) {
     <div className="figures">
       {list.map((src) => (
         <button key={src} type="button" className="figure-btn" onClick={() => setOpen(src)} aria-label="Open the picture at full size">
-          <img src={`/${src}`} alt={alt} loading="lazy" />
+          <Picture src={src} alt={alt} loading="lazy" />
           <span className="figure-zoom" aria-hidden="true"><Icon name="search" size={14} /> Full size</span>
         </button>
       ))}
@@ -39,7 +40,7 @@ export function Figures({ list, alt }) {
             <span className="muted small">Pinch or scroll to read every part.</span>
             <button type="button" onClick={() => dialog.current.close()}><Icon name="x" size={16} /> Close</button>
           </div>
-          <div className="figure-dialog-body"><img src={`/${open}`} alt={alt} /></div>
+          <div className="figure-dialog-body"><Picture src={open} alt={alt} /></div>
         </dialog>
       )}
     </div>

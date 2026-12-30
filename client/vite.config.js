@@ -30,6 +30,28 @@ function questionBanks() {
   };
 }
 
+// Fonts and picture decoders that the PDF reader (src/lib/readFile.js) fetches when a file needs them.
+function pdfExtras() {
+  const from = path.resolve(__dirname, 'node_modules/pdfjs-dist');
+  const DIRS = ['wasm', 'cmaps', 'standard_fonts'];
+  return {
+    name: 'pdf-extras',
+    configureServer(server) {
+      server.middlewares.use('/pdf', (req, res, next) => {
+        const m = /^\/(\w+)\/([\w.-]+)$/.exec((req.url || '').split('?')[0]);
+        const file = m && DIRS.includes(m[1]) ? path.join(from, m[1], m[2]) : '';
+        if (!file || !fs.existsSync(file)) return next();
+        if (file.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript');
+        if (file.endsWith('.wasm')) res.setHeader('Content-Type', 'application/wasm');
+        fs.createReadStream(file).pipe(res);
+      });
+    },
+    writeBundle(options) {
+      for (const dir of DIRS) fs.cpSync(path.join(from, dir), path.join(options.dir, 'pdf', dir), { recursive: true });
+    },
+  };
+}
+
 // The published page says which scripts may run and which addresses it may talk to. A script that somebody managed to
 // slip into the page is then not run, and could not send a login token anywhere. (GitHub Pages cannot send headers, so
 // this is a <meta> tag; development is left alone because Vite adds its own scripts.)
@@ -63,13 +85,14 @@ function contentPolicy(apiUrl) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
-    plugins: [react(), questionBanks(), contentPolicy(env.VITE_API_URL)],
+    plugins: [react(), questionBanks(), pdfExtras(), contentPolicy(env.VITE_API_URL)],
     build: {
       rollupOptions: {
         output: {
           // Libraries change rarely, so they get their own files and stay cached when only the app changes.
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
+            if (/node_modules\/(pdfjs-dist|mammoth)\//.test(id)) return undefined; // loaded only when a teacher opens a file
             if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'react';
             return 'markdown';
           },
