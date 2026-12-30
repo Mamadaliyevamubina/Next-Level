@@ -7,6 +7,8 @@ import { usePapers } from '../lib/papers.js';
 import { rememberSubject } from '../lib/subjects.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
+import LeaderNotice from './LeaderNotice.jsx';
+import TeacherNews from './TeacherNews.jsx';
 import { ordinal } from '../lib/format.js';
 
 export const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
@@ -205,6 +207,8 @@ export default function Layout({ limited = false }) {
             ))}
           </nav>
         )}
+        {!limited && isStudent(user) && <LeaderNotice />}
+        {!limited && isTeacher(user) && <TeacherNews />}
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">
           <main className="page">

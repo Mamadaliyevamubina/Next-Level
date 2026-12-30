@@ -63,9 +63,39 @@ function Podium({ leaders }) {
   );
 }
 
+// Class against class, by questions solved per student. Choosing a class shows the ranking inside it.
+function ClassTable({ rows, mine, chosen, onChoose }) {
+  const top = Math.max(0.1, ...rows.map((c) => c.average));
+  return (
+    <section className="card">
+      <h2>Class against class</h2>
+      <p className="muted small">Ordered by questions solved per student, so big and small classes are equal. Choose a class to see its students.</p>
+      <ol className="plain race" aria-label="Classes by questions solved per student">
+        {rows.map((c) => (
+          <li key={c.name}>
+            <button type="button" className={`race-row class-row${c.name === chosen ? ' me' : ''}`} aria-pressed={c.name === chosen} onClick={() => onChoose(c.name)}>
+              <span className="race-place">{c.solved > 0 ? c.place : '–'}</span>
+              <span className="avatar sm">{c.name.slice(0, 3)}</span>
+              <span className="race-name">
+                <b>Class {c.name}</b>
+                <small>{c.name === mine ? 'Your class · ' : ''}{c.taking_part}/{c.students} taking part</small>
+              </span>
+              <span className="race-track" aria-hidden="true"><span className="race-fill" style={{ width: `${(c.average / top) * 100}%` }} /></span>
+              <span className="race-num" title="Questions solved per student"><b>{c.average}</b><small>each</small></span>
+              <span className="race-num hide-sm" title="Questions solved by the whole class"><b>{c.solved}</b><small>solved</small></span>
+              <span className="race-num hide-sm" title="Share of marks earned"><b>{pct(c)}%</b><small>marks</small></span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export default function Competition() {
   const { user } = useAuth();
   const [filters, setFilters] = useState({ period: 'week', subject: '', class: '' });
+  const [view, setView] = useState('world'); // everybody, or class by class
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [updated, setUpdated] = useState(null);
@@ -97,6 +127,11 @@ export default function Competition() {
   }, [filters.period, filters.subject, filters.class]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k) => (v) => setFilters((f) => ({ ...f, [k]: v }));
+  // Classes opens on the student's own class, or for teachers on the class in first place.
+  const show = (next) => {
+    setView(next);
+    set('class')(next === 'classes' ? data?.my_class || data?.class_table?.[0]?.name || '' : '');
+  };
   const leaders = data?.leaders || [];
   const top = Math.max(1, ...leaders.map((r) => r.solved));
   const subjectName = data?.subjects.find((s) => s.id === data.subject)?.name.replace(/\s*\(.*\)$/, '') || 'All subjects';
@@ -110,6 +145,13 @@ export default function Competition() {
         </div>
         {updated && <span className="muted small live-note"><span className="live-dot" aria-hidden="true" /> Live · updates every 30 seconds</span>}
       </header>
+
+      <div className="seg comp-view" role="group" aria-label="Competition">
+        {[['world', 'Worldwide'], ['classes', 'Classes']].map(([k, label]) => (
+          <button key={k} type="button" className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => show(k)} disabled={!data}>{label}</button>
+        ))}
+      </div>
+      <p className="muted small">{view === 'world' ? 'Every student on Next Level.' : 'How each class is doing, and the ranking inside each class.'}</p>
 
       <div className="row comp-filters">
         <div className="seg" role="group" aria-label="Time period">
@@ -126,15 +168,6 @@ export default function Competition() {
                 {data.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
-            {data.classes.length > 0 && (
-              <label className="inline-field">
-                <span className="visually-hidden">Class</span>
-                <select value={filters.class} onChange={(e) => set('class')(e.target.value)}>
-                  <option value="">Every class</option>
-                  {data.classes.map((c) => <option key={c} value={c}>Class {c}</option>)}
-                </select>
-              </label>
-            )}
           </>
         )}
       </div>
@@ -144,6 +177,11 @@ export default function Competition() {
 
       {data && (
         <>
+          {view === 'classes' && (data.class_table?.length
+            ? <ClassTable rows={data.class_table} mine={data.my_class} chosen={filters.class} onChoose={set('class')} />
+            : <p className="muted">No classes yet.</p>)}
+          {view === 'classes' && filters.class && <h2>Inside class {filters.class}</h2>}
+
           {isStudent(user) && <MyStanding me={data.me} leaders={leaders} period={data.period} />}
 
           <div className="stats comp-stats">

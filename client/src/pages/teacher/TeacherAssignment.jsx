@@ -132,7 +132,9 @@ export default function TeacherAssignment() {
                       return <td key={q.id}>{r ? <ScoreBadge awarded={r.awarded} marks={r.marks} /> : <span className="muted">—</span>}</td>;
                     })}
                     <td className="small">
-                      {s.submitted_at
+                      {s.disqualified_at
+                        ? <span className="badge bad" title={`Left the page on ${formatDate(s.disqualified_at)}`}>Disqualified</span>
+                        : s.submitted_at
                         ? <span className={`badge ${a.due_at && new Date(s.submitted_at) > new Date(a.due_at) ? 'warn' : 'ok'}`}>{formatDate(s.submitted_at)}</span>
                         : <span className="muted">{s.answered || s.started_at ? 'In progress' : 'Not started'}</span>}
                     </td>

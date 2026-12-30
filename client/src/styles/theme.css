@@ -170,3 +170,31 @@ ul.plain.class-totals { display: flex; flex-wrap: wrap; gap: 6px 32px; }
 .chapter-dot:hover { text-decoration: none; border-color: var(--accent); }
 .chapter-dot.part { background: var(--warn-soft); border-color: var(--here); }
 .chapter-dot.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* Who is in first place this week: slides in once after login. */
+.leader-notice {
+  position: fixed; top: 72px; right: 16px; z-index: 14; width: min(360px, calc(100vw - 24px));
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 10px 14px 16px;
+  background: var(--surface-solid); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  animation: leader-in .35s ease-out;
+}
+.leader-notice > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.leader-notice p { margin: 2px 0 6px; }
+.leader-cup { font-size: 1.7rem; line-height: 1.2; }
+@keyframes leader-in { from { opacity: 0; transform: translateY(-12px); } }
+@media (max-width: 640px) { .leader-notice { top: auto; bottom: 12px; right: 12px; } }
+@media (prefers-reduced-motion: reduce) { .leader-notice { animation: none; } }
+
+.leader-notice.news { width: min(420px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow-y: auto; }
+.leader-notice.news ul { margin: 6px 0 0; }
+.leader-notice.news ul:not(.plain) { padding-left: 18px; }
+.leader-notice.news li { margin-bottom: 6px; }
+.leader-notice.news ul + section, .leader-notice.news section + section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* Timed homework: the rules before Start, and the warning while the clock runs. */
+.stay-rules { margin: 14px 0; padding: 14px 16px; border: 2px solid var(--bad); border-radius: var(--radius); }
+.stay-rules p, .stay-rules ul { margin: 6px 0; }
+.stay-warning { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 60; width: min(420px, calc(100vw - 32px)); margin: 0; padding: 18px 20px; text-align: center; font-weight: 700; color: var(--bad); background: var(--surface-solid); border: 2px solid var(--bad); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+ol.race { padding: 0; }
+.race > li { list-style: none; margin: 0; }
+button.class-row { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }

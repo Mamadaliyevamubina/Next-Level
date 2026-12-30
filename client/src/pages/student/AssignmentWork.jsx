@@ -6,6 +6,7 @@ import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Icon from '../../components/Icon.jsx';
 import ClockBar from '../../components/Clock.jsx';
+import StayGuard from '../../components/StayGuard.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
@@ -99,6 +100,7 @@ export default function AssignmentWork() {
   return (
     <div className="stack-lg">
       <nav className="crumbs small"><Link to="/assignments">My assignments</Link> › {a.title}</nav>
+      {!locked && a.deadline && <StayGuard assignmentId={a.id} run={a.started_at} onCaught={load} />}
       {!locked && a.deadline && (
         <ClockBar title={a.title} deadline={a.deadline} serverTime={data.server_time} onTimeUp={timeUp}>
           <span className="exam-done">{answered} / {questions.length} answered</span>
@@ -112,7 +114,10 @@ export default function AssignmentWork() {
         <p className="muted small">From {a.teacher_name} · {answered} / {questions.length} answered · {earned} / {marks} marks</p>
         {a.instructions && <Markdown>{a.instructions}</Markdown>}
         {a.teacher_comment && <TeacherComment name={a.teacher_name}>{a.teacher_comment}</TeacherComment>}
-        {locked
+        {!locked && a.deadline && <p className="notice notice-box"><Icon name="lock" size={16} /> <span><b>Stay on this page.</b> If you open another tab, app or page, or lock your phone, you are disqualified.</span></p>}
+        {a.disqualified_at ? (
+          <p className="error" role="alert"><b>You were disqualified on {formatDate(a.disqualified_at)}</b> because you left the homework page while the clock was running. The answers you submitted are saved. If it was an accident, talk to your teacher.</p>
+        ) : locked
           ? <p className="ok-text">You handed this in on {formatDate(a.submitted_at)}. Ask your teacher if you need to change something.</p>
           : (
             <div className="row">
@@ -166,7 +171,7 @@ function TimedStart({ data, reload }) {
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
   const start = async () => {
-    if (!window.confirm(`Start now? You have ${a.time_limit_min} minutes, and the clock cannot be paused.`)) return;
+    if (!window.confirm(`Start now? You have ${a.time_limit_min} minutes, and the clock cannot be paused. If you leave the page, you are disqualified.`)) return;
     setStarting(true);
     try {
       await api(`/assignments/${a.id}/start`, { method: 'POST' });
@@ -189,6 +194,16 @@ function TimedStart({ data, reload }) {
           <li><Icon name="check" size={18} /> <span><b>Submit each answer when you finish it.</b> Your first try is your score.</span></li>
           <li><Icon name="lock" size={18} /> <span><b>When time is up, your homework is handed in by itself.</b> You can also hand it in earlier.</span></li>
         </ul>
+        <div className="stay-rules" role="note">
+          <b>⚠️ Warning: do not leave the page</b>
+          <p>After you press Start, you are <b>disqualified at once</b> if you:</p>
+          <ul>
+            <li>open another tab, window or app</li>
+            <li>go to another page, refresh, or close the page</li>
+            <li>lock your phone or answer a call</li>
+          </ul>
+          <p>Right-click, copy and paste are off. Turn on “Do not disturb” and charge your device before you start.</p>
+        </div>
         {error && <p className="error">{error}</p>}
         <div className="row">
           <button type="button" className="btn primary" onClick={start} disabled={starting}>{starting ? 'Starting…' : 'Start'} <Icon name="arrow" size={16} /></button>

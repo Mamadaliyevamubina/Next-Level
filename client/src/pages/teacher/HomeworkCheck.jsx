@@ -63,6 +63,7 @@ export default function HomeworkCheck() {
         </div>
       </section>
 
+      {student.disqualified_at && <p className="notice">Disqualified on {formatDate(student.disqualified_at)}: {student.name} left the page while the clock was running. You can still mark the answers, or reopen the homework on its page.</p>}
       {!student.submitted_at && <p className="notice">{student.name} has not handed this in yet. You can already check the answers below.</p>}
       {error && <p className="error" role="alert">{error}</p>}
 

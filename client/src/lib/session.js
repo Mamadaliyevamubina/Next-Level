@@ -4,6 +4,7 @@ const TOKEN = 'nl-token';
 const OWNER = 'nl-last-user'; // whose unfinished answers are in this browser
 const SHARED = 'nl-shared'; // set while (or after) somebody used it as a shared computer
 const ACTIVE = 'nl-active'; // when somebody last touched any tab
+export const LEADER_SEEN = 'nl-leader-seen'; // the pop-up with news was shown since this login
 const BYE = 'nl-bye'; // written at logout, so that the other tabs log out too
 
 export const getToken = () => sessionStorage.getItem(TOKEN) || localStorage.getItem(TOKEN);
@@ -34,6 +35,7 @@ export function keepLogin(token, userId, shared) {
 }
 
 function forgetToken() {
+  sessionStorage.removeItem(LEADER_SEEN);
   sessionStorage.removeItem(TOKEN);
   localStorage.removeItem(TOKEN);
 }
