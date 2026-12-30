@@ -133,3 +133,7 @@ button.topic-card { width: 100%; text-align: left; font: inherit; cursor: pointe
 .numeric-result.ok { color: var(--ok); }
 .numeric-result .icon { margin-top: 4px; }
 @media (max-width: 520px) { .numeric-name { flex-basis: 100%; } .numeric-final input { flex: 1 1 110px; width: auto; } .numeric-final input.numeric-unit { flex: 0 1 96px; width: 96px; } }
+
+/* An answer that cannot be typed in looks like it (components/Locked.jsx) */
+.answer textarea:read-only, .numeric :is(input, textarea):disabled { background: var(--surface2); cursor: not-allowed; }
+.locked { margin: 0; }

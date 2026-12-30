@@ -33,8 +33,8 @@ export default function TeacherNews() {
   if (news) {
     if (news.first.length) lines.push(['star', 'gold', '/competition', `${names(news.first.map((s) => s.name))} ${news.first.length === 1 ? 'is' : 'are'} first among your students this week: ${news.first[0].solved} solved.`]);
     const out = new Map();
-    for (const d of news.disqualified) out.set(d.id, { title: d.title, who: [...(out.get(d.id)?.who || []), d.name] });
-    for (const [id, d] of out) lines.push(['shield', 'bad', `/teacher/assignments/${id}`, `${names(d.who)} left “${d.title}” and ${d.who.length === 1 ? 'was' : 'were'} disqualified.`]);
+    for (const d of news.left || []) out.set(d.id, { title: d.title, who: [...(out.get(d.id)?.who || []), d.name] });
+    for (const [id, d] of out) lines.push(['shield', 'bad', `/teacher/assignments/${id}`, `${names(d.who)} left the page during “${d.title}”. You decide what to do.`]);
     if (news.handed_in.length > 2) lines.push(['check', 'ok', '/teacher/assignments', `Handed in since yesterday: ${names([...new Set(news.handed_in.map((a) => `“${a.title}”`))])}.`]);
     else for (const a of news.handed_in) lines.push(['check', 'ok', `/teacher/assignments/${a.id}`, `${students(a.students)} handed in “${a.title}” in the last day.`]);
     if (news.waiting) lines.push(['users', '', '/teacher?status=pending', `${students(news.waiting)} waiting for your approval.`]);

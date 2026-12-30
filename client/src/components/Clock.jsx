@@ -22,7 +22,7 @@ export function TimeLimitInput({ value, onChange, marks, suggested = suggestedMi
       {marks > 0 && String(value) !== String(suggested) && (
         <button type="button" className="btn sm" onClick={() => onChange(String(suggested))}><Icon name="clock" size={14} /> Use the suggested time: {suggested} minutes</button>
       )}
-      <p className="muted small">The clock starts when a student presses Start. When time is up, their work is handed in by itself. A student who leaves the page is disqualified.</p>
+      <p className="muted small">The clock starts when a student presses Start. When time is up, their work is handed in by itself. A student who leaves the page gets a warning, and you see it. You decide what happens.</p>
     </div>
   );
 }

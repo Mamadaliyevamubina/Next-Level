@@ -3,6 +3,13 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 3,
+    date: '30 December 2026',
+    items: [
+      ['shield', 'Leaving timed homework', 'Nobody is disqualified by the site any more. The student gets a warning, you see how often they left, and you decide.'],
+    ],
+  },
+  {
     id: 2,
     date: '30 December 2026',
     items: [
@@ -17,7 +24,7 @@ export const CHANGES = [
     date: '30 December 2026',
     items: [
       ['clock', 'Homework timer', 'When time is up, the homework is handed in by itself.'],
-      ['shield', 'Fair timed homework', 'A student who leaves the page is disqualified. Reopen gives a new try.'],
+      ['shield', 'Fair timed homework', 'You see which students left the page.'],
       ['check', 'Check page', 'See every homework answer, change the mark and write a comment.'],
       ['chart', 'Competition', 'Worldwide, and class against class.'],
       ['code', 'Full questions', 'Computer Science questions show the full original text.'],
