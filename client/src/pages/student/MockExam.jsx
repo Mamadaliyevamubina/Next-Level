@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
-import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
+import Choice, { isChoice } from '../../components/Choice.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
-import { CODE_TYPES, Figures, isContextFigure } from '../study/Question.jsx';
+import { CODE_TYPES, QuestionContext, QuestionPart } from '../study/Question.jsx';
+import { fmtClock } from '../../components/Clock.jsx';
 import { formatDate } from './MyAssignments.jsx';
 
 // Student: a mock exam, sat like the real one. Start → the clock runs → answers save as you type →
@@ -64,14 +65,6 @@ function StartScreen({ data, reload }) {
     </div>
   );
 }
-
-const fmtClock = (ms) => {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
-};
 
 function Exam({ data, reload }) {
   const { assignment: a, questions } = data;
@@ -159,8 +152,6 @@ function Exam({ data, reload }) {
 
       <ol className="plain exam-paper">
         {questions.map((q, i) => {
-          const ctx = (q.figures || []).filter(isContextFigure);
-          const part = (q.figures || []).filter((f) => !isContextFigure(f));
           const st = status[q.id];
           return (
             <li key={q.id} id={`q${i + 1}`} className="card exam-q">
@@ -168,8 +159,8 @@ function Exam({ data, reload }) {
                 <h2>Question {i + 1}</h2>
                 <span className="muted small">{q.exam_label} · Q{q.label}</span>
               </header>
-              {ctx.length ? <Figures list={ctx} alt={q.context_note} /> : q.context_note ? <Markdown>{q.context_note}</Markdown> : null}
-              {part.length ? <Figures list={part} alt={q.prompt} /> : <Markdown>{promptOf(q)}</Markdown>}
+              <QuestionContext q={q} />
+              <QuestionPart q={q} />
               <MarksTag marks={q.marks} />
               <div className="answer">
                 <span className="row spread small">
@@ -251,7 +242,8 @@ function MockResults({ data }) {
               </header>
               <details>
                 <summary>Show the question</summary>
-                {(q.figures || []).length ? <Figures list={q.figures} alt={q.prompt} /> : <Markdown>{promptOf(q)}</Markdown>}
+                <QuestionContext q={q} />
+                <QuestionPart q={q} />
               </details>
               <div>
                 <span className="muted small">Your answer</span>

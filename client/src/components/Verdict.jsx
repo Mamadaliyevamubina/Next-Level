@@ -15,6 +15,7 @@ function Score({ awarded, marks }) {
 
 // Which try this was, and the score that counts. Only the first try does: the answer is shown after it.
 function TryNote({ awarded, marks, tryNo, first }) {
+  if (tryNo === 1 && first?.marked_by === 'teacher') return <p className="try-note"><b>Your teacher checked this.</b> This is your score.</p>;
   if (!tryNo || !first) return null;
   return tryNo === 1
     ? <p className="try-note"><b>This is your score.</b> It is saved for your teacher and cannot be changed. You can try again for practice.</p>

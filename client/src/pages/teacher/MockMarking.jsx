@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
-import { CODE_TYPES, Figures, isContextFigure } from '../study/Question.jsx';
+import { CODE_TYPES, QuestionContext, QuestionPart } from '../study/Question.jsx';
 import { formatDate } from '../student/MyAssignments.jsx';
 
 // Teacher: mark one student's mock exam. Every answer opens with the AI's suggested mark and ticked points;
@@ -149,8 +149,6 @@ function MarkQuestion({ n, q, disabled, onSave }) {
     }
   };
 
-  const ctxFigs = (q.figures || []).filter(isContextFigure);
-  const partFigs = (q.figures || []).filter((f) => !isContextFigure(f));
   const answer = (q.answer || '').trim();
   const source = teacherMarked ? 'Your mark' : q.ai_mark !== null ? 'AI suggestion' : q.ai_error ? 'AI could not mark this' : answer ? 'Waiting for the AI' : 'No answer';
 
@@ -163,8 +161,8 @@ function MarkQuestion({ n, q, disabled, onSave }) {
 
       <details className="mark-prompt">
         <summary>Show the question</summary>
-        {ctxFigs.length ? <Figures list={ctxFigs} alt={q.context_note} /> : q.context_note ? <Markdown>{q.context_note}</Markdown> : null}
-        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <Markdown>{q.prompt}</Markdown>}
+        <QuestionContext q={q} />
+        <QuestionPart q={q} />
         <MarksTag marks={q.marks} />
       </details>
 
@@ -211,14 +209,14 @@ function MarkQuestion({ n, q, disabled, onSave }) {
   );
 }
 
-function OverallComment({ initial, onSave }) {
+export function OverallComment({ initial, onSave, placeholder = 'What went well and what to work on next. The student sees this with their results.' }) {
   const [text, setText] = useState(initial || '');
   const [state, setState] = useState('');
   return (
     <section className="card stack">
       <h2>Overall comment</h2>
       <textarea rows={3} value={text} onChange={(e) => { setText(e.target.value); setState(''); }}
-        placeholder="What went well and what to work on next. The student sees this with their results." />
+        placeholder={placeholder} />
       <div className="row">
         <button type="button" className="btn" onClick={async () => { setState('saving'); try { await onSave(text); setState('saved'); } catch (e) { setState(e.message); } }}>
           {state === 'saving' ? 'Saving…' : 'Save comment'}

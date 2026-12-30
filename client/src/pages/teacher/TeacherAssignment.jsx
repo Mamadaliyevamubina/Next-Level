@@ -6,6 +6,7 @@ import Markdown from '../../components/Markdown.jsx';
 import Meter, { ScoreBadge } from '../../components/Meter.jsx';
 import { initials } from '../../components/Layout.jsx';
 import { Stat } from './Teacher.jsx';
+import { TimeLimitInput } from '../../components/Clock.jsx';
 import { StudentPicker } from './TeacherAssignments.jsx';
 import { formatDate } from '../student/MyAssignments.jsx';
 
@@ -73,7 +74,7 @@ export default function TeacherAssignment() {
               <div>
                 <h1>{a.title}</h1>
                 <p className="muted">
-                  {a.kind === 'mock' ? `Mock exam · ${a.time_limit_min} minutes` : 'Practice assignment'} · set by {a.teacher_name}
+                  {a.kind === 'mock' ? `Mock exam · ${a.time_limit_min} minutes` : `Practice assignment${a.time_limit_min ? ` · ${a.time_limit_min} minutes` : ''}`} · set by {a.teacher_name}
                   <br />{a.due_at ? `Due ${formatDate(a.due_at)}` : 'No due date'} · {questions.length} questions · {a.marks} marks
                 </p>
               </div>
@@ -133,11 +134,15 @@ export default function TeacherAssignment() {
                     <td className="small">
                       {s.submitted_at
                         ? <span className={`badge ${a.due_at && new Date(s.submitted_at) > new Date(a.due_at) ? 'warn' : 'ok'}`}>{formatDate(s.submitted_at)}</span>
-                        : <span className="muted">{s.answered ? 'In progress' : 'Not started'}</span>}
+                        : <span className="muted">{s.answered || s.started_at ? 'In progress' : 'Not started'}</span>}
                     </td>
                     <td>
                       <div className="row nowrap">
-                        {s.submitted_at && <button type="button" className="btn sm" onClick={() => reopen(s)} title="Let the student change their answers">Reopen</button>}
+                        {s.answered > 0 && (
+                          <Link to={`/teacher/assignments/${a.id}/check/${s.id}`} className={`btn sm ${s.submitted_at && s.checked < s.answered ? 'primary' : ''}`}
+                            title={`${s.checked} of ${s.answered} answers checked`}>{s.checked < s.answered ? 'Check' : 'Checked'}</Link>
+                        )}
+                        {s.submitted_at && <button type="button" className="btn sm" onClick={() => reopen(s)} title={a.time_limit_min ? 'Let the student continue, with a fresh clock' : 'Let the student change their answers'}>Reopen</button>}
                         <button type="button" className="btn sm ghost" onClick={() => remove(s)} title="Remove from this assignment"><Icon name="x" size={14} /></button>
                       </div>
                     </td>
@@ -167,16 +172,17 @@ export default function TeacherAssignment() {
 }
 
 function EditDetails({ assignment: a, onSave, onCancel }) {
-  const [form, setForm] = useState({ title: a.title, instructions: a.instructions, due_at: toLocalInput(a.due_at) });
+  const [form, setForm] = useState({ title: a.title, instructions: a.instructions, due_at: toLocalInput(a.due_at), minutes: a.time_limit_min || '' });
   const submit = (e) => {
     e.preventDefault();
-    onSave({ title: form.title, instructions: form.instructions, due_at: form.due_at ? new Date(form.due_at).toISOString() : null });
+    onSave({ title: form.title, instructions: form.instructions, due_at: form.due_at ? new Date(form.due_at).toISOString() : null, time_limit_min: form.minutes ? Number(form.minutes) : null });
   };
   return (
     <form className="stack" onSubmit={submit}>
       <div className="grid two">
         <label>Title<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
         <label>Due<input type="datetime-local" value={form.due_at} onChange={(e) => setForm({ ...form, due_at: e.target.value })} /></label>
+        <TimeLimitInput value={form.minutes} onChange={(minutes) => setForm({ ...form, minutes })} marks={a.marks} />
       </div>
       <label>Instructions<textarea rows={3} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} /></label>
       <div className="row">

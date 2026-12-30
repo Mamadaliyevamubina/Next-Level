@@ -46,6 +46,41 @@ export function Figures({ list, alt }) {
   );
 }
 
+// The introduction a question belongs to: its pictures, or its text when there are none. context_text is the part of
+// the text that the pictures do not show: the opening of the question goes before a picture of the lettered part
+// (-ctx-), the text of the lettered part after a picture of the opening (-stem-).
+export function QuestionContext({ q }) {
+  const list = (q.figures || []).filter(isContextFigure);
+  if (hasWords(q)) return <Figures list={list} alt="The introduction to the question" />;
+  if (!list.length) return q.context_note ? <Markdown>{q.context_note}</Markdown> : null;
+  const text = q.context_text ? <Markdown>{q.context_text}</Markdown> : null;
+  const after = list.some((f) => f.includes('-stem-'));
+  return <>{!after && text}<Figures list={list} alt={q.context_note} />{after && text}</>;
+}
+
+// A Level Computer Science shows the original question as a picture. Its text in the bank is a shorter version that also
+// says what earlier parts were about, so it stays available under the picture (open for Paper 4, answered in Python).
+const hasWords = (q) => (q.figures || []).some((f) => f.startsWith('figures/alevel/'));
+export const hasContext = (q) => (q.figures || []).some(isContextFigure) || Boolean(q.context_note && !hasWords(q));
+
+// The question itself: its pictures, or its text when there are none.
+export function QuestionPart({ q, children }) {
+  const figs = (q.figures || []).filter((f) => !isContextFigure(f));
+  if (!figs.length) return <><Markdown>{promptOf(q)}</Markdown>{children}</>;
+  return (
+    <>
+      <Figures list={figs} alt={q.prompt} />
+      {hasWords(q) && (
+        <details className="question-words" open={q.answer_type === 'code'}>
+          <summary>The question in short, as text</summary>
+          {q.context_note && <Markdown>{q.context_note}</Markdown>}
+          <Markdown>{promptOf(q)}</Markdown>
+        </details>
+      )}
+    </>
+  );
+}
+
 // The mark scheme's model answer. When it is a picture, the picture is the answer: its text goes in the
 // alt text instead of being printed again underneath.
 export function ModelAnswer({ item, code, open = false }) {
@@ -86,8 +121,6 @@ function QuestionView({ data, setData }) {
   const attempts = data.attempts || [];
   const strip = data.strip || []; // older servers do not send the strip of questions
   const position = strip.findIndex((s) => s.id === q.id);
-  const ctxFigs = (q.figures || []).filter(isContextFigure);
-  const partFigs = (q.figures || []).filter((f) => !isContextFigure(f));
   const navigate = useNavigate();
   // attempts are newest first. The first try is the score; a question that was tried opens on it, unless a draft is waiting.
   const first = attempts[attempts.length - 1];
@@ -232,15 +265,15 @@ function QuestionView({ data, setData }) {
         <p className="q-sub">{q.exam_label} · Q{q.label}</p>
       </header>
 
-      {(q.context_note || ctxFigs.length > 0) && (
+      {hasContext(q) && (
         <div className="card context">
-          {ctxFigs.length ? <Figures list={ctxFigs} alt={q.context_note} /> : <Markdown>{q.context_note}</Markdown>}
+          <QuestionContext q={q} />
         </div>
       )}
       <div className="card q-card">
         {/* An image of the whole part already shows the wording, so show only the image (wording kept as alt text). */}
         {/* A cropped figure already ends with the printed [n] tag. */}
-        {partFigs.length ? <Figures list={partFigs} alt={q.prompt} /> : <><Markdown>{promptOf(q)}</Markdown><MarksTag marks={q.marks} /></>}
+        <QuestionPart q={q}><MarksTag marks={q.marks} /></QuestionPart>
       </div>
 
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : (

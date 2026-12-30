@@ -1,21 +1,18 @@
 import Markdown from './Markdown.jsx';
-import { promptOf } from './Choice.jsx';
 import { MarksTag, isPageNotice, isSchemeHeading, withoutNotices } from './Marks.jsx';
-import { CODE_TYPES, Figures, ModelAnswer, isContextFigure } from '../pages/study/Question.jsx';
+import { CODE_TYPES, ModelAnswer, QuestionContext, QuestionPart, hasContext } from '../pages/study/Question.jsx';
 
 // The question as printed: the text or case study it belongs to, then the part itself.
 export function QuestionText({ q }) {
-  const context = (q.figures || []).filter(isContextFigure);
-  const part = (q.figures || []).filter((f) => !isContextFigure(f));
   return (
     <>
-      {(q.context_note || context.length > 0) && (
+      {hasContext(q) && (
         <div className="card context">
-          {context.length ? <Figures list={context} alt={q.context_note} /> : <Markdown>{q.context_note}</Markdown>}
+          <QuestionContext q={q} />
         </div>
       )}
       <div className="card">
-        {part.length ? <Figures list={part} alt={q.prompt} /> : <><Markdown>{promptOf(q)}</Markdown><MarksTag marks={q.marks} /></>}
+        <QuestionPart q={q}><MarksTag marks={q.marks} /></QuestionPart>
       </div>
     </>
   );

@@ -26,6 +26,7 @@ const StudentDetail = lazy(() => import('./pages/teacher/StudentDetail.jsx'));
 const MyAssignments = lazy(() => import('./pages/student/MyAssignments.jsx'));
 const AssignmentWork = lazy(() => import('./pages/student/AssignmentWork.jsx'));
 const TeacherAssignments = lazy(() => import('./pages/teacher/TeacherAssignments.jsx'));
+const HomeworkCheck = lazy(() => import('./pages/teacher/HomeworkCheck.jsx'));
 const TeacherAssignment = lazy(() => import('./pages/teacher/TeacherAssignment.jsx'));
 const MockMarking = lazy(() => import('./pages/teacher/MockMarking.jsx'));
 const AiSettings = lazy(() => import('./pages/admin/AiSettings.jsx'));
@@ -143,6 +144,7 @@ function AppRoutes() {
         {isTeacher(user) && <Route path="teacher/feedback" element={<AiFeedback />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id" element={<TeacherAssignment />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id/mark/:studentId" element={<MockMarking />} />}
+        {isTeacher(user) && <Route path="teacher/assignments/:id/check/:studentId" element={<HomeworkCheck />} />}
         {isStudent(user) && <Route path="assignments" element={<MyAssignments />} />}
         {isStudent(user) && <Route path="assignments/:id" element={<AssignmentWork />} />}
         {isAdmin(user) && <Route path="admin" element={<Admin />} />}

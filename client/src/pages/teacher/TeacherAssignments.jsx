@@ -6,6 +6,7 @@ import { isAdmin, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { usePapers } from '../../lib/papers.js';
 import { formatDate } from '../student/MyAssignments.jsx';
+import { TimeLimitInput, suggestedMinutes } from '../../components/Clock.jsx';
 
 // Teacher: every assignment they set, and a form to set a new one.
 export default function TeacherAssignments() {
@@ -77,8 +78,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
   const papers = usePapers();
   const [form, setForm] = useState({ title: '', instructions: '', due_at: '' });
   const [kind, setKind] = useState(startKind);
-  // Minutes for a mock exam: suggested from the marks picked (Cambridge papers allow about 1.2 minutes a mark)
-  // until the teacher types their own.
+  // The time limit. A mock exam uses the suggestion until the teacher types their own; homework has none unless they do.
   const [minutes, setMinutes] = useState('');
   const [picked, setPicked] = useState([]); // questions, in the order chosen
   const [studentIds, setStudentIds] = useState([]);
@@ -106,7 +106,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
           instructions: form.instructions,
           due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
           kind,
-          time_limit_min: kind === 'mock' ? Number(minutes || suggested) : undefined,
+          time_limit_min: kind === 'mock' ? Number(minutes || suggested) : minutes ? Number(minutes) : null,
           question_ids: picked.map((q) => q.id),
           student_ids: studentIds,
         },
@@ -119,7 +119,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
   };
 
   const totalMarks = picked.reduce((t, q) => t + (q.marks || 0), 0);
-  const suggested = Math.min(300, Math.max(5, Math.round(totalMarks * 1.2)));
+  const suggested = suggestedMinutes(totalMarks);
 
   return (
     <form className="card stack" onSubmit={submit}>
@@ -131,7 +131,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
       <p className="muted small">
         {kind === 'mock'
           ? 'Sat like the real exam: timed, no mark scheme and no marking while it runs. Answers lock when time is up. The AI suggests a mark for each answer, you confirm or change it, then release the results.'
-          : 'Students answer at their own pace and mark each answer themselves or with the AI marker.'}
+          : 'Students answer at their own pace, or against the clock if you set a time limit. The AI marker or the students mark each answer, and you can check it.'}
       </p>
       <div className="grid two">
         <label>Title<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={kind === 'mock' ? 'e.g. Paper 1 mock – March' : 'e.g. Week 5 – Networks quiz'} required /></label>
@@ -141,6 +141,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
             <span className="label-note">{totalMarks ? `${totalMarks} marks picked · suggested ${suggested} min` : 'Pick questions to get a suggestion'}</span>
           </label>
         )}
+        {kind === 'practice' && <TimeLimitInput value={minutes} onChange={setMinutes} marks={totalMarks} />}
         <label>Due <span className="label-note">(optional)</span><input type="datetime-local" value={form.due_at} onChange={(e) => setForm({ ...form, due_at: e.target.value })} /></label>
       </div>
       <label>Instructions <span className="label-note">(optional)</span>
