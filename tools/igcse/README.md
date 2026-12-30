@@ -33,6 +33,14 @@ cp data/chemistry-*.json ../next-level-backend/seed/                 # the backe
 cd ../next-level-backend && npm run db:setup
 ```
 
+## Physics: IGCSE 0625
+
+The same three commands build Physics with `0625` at the end (`phys-syllabus-0625.mjs`: Papers 2 and 4, 6 topics) and write
+`data/physics-paper2.json`, `physics-paper4.json` and `public/figures/physics/`. `phys-answers.mjs` reads the final answer and
+its unit from the mark scheme; answers it cannot read safely are written by hand in `FIXED`. Look through `audit.json` after
+every build, cut the empty space under the pictures on a Mac (`swiftc -O trim-figures.swift -o /tmp/trim && /tmp/trim ../../public/figures/physics/*.jpg`),
+copy the two files to the backend's `seed/` and run `node test/numbers.mjs` there.
+
 Check the downloads are real PDFs: the archive answers missing sittings with an HTML page saved under the PDF's name.
 Only files named `<syllabus>_<session>_qp_<variant>.pdf` are used, and each bank records its CAIE source.
 `db:setup` rejects any paper that is not a Cambridge paper of the right syllabus.

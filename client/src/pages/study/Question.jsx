@@ -9,6 +9,7 @@ import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import Picture from '../../components/Picture.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
+import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
 import { lineOfCode } from '../../lib/subjects.js';
@@ -130,8 +131,10 @@ function QuestionView({ data, setData }) {
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
   const [phase, setPhase] = useState(opened ? 'checked' : 'answer');
   const [shownId, setShownId] = useState(opened?.id); // the try whose result is on the page
+  const shown = attempts.find((a) => a.id === shownId);
   const tryNo = attempts.length - attempts.findIndex((a) => a.id === shownId);
   const choice = isChoice(q); // marked by the server, with or without the AI
+  const boxes = boxesOf(q); // a calculation: working, number and unit
   const [correct, setCorrect] = useState(opened ? opened.awarded >= opened.marks : null);
   const [checking, setChecking] = useState(false);
   const [ticked, setTicked] = useState(opened?.ticked || []);
@@ -184,6 +187,7 @@ function QuestionView({ data, setData }) {
       setPhase('checked');
     } catch (e) {
       setError(e.message);
+      if (boxes && !aiMarking && e.status === 503) setPhase('marking'); // the rules cannot settle it: the student compares the working
     } finally {
       setChecking(false);
     }
@@ -257,7 +261,7 @@ function QuestionView({ data, setData }) {
           <h1>{position >= 0 ? `Question ${position + 1} of ${strip.length}` : `${q.exam_label} · Q${q.label}`}</h1>
           <div className="q-tools">
             <span className="badge">{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span>
-            {q.subject_id && <Link to={`/notes/${q.subject_id}/${q.chapter}`} className="button small">Topic notes</Link>}
+            {q.has_notes && <Link to={`/notes/${q.subject_id}/${q.chapter}`} className="button small">Topic notes</Link>}
             <button type="button" className={`star ${q.bookmarked ? 'on' : ''}`} onClick={toggleBookmark} aria-pressed={!!q.bookmarked} title={q.bookmarked ? 'Remove from saved' : 'Save for later'}>
               <Icon name="star" size={16} /> {q.bookmarked ? 'Saved' : 'Save'}
             </button>
@@ -277,9 +281,11 @@ function QuestionView({ data, setData }) {
         <QuestionPart q={q}><MarksTag marks={q.marks} /></QuestionPart>
       </div>
 
-      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : (
+      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
+        <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
+      ) : (
         <label className="answer">
-          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} />}
+          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
           <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
           <textarea
             className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''}
@@ -297,18 +303,18 @@ function QuestionView({ data, setData }) {
       {phase === 'answer' && (
         <>
           <div className="row submit-row">
-            {(aiMarking || choice) && (
+            {(aiMarking || choice || boxes) && (
               <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
                 {checking ? 'Checking…' : 'Submit'}
               </button>
             )}
-            {data.self_marking && (
+            {data.self_marking && !(boxes && !aiMarking) && (
               <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
                 {aiMarking ? 'Mark it myself' : 'Submit'}
               </button>
             )}
             <span className="muted small">
-              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : !data.self_marking
+              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : boxes && !aiMarking ? 'The number and the unit are checked at once.' : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.' : !data.self_marking
                 ? 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
@@ -342,7 +348,7 @@ function QuestionView({ data, setData }) {
       {phase !== 'answer' && !q.scheme_hidden && !choice && (
         <div className={examiner ? 'marking-grid' : undefined}>
         <section className="card scheme">
-          {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} hint={hint} byAi tryNo={tryNo} first={first} />}
+          {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} hint={hint} byAi={shown?.marked_by !== 'auto'} tryNo={tryNo} first={first} />}
           <h2>Mark scheme</h2>
           <p className="muted small">
             {phase === 'checked' ? 'Ticked points are the ones your answer made.' : q.criteria.every(isPageNotice) ? 'Compare your answer with the model answer, then set your mark.' : 'Tick each point your answer clearly makes.'}
@@ -407,7 +413,7 @@ function QuestionView({ data, setData }) {
                     <ScoreBadge awarded={a.awarded} marks={a.marks} markedBy={a.marked_by} />
                   </summary>
                   <pre className="past">{a.answer || '(no answer written)'}</pre>
-                  {a.marked_by === 'ai' && <AiNotes text={a.ai_hint} />}
+                  {a.ai_hint && <AiNotes text={a.ai_hint} />}
                 </details>
               </li>
             ))}

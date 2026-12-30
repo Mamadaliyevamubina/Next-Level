@@ -115,3 +115,21 @@ button.topic-card { width: 100%; text-align: left; font: inherit; cursor: pointe
 .request-text { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .steps { margin: 0; padding-left: 20px; }
 .steps li + li { margin-top: 6px; }
+
+/* Problem solving: working, number and unit (components/NumericAnswer.jsx) */
+.numeric { display: grid; gap: 12px; }
+.numeric label { display: grid; gap: 6px; }
+.numeric-label { font-size: .875rem; }
+.numeric-label .muted, .numeric textarea { font-weight: 400; }
+.numeric textarea { resize: vertical; line-height: 1.55; border-radius: var(--radius-sm); padding: 14px 16px; }
+.numeric-symbols { display: flex; flex-wrap: wrap; gap: 4px; }
+.numeric-symbols button { min-width: 40px; min-height: 36px; padding: 0 9px; font-size: .95rem; font-weight: 500; }
+.numeric-final { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.numeric-name { font-weight: 600; }
+.numeric-final input { width: 170px; font-variant-numeric: tabular-nums; }
+.numeric-final input.numeric-unit { width: 120px; }
+.numeric-warning { flex-basis: 100%; font-size: .875rem; color: var(--bad); }
+.numeric-result { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-weight: 600; }
+.numeric-result.ok { color: var(--ok); }
+.numeric-result .icon { margin-top: 4px; }
+@media (max-width: 520px) { .numeric-name { flex-basis: 100%; } .numeric-final input { flex: 1 1 110px; width: auto; } .numeric-final input.numeric-unit { flex: 0 1 96px; width: 96px; } }

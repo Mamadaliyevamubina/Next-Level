@@ -2,22 +2,25 @@
 //   0620 IGCSE Chemistry: Papers 1–6 (Core and Extended)        → data/chemistry-paper<N>.json
 //   9701 AS & A Level Chemistry: Papers 1–5                      → data/chemistry-alevel-paper<N>.json
 //   9700 AS & A Level Biology: Papers 1–5                        → data/biology-alevel-paper<N>.json
+//   0625 IGCSE Physics: Papers 2 and 4 (Extended)                → data/physics-paper<N>.json
 // The papers, topics and topic rules of each syllabus are in chem-syllabus-<code>.mjs (bio-syllabus-9700.mjs for Biology).
 // Input is the output of extract-chem.mjs and render-pages.mjs.
-// Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700]
+// Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625]
 // Figures go to public/figures/chemistry (0620), chemistry-alevel (9701) or biology-alevel (9700); uses macOS sips.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { FIXED, parseFinal } from './phys-answers.mjs';
 
 const [jsonDir, pageDir, repo, syllabus = '0620'] = process.argv.slice(2);
-const SYLLABUS_FILES = { '0620': './chem-syllabus-0620.mjs', 9701: './chem-syllabus-9701.mjs', 9700: './bio-syllabus-9700.mjs' };
+const SYLLABUS_FILES = { '0620': './chem-syllabus-0620.mjs', 9701: './chem-syllabus-9701.mjs', 9700: './bio-syllabus-9700.mjs', '0625': './phys-syllabus-0625.mjs' };
 if (!repo || !SYLLABUS_FILES[syllabus]) {
-  console.error('Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700]');
+  console.error('Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625]');
   process.exit(1);
 }
 const SYL = await import(SYLLABUS_FILES[syllabus]);
 const { TOPICS, HINTS, FIG_DIR } = SYL;
+const PHYSICS = SYL.CODE === '0625';
 const figDir = path.join(repo, 'public', FIG_DIR);
 fs.mkdirSync(figDir, { recursive: true });
 
@@ -25,7 +28,10 @@ const SESSIONS = { m: 'Feb/March', s: 'May/June', w: 'Oct/Nov' };
 const PDF_URL = (name) => `https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/${name}.pdf`;
 
 // ---------- text helpers ----------
-const clean = (s) => s
+// Physics mark schemes print symbols in the Symbol font, which arrives as private characters (U+F0xx).
+const SYMBOL = { 28: '(', 29: ')', '2b': '+', '2d': '−', '3c': '<', '3d': '=', '3e': '>', 44: 'Δ', 51: 'Θ', 57: 'Ω', 61: 'α', 62: 'β', 67: 'γ', '6c': 'λ', '6d': 'μ', 70: 'π', 71: 'θ', 72: 'ρ', a3: '≤', ae: '→', b0: '°', b1: '±', b3: '≥', b4: '×', b5: '∝', b7: '• ', b8: '÷', bb: '≈', d6: '√', '5b': '[', '5d': ']', '7b': '{', '7d': '}', fc: '✓', e6: '(', e7: '', e8: '', f6: ')', f7: '', f8: '' };
+const symbols = (s) => (PHYSICS ? s.replace(/[\uf000-\uf0ff]/g, (c) => SYMBOL[(c.charCodeAt(0) - 0xf000).toString(16)] ?? ' ') : s);
+const clean = (raw) => symbols(raw)
   .replace(/[\u0000-\u0008]/g, ' ') // some 2023 papers use control characters as spaces
   .replace(//g, '→').replace(//g, '×').replace(//g, '°').replace(//g, '÷')
   .replace(/\s?/g, '• ').replace(//g, 'Δ').replace(//g, '%').replace(//g, '−').replace(//g, '+')
@@ -84,12 +90,18 @@ const skipPage = (lines) => {
 
 // ---------- figures ----------
 let figCount = 0;
+// The copyright notice under the last question is not part of it.
+const notices = {};
+function noticeAt(stem, page) {
+  notices[stem] ??= JSON.parse(fs.readFileSync(path.join(jsonDir, `${stem}.json`), 'utf8')).pages.map((p) => p.lines.find((l) => /^Permission to reproduce/.test(l.text))?.y);
+  return notices[stem][page] ? Math.floor((notices[stem][page] - 18) * 2) : Infinity;
+}
 function crop(stem, pageIdx, y0, y1, name, pageH, pageW) {
   const png = path.join(pageDir, `${stem}-${pageIdx + 1}.png`);
   if (!fs.existsSync(png)) return null;
   const scale = 2;
   const top = Math.max(0, Math.floor((y0 - 11) * scale));
-  const bottom = Math.min(Math.floor((pageH - (pageW > pageH ? 40 : 58)) * scale), Math.ceil((y1 + 6) * scale));
+  const bottom = Math.min(PHYSICS ? noticeAt(stem, pageIdx) : Infinity, Math.floor((pageH - (pageW > pageH ? 40 : 58)) * scale), Math.ceil((y1 + 6) * scale));
   const h = bottom - top;
   if (h < 40) return null;
   const out = path.join(figDir, `${name}.jpg`);
@@ -158,15 +170,19 @@ function parseMS(file) {
       const guidance = [];
       let marks = null;
       let label = null;
+      let code = null; // physics: A2, B1, C1, M1
       // Some mark schemes put "[1]" beside each marking point: drop it (each line is then one point).
       l.cells.filter((c) => !/^\[\d\]$/.test(c.text)).forEach((c, i) => {
         let t = c.text.replace(/\s*\[\d\]$/, '');
         if (i === 0 && c.x < 105) {
+          if (PHYSICS) t = t.replace(/^(\d{1,2}\s?\([a-h]\)(?:\s?\([ivx]+\))?)[12]\.?(?=\s|$)/, '$1');
           const m = t.match(LABEL);
           if (m) { label = normLabel(m[1]); t = m[2]; }
         }
         if (!t) return;
         if (c.x >= cols.marks - 30) {
+          const pm = PHYSICS && t.match(/^\(?([ABCM])\s?(\d)\)?(?:\s+(.*))?$/);
+          if (pm) { code = { kind: pm[1], n: Number(pm[2]) }; if (pm[3]) guidance.push(pm[3]); return; }
           const mm = t.match(/^(\d{1,2})(?:\s+(.*))?$/);
           if (mm && c.x < cols.marks + 60) { marks = Number(mm[1]); if (mm[2]) guidance.push(mm[2]); return; }
           if (cols.guidance || c.x > cols.marks + 60) { guidance.push(t); return; }
@@ -179,10 +195,18 @@ function parseMS(file) {
       if (!cur) continue;
       if (marks !== null && cur.marks === null) cur.marks = marks;
       if (answer.length) cur.lines.push({ cells: answer, y: l.y, page: pageIdx });
+      if (code) (cur.codes ||= []).push({ ...code, y: l.y, page: pageIdx });
       cur.guidance.push(...guidance);
       cur.segments.push({ page: pageIdx, y: l.y });
     }
   });
+  // An answer that is only a drawing has no text: its picture runs to the next row, or to the foot of the page.
+  if (PHYSICS) for (const e of Object.values(entries)) {
+    if (e.lines.length || !e.codes?.length) continue;
+    const c = e.codes[0];
+    const later = doc.pages[c.page].lines.map((l) => l.y).filter((y) => y > c.y + 20);
+    e.segments.push({ page: c.page, y: Math.min(...later, 540) - 18 });
+  }
   // Where answer text starts (x ≈ 127); lines indented well past it are cells of a drawn table.
   const xs = {};
   for (const e of Object.values(entries)) for (const l of e.lines) for (const c of l.cells) if (c.x > 100 && c.x < 200) xs[Math.round(c.x)] = (xs[Math.round(c.x)] || 0) + 1;
@@ -276,6 +300,76 @@ function bioCriteria(entry, base) {
   };
 }
 
+// Physics (0625): each row of the mark scheme has a code. B1: a mark of its own. A2: a correct final answer gets both
+// marks; the C1 rows under it are the marks for working when the final answer is wrong. M1: needed before the A mark.
+// The working is listed first and the final answer last, so that the points add up to the marks.
+function physicsCriteria(entry, marks) {
+  const at = (p) => p.page * 10000 + p.y;
+  const codes = (entry.codes || []).slice().sort((a, b) => at(a) - at(b));
+  if (!codes.length) return null;
+  const blocks = codes.map((c) => ({ ...c, rows: [] }));
+  let figure = false;
+  for (const l of [...entry.lines].sort((a, b) => at(a) - at(b))) {
+    let k = 0;
+    while (k + 1 < blocks.length && at(blocks[k + 1]) - 6 <= at(l)) k += 1;
+    const rows = blocks[k].rows;
+    const last = rows[rows.length - 1];
+    if (l.cells.length > 1) figure = true;
+    // Pieces printed a little higher or lower belong to one line: a fraction, or text beside a bracket.
+    if (last && last.page === l.page && l.y - last.y < 9) { last.cells.push(...l.cells); last.tall = true; figure = true; } else rows.push({ page: l.page, y: l.y, cells: [...l.cells] });
+  }
+  const text = (row) => row.cells.sort((a, b) => a.x - b.x).map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim();
+  const criteria = [];
+  const finals = [];
+  const notes = [];
+  for (const b of blocks) {
+    const rows = b.rows.map(text).filter(Boolean).map((t) => t.replace(/\s*braille:.*$/i, ''));
+    if (!rows.length) continue;
+    // Nuclide notation comes apart in text: show the scheme itself.
+    if (rows.some((t) => /[⁰¹²³⁴-⁹]{2,}[₀-₉]|[₀-₉]{2,}|\d₈|= \+/.test(t))) figure = true;
+    if (b.kind === 'A' && finals.some((f) => f.text === rows.join(' '))) continue; // the same answer under "Alternative method"
+    if (b.kind === 'A') {
+      finals.push({ n: b.n, text: rows.join(' ') });
+      criteria.push({ point: `Final answer: ${rows.join(' ')}`, final: true });
+      continue;
+    }
+    const lead = /\b(any|one|two|three|four|max)\b.*(from|:)\s*:?$/i.test(rows[0]) && rows.length > 1 ? rows.shift() : null;
+    if (lead) notes.push(lead.replace(/:$/, ''));
+    const bulleted = rows.some((r) => /^•/.test(r));
+    const points = [];
+    for (const r of rows) {
+      const t = r.replace(/^•\s*/, '');
+      if (points.length && (bulleted ? !/^•/.test(r) : !lead)) points[points.length - 1] += ` ${t}`;
+      else points.push(t);
+    }
+    const item = points.map((point) => ({ point, working: b.kind === 'C' }));
+    // Working goes before the final answer it leads to.
+    const end = b.kind === 'C' && criteria.length && finals.length ? criteria.findLastIndex((c) => c.final) : -1;
+    if (end >= 0) criteria.splice(end, 0, ...item); else criteria.push(...item);
+  }
+  const total = codes.filter((c) => c.kind !== 'C').reduce((t, c) => t + c.n, 0);
+  if (marks && total > marks) notes.push(`The scheme gives alternative methods: any one of them, up to ${marks} marks`);
+  if (codes.some((c) => c.kind === 'C')) notes.push('A correct final answer with its unit gets all of its marks, even without the working');
+  return {
+    criteria: criteria.map((c) => ({ point: c.point, key_terms: [] })), headline: [], notes: [...new Set(notes)], figure, guidance: [], total, finals,
+    onlyFinal: codes.every((c) => c.kind === 'A' || c.kind === 'C'),
+  };
+}
+
+// The number(s) and unit(s) the site can check itself. full: a right number earns every mark, because the scheme has only
+// a final answer (A) and marks for the working towards it (C), or is one mark for the number alone.
+function physicsKey(id, part, parsed) {
+  if (id in FIXED) return FIXED[id];
+  const boxes = part.boxes || [];
+  if (!boxes.length) return null;
+  const single = !parsed.finals?.length && parsed.criteria.length === 1 && part.marks === 1;
+  const finals = single ? [parsed.criteria[0].point] : (parsed.finals || []).map((f) => f.text);
+  if (finals.length !== boxes.length) return null;
+  const accept = finals.map(parseFinal);
+  if (accept.some((a) => !a)) return null;
+  return { full: single || Boolean(parsed.onlyFinal), boxes: boxes.map((b, i) => ({ name: b.name, unit: b.unit, accept: accept[i] })) };
+}
+
 function guidanceNotes(list) {
   const text = list.join(' ').replace(/\s+/g, ' ').trim();
   if (!text) return [];
@@ -323,6 +417,9 @@ function parseQP(file) {
       if (!cur) continue;
       const mk = text.match(/\[(\d{1,2})\]\s*$/);
       if (mk) { cur.marks += Number(mk[1]); text = text.replace(/\s*\|?\s*\[(\d{1,2})\]\s*$/, ''); }
+      // "mass = ........ kg": an answer that is one number. Its name and printed unit make a box on the site.
+      const box = PHYSICS && text.match(/^(?:\([a-z]+\)\s*)?([^.=]{1,70}?)\s*=\s*[|\s]*[.…]{6,}\s*\|?\s*([^.…|]{0,16})$/);
+      if (box) (cur.boxes ||= []).push({ name: box[1].replace(/\|/g, ' ').trim(), unit: box[2].trim() });
       // Answer lines made of dots.
       const undotted = text.replace(/\.{6,}|…{3,}/g, ' ').replace(/\s+/g, ' ').trim();
       if (undotted.length < text.length - 5) {
@@ -460,7 +557,7 @@ function buildStructured(qpFile, ms, bank, meta) {
       continue;
     }
     meta.stats.matched += 1;
-    const parsed = SYL.CODE === '9700' ? bioCriteria(entry, ms.base) : msToCriteria(entry, ms.base);
+    const parsed = (PHYSICS && physicsCriteria(entry, part.marks)) || (SYL.CODE === '9700' ? bioCriteria(entry, ms.base) : msToCriteria(entry, ms.base));
     const answerFigures = [];
     if (parsed.figure || !parsed.criteria.length) {
       const byPage = {};
@@ -474,7 +571,7 @@ function buildStructured(qpFile, ms, bank, meta) {
     }
     let criteria = parsed.criteria;
     const partMarks = part.marks || entry.marks || 1;
-    if (parsed.figure && answerFigures.length && criteria.length < partMarks) {
+    if (!PHYSICS && parsed.figure && answerFigures.length && criteria.length < partMarks) {
       criteria = Array.from({ length: partMarks }, (_, k) => ({ point: `Marking point ${k + 1} in the mark scheme answer shown below`, key_terms: [] }));
     }
     if (!criteria.length && parsed.headline.length) criteria = parsed.headline.map((point) => ({ point, key_terms: [] }));
@@ -486,6 +583,10 @@ function buildStructured(qpFile, ms, bank, meta) {
     const marks = part.marks || entry.marks || criteria.length;
     const msText = [...parsed.headline, ...criteria.map((c) => c.point)].join(' ');
     const { chapter, subtopic } = classify(`${context}\n${prompt}`, msText, { fallback: qTopic[part.q], practical: meta.practical, focus: prompt, chapters: meta.chapters });
+    // The boxes for a number and its unit, when the answer is one (see client/src/lib/numbers.js).
+    const answerKey = PHYSICS ? physicsKey(id, part, parsed) : null;
+    // Read by check-physics.mjs: do the marks of the scheme add up to the marks of the question?
+    if (PHYSICS) meta.audit.push({ id, marks: part.marks, total: parsed.total ?? null, finals: parsed.finals || [], onlyFinal: !!parsed.onlyFinal, boxes: part.boxes || [], prompt, key: answerKey, points: criteria.map((c) => c.point) });
     bank.items.push({
       id,
       session: meta.sess,
@@ -497,7 +598,8 @@ function buildStructured(qpFile, ms, bank, meta) {
       subtopic,
       prompt,
       context_note: context,
-      answer_type: answerType(`${context}\n${prompt}`),
+      answer_type: answerKey ? 'calculation' : answerType(`${context}\n${prompt}`),
+      ...(answerKey && { answer_key: answerKey }),
       criteria,
       max_note: parsed.notes.join(' '),
       rejects: guidanceNotes([...entry.guidance, ...(parsed.guidance || [])]),
@@ -567,6 +669,7 @@ function buildMCQ(qpFile, ms, bank, meta) {
 // ---------- build ----------
 const banks = Object.fromEntries(Object.keys(SYL.PAPERS).map((p) => [p, { items: [], papers: {}, skipped: [] }]));
 const stats = { parts: 0, matched: 0 };
+const audit = [];
 const fileRe = new RegExp(`^${SYL.CODE}_[msw]\\d\\d_qp_[${Object.keys(SYL.PAPERS).join('')}]\\d\\.json$`);
 const files = fs.readdirSync(jsonDir).filter((f) => fileRe.test(f)
   && (!process.env.ONLY || process.env.ONLY.split(',').some((o) => f.includes(o)))).sort();
@@ -584,7 +687,7 @@ for (const qpFile of files) {
     continue;
   }
   const ms = parseMS(msFile);
-  const meta = { sess, variant, paper, code, examKey, stats, chapters: SYL.chaptersFor(paper), practical: SYL.PRACTICAL.has(paper) };
+  const meta = { sess, variant, paper, code, examKey, stats, audit, chapters: SYL.chaptersFor(paper), practical: SYL.PRACTICAL.has(paper) };
   if (SYL.MCQ.has(paper)) buildMCQ(qpFile, ms, bank, meta);
   else buildStructured(qpFile, ms, bank, meta);
 }
@@ -600,4 +703,5 @@ for (const [p, bank] of Object.entries(banks)) {
   summary[`p${p}`] = bank.items.length;
   summary[`skipped${p}`] = bank.skipped.length;
 }
+if (PHYSICS) fs.writeFileSync(path.join(jsonDir, '..', 'audit.json'), JSON.stringify(audit, null, 1));
 console.log(JSON.stringify(summary));
