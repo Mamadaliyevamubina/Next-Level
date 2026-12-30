@@ -6,6 +6,7 @@ import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
+import Locked from '../../components/Locked.jsx';
 import ClockBar from '../../components/Clock.jsx';
 import StayGuard from '../../components/StayGuard.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
@@ -115,9 +116,9 @@ export default function AssignmentWork() {
         <p className="muted small">From {a.teacher_name} · {answered} / {questions.length} answered · {earned} / {marks} marks</p>
         {a.instructions && <Markdown>{a.instructions}</Markdown>}
         {a.teacher_comment && <TeacherComment name={a.teacher_name}>{a.teacher_comment}</TeacherComment>}
-        {!locked && a.deadline && <p className="notice notice-box"><Icon name="lock" size={16} /> <span><b>Stay on this page.</b> If you open another tab, app or page, or lock your phone, you are disqualified.</span></p>}
+        {!locked && a.deadline && <p className="notice notice-box"><Icon name="lock" size={16} /> <span><b>Stay on this page.</b> {a.left_count > 0 ? `You left it ${a.left_count === 1 ? 'once' : `${a.left_count} times`}, and your teacher can see that.` : 'If you leave it, you get a warning and your teacher is told.'}</span></p>}
         {a.disqualified_at ? (
-          <p className="error" role="alert"><b>You were disqualified on {formatDate(a.disqualified_at)}</b> because you left the homework page while the clock was running. The answers you submitted are saved. If it was an accident, talk to your teacher.</p>
+          <p className="error" role="alert"><b>Your homework was stopped on {formatDate(a.disqualified_at)}</b> because of leaving the page. The answers you submitted are saved. If it was an accident, talk to your teacher: they can open it again.</p>
         ) : locked
           ? <p className="ok-text">You handed this in on {formatDate(a.submitted_at)}. Ask your teacher if you need to change something.</p>
           : (
@@ -155,6 +156,7 @@ export default function AssignmentWork() {
             q={q}
             number={current + 1}
             locked={locked}
+            disqualified={Boolean(a.disqualified_at)}
             aiMarking={data.ai_marking}
             onSaved={saved}
             onNext={current < questions.length - 1 ? () => open(current + 1) : null}
@@ -172,7 +174,7 @@ function TimedStart({ data, reload }) {
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
   const start = async () => {
-    if (!window.confirm(`Start now? You have ${a.time_limit_min} minutes, and the clock cannot be paused. If you leave the page, you are disqualified.`)) return;
+    if (!window.confirm(`Start now? You have ${a.time_limit_min} minutes, and the clock cannot be paused. Stay on the page: if you leave it, your teacher is told.`)) return;
     setStarting(true);
     try {
       await api(`/assignments/${a.id}/start`, { method: 'POST' });
@@ -196,13 +198,14 @@ function TimedStart({ data, reload }) {
           <li><Icon name="lock" size={18} /> <span><b>When time is up, your homework is handed in by itself.</b> You can also hand it in earlier.</span></li>
         </ul>
         <div className="stay-rules" role="note">
-          <b>⚠️ Warning: do not leave the page</b>
-          <p>After you press Start, you are <b>disqualified at once</b> if you:</p>
-          <ul>
-            <li>open another tab, window or app</li>
-            <li>go to another page, refresh, or close the page</li>
-            <li>lock your phone or answer a call</li>
-          </ul>
+          <b>The rules: stay on this page until you finish</b>
+          <p>Leaving means: opening another tab, window or app, refreshing or closing the page, or locking your phone.</p>
+          <ol>
+            <li>If you leave, you see a <b>warning</b>. Your answers are safe and you can go on, but the clock does not stop.</li>
+            <li><b>Your teacher is told</b> how many times you left, and when.</li>
+            <li><b>Your teacher decides</b> what happens. They can stop your homework if you keep leaving or cheat.</li>
+          </ol>
+          <p>An accident, such as a phone call? Go on with your work, and tell your teacher afterwards.</p>
           <p>Right-click, copy and paste are off. Turn on “Do not disturb” and charge your device before you start.</p>
         </div>
         {error && <p className="error">{error}</p>}
@@ -218,7 +221,7 @@ function TeacherComment({ name = 'Your teacher', children }) {
   return <blockquote className="teacher-comment"><Icon name="users" size={16} /> <span><b>{name}:</b> {children}</span></blockquote>;
 }
 
-function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSaved, onNext }) {
+function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiMarking, onSaved, onNext }) {
   const code = CODE_TYPES.has(q.answer_type);
   const previous = q.my_attempt;
   const [answer, setAnswer] = useState(() => localStorage.getItem(draftKey(assignmentId, q.id)) ?? previous?.answer ?? '');
@@ -316,6 +319,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
         <MarksTag marks={q.marks} />
       </div>
 
+      {(phase === 'checked' || phase === 'saved') && <Locked reason={locked ? (disqualified ? 'left' : 'handed-in') : 'answered'} onRetry={retry} />}
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
       ) : (

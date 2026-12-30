@@ -7,6 +7,7 @@ import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints, setsOwnM
 import { ScoreBadge } from '../../components/Meter.jsx';
 import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
+import Locked from '../../components/Locked.jsx';
 import Picture from '../../components/Picture.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
@@ -281,6 +282,7 @@ function QuestionView({ data, setData }) {
         <QuestionPart q={q}><MarksTag marks={q.marks} /></QuestionPart>
       </div>
 
+      {(phase === 'checked' || phase === 'saved') && <Locked onRetry={retry} />}
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
       ) : (
