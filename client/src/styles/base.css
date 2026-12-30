@@ -389,6 +389,10 @@ pre.past { white-space: pre-wrap; background: var(--surface2); border: 1px solid
 }
 .score { display: grid; gap: 4px; }
 .work-question { min-width: 0; scroll-margin-top: 80px; }
+.work-question.timed { scroll-margin-top: 170px; }
+.stack-sm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; min-width: 0; }
+.stack-sm .btn { white-space: normal; text-align: left; }
+.stack-sm label { width: 100%; }
 .score.row { display: flex; gap: 8px; }
 .score p { margin: 0; }
 code, pre, .mono, textarea.mono { font-variant-ligatures: none; }

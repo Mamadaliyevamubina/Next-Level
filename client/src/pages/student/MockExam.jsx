@@ -6,6 +6,7 @@ import Choice, { isChoice } from '../../components/Choice.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
 import { CODE_TYPES, QuestionContext, QuestionPart } from '../study/Question.jsx';
+import { fmtClock } from '../../components/Clock.jsx';
 import { formatDate } from './MyAssignments.jsx';
 
 // Student: a mock exam, sat like the real one. Start → the clock runs → answers save as you type →
@@ -64,14 +65,6 @@ function StartScreen({ data, reload }) {
     </div>
   );
 }
-
-const fmtClock = (ms) => {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
-};
 
 function Exam({ data, reload }) {
   const { assignment: a, questions } = data;

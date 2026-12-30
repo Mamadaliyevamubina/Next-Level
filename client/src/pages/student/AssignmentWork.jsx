@@ -5,6 +5,7 @@ import Markdown from '../../components/Markdown.jsx';
 import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Icon from '../../components/Icon.jsx';
+import ClockBar from '../../components/Clock.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
@@ -34,6 +35,8 @@ export default function AssignmentWork() {
     return <MockExam key={stage} initial={data} reload={load} />;
   }
 
+  if (data.to_start) return <TimedStart data={data} reload={load} />;
+
   const { assignment: a, questions } = data;
   const locked = Boolean(a.submitted_at);
   const answered = questions.filter((q) => q.my_attempt).length;
@@ -46,6 +49,26 @@ export default function AssignmentWork() {
   const saved = (attempt) => {
     if (!q.my_attempt) setData({ ...data, questions: questions.map((x, i) => (i === current ? { ...x, my_attempt: attempt } : x)) });
     return load();
+  };
+
+  // The clock has run out: send the answers that were typed but not submitted, then hand in. The server gives this
+  // half a minute, and hands the homework in by itself when the student is away.
+  const timeUp = async () => {
+    if (locked) return;
+    setSubmitting(true);
+    const typed = questions.filter((x) => !x.my_attempt).map((x) => [x, localStorage.getItem(draftKey(id, x.id))]).filter(([, t]) => t?.trim());
+    const sent = await Promise.allSettled(typed.map(([x, answer]) => api(`/assignments/${id}/questions/${x.id}/${x.self_marking ? 'attempts' : 'check'}`, {
+      method: 'POST', body: x.self_marking ? { answer, ticked: [], awarded: 0 } : { answer },
+    }).then(() => localStorage.removeItem(draftKey(id, x.id)))));
+    const lost = sent.filter((s) => s.status === 'rejected').length;
+    try {
+      await api(`/assignments/${id}/submit`, { method: 'POST' }).catch((e) => { if (!/already handed in/i.test(e.message)) throw e; });
+      setError(lost ? `Time is up. ${lost} answer${lost === 1 ? '' : 's'} could not be sent: tell your teacher.` : '');
+    } catch (e) {
+      setError(e.message);
+    }
+    await load();
+    setSubmitting(false);
   };
 
   // On a phone the question is below the list, so go to it; otherwise a tap in the list seems to do nothing.
@@ -76,6 +99,11 @@ export default function AssignmentWork() {
   return (
     <div className="stack-lg">
       <nav className="crumbs small"><Link to="/assignments">My assignments</Link> › {a.title}</nav>
+      {!locked && a.deadline && (
+        <ClockBar title={a.title} deadline={a.deadline} serverTime={data.server_time} onTimeUp={timeUp}>
+          <span className="exam-done">{answered} / {questions.length} answered</span>
+        </ClockBar>
+      )}
       <section className="card">
         <div className="row spread">
           <h1>{a.title}</h1>
@@ -114,9 +142,9 @@ export default function AssignmentWork() {
         </aside>
 
         {q && (
-          <div ref={work} className="work-question">
+          <div ref={work} className={`work-question ${a.deadline ? 'timed' : ''}`}>
           <AssignmentQuestion
-            key={q.id}
+            key={`${q.id}-${locked}`}
             assignmentId={a.id}
             q={q}
             number={current + 1}
@@ -128,6 +156,44 @@ export default function AssignmentWork() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// Homework with a time limit: the clock and the questions wait for the student to press Start.
+function TimedStart({ data, reload }) {
+  const { assignment: a, to_start: size } = data;
+  const [error, setError] = useState('');
+  const [starting, setStarting] = useState(false);
+  const start = async () => {
+    if (!window.confirm(`Start now? You have ${a.time_limit_min} minutes, and the clock cannot be paused.`)) return;
+    setStarting(true);
+    try {
+      await api(`/assignments/${a.id}/start`, { method: 'POST' });
+      await reload();
+    } catch (e) {
+      setError(e.message);
+      setStarting(false);
+    }
+  };
+  const due = dueStatus(a);
+  return (
+    <div className="stack-lg mock">
+      <nav className="crumbs small"><Link to="/assignments">My assignments</Link> › {a.title}</nav>
+      <section className="card hero-card">
+        <div className="row spread"><h1>{a.title}</h1><span className={`badge ${due.tone}`}>{due.text}</span></div>
+        <p className="muted">From {a.teacher_name} · {a.time_limit_min} minutes · {size.questions} questions · {size.marks} marks</p>
+        {a.instructions && <Markdown>{a.instructions}</Markdown>}
+        <ul className="mock-rules">
+          <li><Icon name="clock" size={18} /> <span><b>You have {a.time_limit_min} minutes.</b> The clock starts when you press Start and cannot be paused, even if you close the page.</span></li>
+          <li><Icon name="check" size={18} /> <span><b>Submit each answer when you finish it.</b> Your first try is your score.</span></li>
+          <li><Icon name="lock" size={18} /> <span><b>When time is up, your homework is handed in by itself.</b> You can also hand it in earlier.</span></li>
+        </ul>
+        {error && <p className="error">{error}</p>}
+        <div className="row">
+          <button type="button" className="btn primary" onClick={start} disabled={starting}>{starting ? 'Starting…' : 'Start'} <Icon name="arrow" size={16} /></button>
+        </div>
+      </section>
     </div>
   );
 }

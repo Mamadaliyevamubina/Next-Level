@@ -82,7 +82,7 @@ function AssignmentList({ title, items }) {
                   <>
                     <Meter earned={a.earned} available={a.answered ? a.marks : 0} />
                     <span className="muted small">
-                      <Icon name="list" size={14} /> {a.answered} / {a.questions} questions answered · {a.earned} / {a.marks} marks · from {a.teacher_name}
+                      <Icon name="list" size={14} /> {a.answered} / {a.questions} questions answered · {a.earned} / {a.marks} marks{a.time_limit_min ? ` · ${a.time_limit_min} minutes` : ''} · from {a.teacher_name}
                     </span>
                   </>
                 )}
