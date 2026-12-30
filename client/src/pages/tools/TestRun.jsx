@@ -185,7 +185,7 @@ function SelfMark({ test, q, change, user, auto = false }) {
       <h2>Mark scheme</h2>
       <p className="muted small">{busy ? 'The AI is comparing your answer with the mark scheme…' : byAi ? 'Ticked points are the ones your answer made.' : 'Tick each point your answer clearly makes.'}</p>
       <Scheme q={q} ticked={ticked} onToggle={byAi || busy ? undefined : toggle} />
-      {ai && !byAi && <div className="row"><button type="button" className="btn" onClick={askAi} disabled={busy}>{busy ? 'Checking…' : 'Let AI mark it'}</button><span className="muted small">AI (Claude) reads your answer and tells you what to improve. It can make mistakes. Do not write personal details.</span></div>}
+      {ai && !byAi && <div className="row"><button type="button" className="btn" onClick={askAi} disabled={busy}>{busy ? 'Checking…' : 'Let AI mark it'}</button><span className="muted small">AI reads your answer and tells you what to improve. It can make mistakes. Do not write personal details.</span></div>}
       {problem && <p className="error">{problem}</p>}
       <AiNotes text={test.notes?.[q.id]} />
       {byAi ? <p><b>Your mark: {mark} / {q.marks}</b></p> : !busy && (

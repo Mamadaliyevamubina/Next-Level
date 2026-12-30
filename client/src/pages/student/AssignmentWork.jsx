@@ -249,7 +249,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
             )}
             <span className="muted small">
               {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : !q.self_marking
-                ? 'AI (Claude) compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
+                ? 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
                   : 'You will tick the mark-scheme points your answer covers.'}
