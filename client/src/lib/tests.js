@@ -17,10 +17,11 @@ const LENGTH = {
   21: [45, 40], 22: [45, 40], 23: [75, 80], 24: [75, 80], 25: [75, 40], 26: [60, 40], 32: [45, 40], 34: [75, 80],
   41: [75, 40], 42: [75, 60], 43: [120, 40], 44: [120, 100], 45: [75, 30],
   51: [75, 40], 52: [75, 60], 53: [120, 40], 54: [120, 100], 55: [75, 30],
-  61: [75, 40], 62: [90, 60], 63: [60, 40], 71: [60, 30], 72: [120, 60],
+  61: [75, 40], 62: [90, 60], 63: [60, 40], 71: [60, 30], 72: [120, 60], 82: [120, 100], 84: [120, 100],
 };
-// Economics and Business were shorter or longer before the 2023 syllabus.
-const lengthOf = (paper, year = 23) => (paper === 72 && year < 23 ? [90, 40] : LENGTH[paper] || [60, 40]);
+// Economics and Mathematics changed with a new syllabus: the lengths before 2023 and before 2025.
+const BEFORE = { 72: [23, [90, 40]], 82: [25, [90, 70]], 84: [25, [150, 130]] };
+const lengthOf = (paper, year = 99) => (year < BEFORE[paper]?.[0] ? BEFORE[paper][1] : LENGTH[paper] || [60, 40]);
 export const fullMarks = (paper, exam) => lengthOf(paper, Number(exam.slice(1, 3)))[1];
 export const examMinutes = (paper, exam) => lengthOf(paper, Number(exam.slice(1, 3)))[0];
 export const minutesFor = (questions) => Math.max(5, Math.round(questions.reduce((t, q) => t + (q.marks * lengthOf(q.paper)[0]) / lengthOf(q.paper)[1], 0)));

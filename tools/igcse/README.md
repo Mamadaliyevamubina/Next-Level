@@ -41,6 +41,18 @@ its unit from the mark scheme; answers it cannot read safely are written by hand
 every build, cut the empty space under the pictures on a Mac (`swiftc -O trim-figures.swift -o /tmp/trim && /tmp/trim ../../public/figures/physics/*.jpg`),
 copy the two files to the backend's `seed/` and run `node test/numbers.mjs` there.
 
+## Mathematics: IGCSE 0580
+
+Mathematics papers are laid out differently, so they have their own reader. `extract-maths.mjs` turns each PDF into text with
+positions and page images, `maths-text.mjs` puts fractions, powers and roots back together, and
+
+```bash
+node build-maths-bank.mjs <json folder> <page folder>   # data/maths-paper2.json, maths-paper4.json, public/figures/maths/
+```
+
+It stops with a warning when the marks of a paper do not add up. `maths-answers.mjs` reads the final answers; the ones it
+cannot read safely are in `maths-fixes.mjs`. Copy the two files to the backend's `seed/` and run `node test/maths.mjs` there.
+
 Check the downloads are real PDFs: the archive answers missing sittings with an HTML page saved under the PDF's name.
 Only files named `<syllabus>_<session>_qp_<variant>.pdf` are used, and each bank records its CAIE source.
 `db:setup` rejects any paper that is not a Cambridge paper of the right syllabus.

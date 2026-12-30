@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { markNumbers } from '../../lib/numbers.js';
 import NumericAnswer, { NumberResult, boxesOf } from '../../components/NumericAnswer.jsx';
+import PaperAnswer, { isDrawing } from '../../components/PaperAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
@@ -258,9 +259,9 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
 
       {choice ? <Choice value={answer} onChange={pick} disabled={phase === 'saved'} right={phase === 'saved' ? it.final_answer.trim() : undefined} /> : boxesOf(it) ? (
         <NumericAnswer boxes={boxesOf(it)} value={answer} onChange={setAnswer} disabled={phase !== 'answer'} prompt={it.prompt} />
-      ) : (
+      ) : isDrawing(it) ? <PaperAnswer value={answer} onChange={setAnswer} disabled={phase !== 'answer'} /> : (
         <label className="answer">
-          {phase === 'answer' && <MarksHint marks={it.marks} type={it.answer_type} prompt={it.prompt} />}
+          {phase === 'answer' && <MarksHint id={it.id} marks={it.marks} type={it.answer_type} prompt={it.prompt} />}
           <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
           <textarea className={code ? 'mono' : ''} rows={code ? 14 : 7} value={answer} onChange={(e) => setAnswer(e.target.value)}
             readOnly={phase !== 'answer'} spellCheck={!code} />
@@ -280,7 +281,7 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
         <div className="row">
           <button type="button" className="primary" onClick={mark}>Mark my answer</button>
           {next && <button type="button" onClick={() => go(next)}>Skip</button>}
-          <span className="muted small">You will tick the mark-scheme points your answer makes. <Link to="/login">Log in</Link> to have the AI mark it instead.</span>
+          <span className="muted small">You will tick the mark-scheme points your answer makes.{!isDrawing(it) && <> <Link to="/login">Log in</Link> to have the AI mark it instead.</>}</span>
         </div>
       )}
 

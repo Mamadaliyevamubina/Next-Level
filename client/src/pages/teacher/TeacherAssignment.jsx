@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import Meter, { ScoreBadge } from '../../components/Meter.jsx';
 import { initials } from '../../components/Layout.jsx';
+import NotFinished, { isOver } from '../../components/NotFinished.jsx';
 import { Stat } from './Teacher.jsx';
 import { TimeLimitInput } from '../../components/Clock.jsx';
 import { StudentPicker } from './TeacherAssignments.jsx';
@@ -89,6 +90,8 @@ export default function TeacherAssignment() {
       </section>
       {error && <p className="error">{error}</p>}
 
+      <NotFinished a={a} students={students} total={questions.length} />
+
       {a.kind === 'mock' ? <MockResults a={a} students={students} run={run} onReopen={reopen} onRemove={remove} /> : (<>
       <div className="stats">
         <Stat icon="users" value={students.length} label="students given this" />
@@ -136,7 +139,7 @@ export default function TeacherAssignment() {
                         ? <span className="badge bad" title={`Left the page on ${formatDate(s.disqualified_at)}`}>Disqualified</span>
                         : s.submitted_at
                         ? <span className={`badge ${a.due_at && new Date(s.submitted_at) > new Date(a.due_at) ? 'warn' : 'ok'}`}>{formatDate(s.submitted_at)}</span>
-                        : <span className="muted">{s.answered || s.started_at ? 'In progress' : 'Not started'}</span>}
+                        : <span className={isOver(a) ? 'badge bad' : 'muted'}>{s.answered || s.started_at ? (isOver(a) ? 'Not finished' : 'In progress') : 'Not started'}</span>}
                     </td>
                     <td>
                       <div className="row nowrap">
@@ -268,7 +271,7 @@ function MockResults({ a, students, run, onReopen, onRemove }) {
                         </Link>
                       </td>
                       <td>{s.class_name}</td>
-                      <td><span className={`badge ${s.submitted_at ? 'ok' : s.started_at ? 'warn' : ''}`}>{status}</span>{s.submitted_at && <span className="muted small"> {formatDate(s.submitted_at)}</span>}</td>
+                      <td><span className={`badge ${s.submitted_at ? 'ok' : isOver(a) ? 'bad' : s.started_at ? 'warn' : ''}`}>{status}</span>{s.submitted_at && <span className="muted small"> {formatDate(s.submitted_at)}</span>}</td>
                       <td className="num">{s.mock_answered ?? 0} / {total}</td>
                       <td>
                         {!s.submitted_at ? <span className="muted">—</span>

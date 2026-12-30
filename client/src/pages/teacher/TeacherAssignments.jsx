@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isAdmin, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
+import { isOver } from '../../components/NotFinished.jsx';
 import { usePapers } from '../../lib/papers.js';
 import { formatDate } from '../student/MyAssignments.jsx';
 import PastPaperPicker from '../../components/PastPaperPicker.jsx';
@@ -48,7 +49,7 @@ export default function TeacherAssignments() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Title</th><th>Type</th>{isAdmin(user) && <th>Teacher</th>}<th>Questions</th><th>Due</th><th>Started</th><th>Handed in</th><th>Set</th>
+                  <th>Title</th><th>Type</th>{isAdmin(user) && <th>Teacher</th>}<th>Questions</th><th>Due</th><th>Started</th><th>Handed in</th><th>Not finished</th><th>Set</th>
                 </tr>
               </thead>
               <tbody>
@@ -63,6 +64,7 @@ export default function TeacherAssignments() {
                     <td>{a.due_at ? formatDate(a.due_at) : <span className="muted">—</span>}</td>
                     <td>{a.started} / {a.students}</td>
                     <td><span className={`badge ${a.students && a.submitted === a.students ? 'ok' : ''}`}>{a.submitted} / {a.students}</span></td>
+                    <td>{!a.students ? <span className="muted">—</span> : a.unfinished ? <span className={`badge ${isOver(a) ? 'bad' : ''}`}>{a.unfinished} {a.unfinished === 1 ? 'student' : 'students'}</span> : <span className="badge ok">All finished</span>}</td>
                     <td className="muted small">{day(a.created_at)}</td>
                   </tr>
                 ))}

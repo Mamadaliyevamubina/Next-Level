@@ -6,6 +6,7 @@ import { api } from '../../lib/api.js';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import NumericAnswer, { NumberResult, boxesOf } from '../../components/NumericAnswer.jsx';
+import PaperAnswer, { isDrawing } from '../../components/PaperAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { QuestionText, Scheme } from '../../components/QuestionParts.jsx';
@@ -112,9 +113,9 @@ function Running({ test, questions, change, user }) {
         {isChoice(q) ? (
           <Choice value={answer} disabled={seen} right={seen ? q.final_answer.trim() : undefined}
             onChange={(l) => (test.exam ? setAnswer(answer === l ? '' : l) : show(l))} />
-        ) : boxesOf(q) ? <NumericAnswer boxes={boxesOf(q)} value={answer} onChange={setAnswer} disabled={seen} prompt={q.prompt} /> : (
+        ) : boxesOf(q) ? <NumericAnswer boxes={boxesOf(q)} value={answer} onChange={setAnswer} disabled={seen} prompt={q.prompt} /> : isDrawing(q) ? <PaperAnswer value={answer} onChange={setAnswer} disabled={seen} /> : (
           <label className="answer">
-            <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />
+            <MarksHint id={q.id} marks={q.marks} type={q.answer_type} prompt={q.prompt} />
             <span className="muted small">Your answer</span>
             <textarea className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''} rows={Math.min(14, 3 + q.marks)} value={answer} readOnly={seen} onChange={(e) => setAnswer(e.target.value)} />
           </label>
@@ -159,7 +160,7 @@ function SelfMark({ test, q, change, user, auto = false }) {
   };
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const ai = useAi(user);
+  const ai = useAi(user) && !isDrawing(q); // nobody but the student sees the paper
   const askAi = async () => {
     setBusy(true);
     setProblem('');
