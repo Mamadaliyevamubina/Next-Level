@@ -162,7 +162,7 @@ export default function TeacherAssignment() {
         <ol className="stack" style={{ paddingLeft: 20, margin: 0 }}>
           {questions.map((q) => (
             <li key={q.id}>
-              <Link to={`/question/${q.id}`}><b>{q.paper_label} · {q.exam_label} · Q{q.label}</b></Link>
+              <Link to={q.own ? `/teacher/uploads/${q.exam_code.slice(3)}` : `/question/${q.id}`}><b>{q.paper_label} · {q.exam_label} · Q{q.label}</b></Link>
               <span className="muted small"> · {q.marks} mark{q.marks === 1 ? '' : 's'} · {q.subtopic}</span>
               <br /><span className="muted small">{q.preview}</span>
             </li>

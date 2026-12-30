@@ -139,7 +139,7 @@ export default function StudentDetail() {
                   </summary>
                   <pre className="past">{r.answer || '(no answer written)'}</pre>
                   {r.ai_feedback && <p className="ai-note"><b>AI feedback</b>{r.ai_feedback}</p>}
-                  <Link to={`/question/${r.question_id}`} className="small"><Icon name="arrow" size={14} /> Open the question</Link>
+                  <Link to={r.question_id.startsWith('up-') ? `/teacher/uploads/${r.question_id.split('-')[1]}` : `/question/${r.question_id}`} className="small"><Icon name="arrow" size={14} /> Open the question</Link>
                 </details>
               </li>
             ))}

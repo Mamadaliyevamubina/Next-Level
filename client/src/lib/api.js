@@ -59,3 +59,17 @@ export async function api(path, { method = 'GET', body, keepalive = false } = {}
   }
   return data ?? {};
 }
+
+// Pictures travel as they are, not as JSON: the pages of a teacher's own exam file.
+async function pictureRequest(path, options) {
+  let res;
+  try {
+    res = await fetch(`${API_URL}/api${path}`, { cache: 'no-store', referrerPolicy: 'no-referrer', ...options, headers: { Authorization: `Bearer ${getToken()}`, ...options?.headers } });
+  } catch {
+    throw new ApiError(SERVER_DOWN, 0);
+  }
+  if (!res.ok) throw new ApiError((await res.json().catch(() => null))?.error || `Something went wrong (error ${res.status}). Try again.`, res.status);
+  return res;
+}
+export const picture = async (path) => (await pictureRequest(path)).blob();
+export const sendPicture = (path, blob) => pictureRequest(path, { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type } });
