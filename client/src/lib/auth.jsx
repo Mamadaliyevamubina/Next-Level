@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { api, getToken, setToken } from './api.js';
+import { api } from './api.js';
+import { forgetLogin, getToken, keepLogin, watchActivity, watchTabs } from './session.js';
 import { applyAppearance } from './theme.js';
 import { clearPapers } from './papers.js';
 
@@ -10,6 +11,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(Boolean(getToken()));
   // True after the user pressed "Log out" (not when a session expires), so they land on the home page.
   const [signedOut, setSignedOut] = useState(false);
+  const [notice, setNotice] = useState(''); // why the login ended, for the login page
+  const [idleMinutes, setIdleMinutes] = useState(null);
   const userRef = useRef(null);
   userRef.current = user;
 
@@ -20,12 +23,20 @@ export function AuthProvider({ children }) {
     if (next) applyAppearance(next.settings);
   }, []);
 
-  const logout = useCallback((manual = false) => {
-    setSignedOut(manual === true);
+  // This browser forgets the login. `why` is shown on the login page.
+  const leave = useCallback((why = '', manual = false) => {
+    setSignedOut(manual);
+    setNotice(why);
     clearPapers();
-    setToken(null);
+    forgetLogin({ tellTabs: manual });
     setUserState(null);
   }, []);
+
+  // "Log out": the server ends the login too, so a copy of the token is worth nothing afterwards.
+  const logout = useCallback(() => {
+    if (getToken()) api('/auth/logout', { method: 'POST', keepalive: true }).catch(() => {});
+    leave('', true);
+  }, [leave]);
 
   const refresh = useCallback(async () => {
     if (!getToken()) return;
@@ -35,6 +46,7 @@ export function AuthProvider({ children }) {
       const subjectsKey = (u) => (u?.subjects || []).map((s) => s.subject_id).join(',');
       if (subjectsKey(d.user) !== subjectsKey(userRef.current) || d.user.status !== userRef.current?.status) clearPapers();
       setUser(d.user);
+      setIdleMinutes(d.session?.idle_minutes ?? null);
     } catch {
       // A failed refresh either logged the user out (401) or is a network blip; keep current state.
     }
@@ -42,27 +54,51 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (getToken()) refresh().finally(() => setLoading(false));
-    window.addEventListener('nl-logout', logout);
+    const ended = (e) => leave(e.detail);
+    window.addEventListener('nl-logout', ended);
     window.addEventListener('nl-refresh', refresh);
+    // Every tab logs in and out together. Somebody else logging in reloads the page, so nothing of the first person stays.
+    const stop = watchTabs({
+      onLogout: () => { if (userRef.current) leave('You logged out in another tab.'); },
+      onLogin: async () => {
+        const before = userRef.current?.id;
+        if (!before) return refresh();
+        const d = await api('/auth/me').catch(() => null);
+        if (d && d.user.id !== before) window.location.reload();
+        return undefined;
+      },
+    });
     return () => {
-      window.removeEventListener('nl-logout', logout);
+      window.removeEventListener('nl-logout', ended);
       window.removeEventListener('nl-refresh', refresh);
+      stop();
     };
-  }, [logout, refresh]);
+  }, [leave, refresh]);
 
-  // Returns the next step ('pin' or 'new_pin') when the server needs one more thing before it logs the student in.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId || !idleMinutes) return undefined;
+    return watchActivity(idleMinutes, {
+      onIdle: () => { logout(); setSignedOut(false); setNotice('You were logged out because nobody used Next Level for a while.'); },
+      stillHere: () => { api('/auth/me').catch(() => {}); },
+    });
+  }, [userId, idleMinutes, logout]);
+
+  // Returns the next step ('pin', 'new_pin' or 'code') when the server needs one more thing before it logs somebody in.
   const signIn = async (mode, fields) => {
     const d = await api(`/auth/${mode}`, { method: 'POST', body: fields });
     if (d.next) return d.next;
     clearPapers();
     setSignedOut(false);
-    setToken(d.token);
+    setNotice('');
+    keepLogin(d.token, d.user.id, d.session?.shared);
     setUser(d.user);
+    setIdleMinutes(d.session?.idle_minutes ?? null);
     return null;
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signedOut, signIn, logout, refresh, setUser }}>
+    <AuthContext.Provider value={{ user, loading, signedOut, notice, signIn, logout, refresh, setUser }}>
       {children}
     </AuthContext.Provider>
   );

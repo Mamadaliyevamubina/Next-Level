@@ -62,10 +62,11 @@ function ToQuestion() {
   return <Navigate to={`/question/${qid}`} replace />;
 }
 
-// After logging in, /login and /signup forward to the page the visitor wanted (or the dashboard).
+// After logging in, /login and /signup forward to the page the visitor wanted (or the dashboard). Only pages of this
+// site: "//other.site" and "/\\other.site" would leave it.
 function AfterLogin() {
   const next = new URLSearchParams(useLocation().search).get('next');
-  return <Navigate to={next && next.startsWith('/') && !next.startsWith('//') ? next : '/'} replace />;
+  return <Navigate to={next && /^\/(?![\\/])/.test(next) ? next : '/'} replace />;
 }
 
 function AppRoutes() {

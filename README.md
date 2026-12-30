@@ -5,7 +5,7 @@ This repository is the website. Accounts, answers and AI marking come from the s
 [next-level-backend](https://github.com/Mamadaliyevamubina/next-level-backend).
 
 - **Visitors** practise every paper without an account. Their progress stays in their browser.
-- **Students** log in with their full name, DIS number and PIN. They see their class, subjects, assignments and progress.
+- **Students** log in with their full name, DIS number and a 6-digit PIN. They see their class, subjects, assignments and progress.
 - **Teachers** see their classes and students, set assignments and mock exams, and reset forgotten PINs.
 - **Admins** manage every account.
 
@@ -28,6 +28,7 @@ Open http://localhost:5173. Requests to `/api` go to `http://localhost:4000`. To
 |---|---|
 | `client/src/pages/` | One file per page: `visitor`, `study` (questions, notes, past papers), `student`, `teacher`, `admin`, `account` |
 | `client/src/components/` | Parts used on several pages: menu, icons, marks, forms |
+| `client/src/lib/session.js` | The login kept in the browser: shared computers, logging out when nobody is there, all tabs together |
 | `client/src/lib/` | Code without a page: calls to the server, login, themes, question banks |
 | `client/src/styles/` | `base` (buttons, tables, forms), `visitor`, `learn`, `study`, `chat`, and `theme` (colours and final look, loaded last) |
 | `client/src/App.jsx` | Which address opens which page, and who may see it |
@@ -68,3 +69,7 @@ To add papers, see [tools/as-papers/build.py](tools/as-papers/build.py) and [exa
 After changing a bank, copy it to the server's `seed/` folder too.
 
 Never put student names, DIS numbers or passwords in this repository: it is public.
+
+## Security
+
+The published page carries a content policy (`client/vite.config.js`) that lists which scripts may run and which addresses the page may talk to. A new outside service (fonts, images, a script) has to be added there, or the browser blocks it on the live site; `npm run dev` does not show this, so check with a build. The server side is described in the README of next-level-backend.

@@ -184,7 +184,7 @@ export default function Layout({ limited = false }) {
           <div className="sk-menu">
             <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
             <Link to="/account"><Icon name="settings" size={16} /> Settings</Link>
-            <button type="button" onClick={() => logout(true)}><Icon name="logout" size={16} /> Log out</button>
+            <button type="button" onClick={logout}><Icon name="logout" size={16} /> Log out</button>
           </div>
         </details>
       </header>

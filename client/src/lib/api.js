@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'nl-token';
+import { getToken } from './session.js';
 
 // Where the backend lives. Empty means the same origin (the Vite dev proxy, or /api forwarded by the host).
 // Set VITE_API_URL at build time, e.g. https://api.example.org, when the API is on another domain.
@@ -15,8 +15,12 @@ const PLAIN = {
   'Something went wrong on the server.': 'Something went wrong on our side. Wait a moment, then try again.',
 };
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (token) => (token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY));
+// ConfirmPassword.jsx sets this: it asks for the password and answers true once it was right.
+let askPassword = null;
+export function onConfirmNeeded(ask) {
+  askPassword = ask;
+  return () => { askPassword = null; };
+}
 
 class ApiError extends Error {
   constructor(message, status, field) {
@@ -27,7 +31,7 @@ class ApiError extends Error {
 }
 
 // Small fetch wrapper: adds the login token, sends JSON, and turns errors into ApiError.
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, keepalive = false } = {}) {
   const headers = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -35,7 +39,7 @@ export async function api(path, { method = 'GET', body } = {}) {
 
   let res;
   try {
-    res = await fetch(`${API_URL}/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(`${API_URL}/api${path}`, { method, headers, keepalive, cache: 'no-store', referrerPolicy: 'no-referrer', body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(SERVER_DOWN, 0);
   }
@@ -43,8 +47,13 @@ export async function api(path, { method = 'GET', body } = {}) {
   // No JSON from a failed request means the backend never answered (the dev proxy reports that as 500/502/504).
   if (data === null && !res.ok) throw new ApiError(res.status >= 500 ? SERVER_DOWN : `Something went wrong (error ${res.status}). Try again.`, res.status);
   if (!res.ok) {
-    // A 401 means the session is gone; a "pending" 403 means a teacher has not approved (or re-approved) the account.
-    if (res.status === 401 && token) window.dispatchEvent(new Event('nl-logout'));
+    // The server wants the password again before this action. Asked once, then the same request is sent again.
+    if (res.status === 403 && data.code === 'confirm' && askPassword) {
+      if (await askPassword()) return api(path, { method, body });
+      throw new ApiError('Nothing was changed: the password is needed for this.', 403);
+    }
+    // A 401 means the session is gone (unless a newer login has taken its place meanwhile); a "pending" 403 means a teacher has not approved (or re-approved) the account.
+    if (res.status === 401 && token && token === getToken()) window.dispatchEvent(new CustomEvent('nl-logout', { detail: data.error }));
     if (res.status === 403 && data.code === 'pending') window.dispatchEvent(new Event('nl-refresh'));
     throw new ApiError(PLAIN[data.error] || data.error || `Something went wrong (error ${res.status}). Try again.`, res.status, data.field);
   }

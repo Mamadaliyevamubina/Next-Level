@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
@@ -29,10 +30,40 @@ function questionBanks() {
   };
 }
 
+// The published page says which scripts may run and which addresses it may talk to. A script that somebody managed to
+// slip into the page is then not run, and could not send a login token anywhere. (GitHub Pages cannot send headers, so
+// this is a <meta> tag; development is left alone because Vite adds its own scripts.)
+function contentPolicy(apiUrl) {
+  return {
+    name: 'content-policy',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${crypto.createHash('sha256').update(code).digest('base64')}'`);
+        const google = 'https://accounts.google.com/gsi/';
+        const policy = [
+          "default-src 'none'",
+          `script-src 'self' ${inline.join(' ')} ${google}client`,
+          `connect-src 'self' ${apiUrl ? new URL(apiUrl).origin : ''} ${google}`,
+          `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com ${google}style`,
+          "font-src 'self' https://fonts.gstatic.com",
+          "img-src 'self' data: blob:",
+          `frame-src ${google}`,
+          "manifest-src 'self'",
+          "base-uri 'none'",
+          "form-action 'self'",
+        ].join('; ').replace(/ +/g, ' ');
+        return html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />\n    <meta name="referrer" content="strict-origin-when-cross-origin" />`);
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
-    plugins: [react(), questionBanks()],
+    plugins: [react(), questionBanks(), contentPolicy(env.VITE_API_URL)],
     build: {
       rollupOptions: {
         output: {
