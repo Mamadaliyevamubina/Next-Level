@@ -9,7 +9,8 @@ import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import Picture from '../../components/Picture.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
-import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
+import NumericAnswer, { boxesOf, checkedAtOnce } from '../../components/NumericAnswer.jsx';
+import PaperAnswer, { isDrawing } from '../../components/PaperAnswer.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
 import { lineOfCode } from '../../lib/subjects.js';
@@ -134,6 +135,7 @@ function QuestionView({ data, setData }) {
   const shown = attempts.find((a) => a.id === shownId);
   const tryNo = attempts.length - attempts.findIndex((a) => a.id === shownId);
   const choice = isChoice(q); // marked by the server, with or without the AI
+  const drawing = isDrawing(q);
   const boxes = boxesOf(q); // a calculation: working, number and unit
   const [correct, setCorrect] = useState(opened ? opened.awarded >= opened.marks : null);
   const [checking, setChecking] = useState(false);
@@ -283,9 +285,9 @@ function QuestionView({ data, setData }) {
 
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
-      ) : (
+      ) : drawing ? <PaperAnswer value={answer} onChange={setAnswer} disabled={phase !== 'answer' || q.answer_locked} /> : (
         <label className="answer">
-          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
+          {phase === 'answer' && <MarksHint id={q.id} marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
           <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
           <textarea
             className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''}
@@ -303,18 +305,18 @@ function QuestionView({ data, setData }) {
       {phase === 'answer' && (
         <>
           <div className="row submit-row">
-            {(aiMarking || choice || boxes) && (
+            {(aiMarking || choice || boxes) && !drawing && (
               <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
                 {checking ? 'Checking…' : 'Submit'}
               </button>
             )}
             {data.self_marking && !(boxes && !aiMarking) && (
-              <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
-                {aiMarking ? 'Mark it myself' : 'Submit'}
+              <button type="button" className={aiMarking && !drawing ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking || (drawing && !answer)}>
+                {drawing ? 'See the mark scheme' : aiMarking ? 'Mark it myself' : 'Submit'}
               </button>
             )}
             <span className="muted small">
-              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : boxes && !aiMarking ? 'The number and the unit are checked at once.' : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.' : !data.self_marking
+              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : drawing && q.answer_locked ? 'This question is in your homework or mock exam. Do it there first.' : drawing ? 'You compare your drawing with the mark scheme and give yourself a mark. This mark does not count in the competition.' : boxes && !aiMarking ? checkedAtOnce(boxes) : boxes ? `${checkedAtOnce(boxes)} AI reads your working if the final answer is not right. Your first try is the score your teacher sees.` : !data.self_marking
                 ? 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
@@ -374,7 +376,7 @@ function QuestionView({ data, setData }) {
               <ul>{q.rejects.map((r, i) => <li key={i}>{r}</li>)}</ul>
             </div>
           )}
-          <ModelAnswer item={q} code={CODE_TYPES.has(q.answer_type)} open={phase === 'checked'} />
+          <ModelAnswer item={q} code={CODE_TYPES.has(q.answer_type)} open={phase === 'checked' || drawing} />
 
           {phase === 'checked' && (
             <div className="row">

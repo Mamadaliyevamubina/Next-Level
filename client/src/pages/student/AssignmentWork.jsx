@@ -4,7 +4,8 @@ import { api } from '../../lib/api.js';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
-import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
+import NumericAnswer, { boxesOf, checkedAtOnce } from '../../components/NumericAnswer.jsx';
+import PaperAnswer, { isDrawing } from '../../components/PaperAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import ClockBar from '../../components/Clock.jsx';
 import StayGuard from '../../components/StayGuard.jsx';
@@ -227,6 +228,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
   const aiChecked = previous && ['ai', 'auto', 'teacher'].includes(previous.marked_by);
   const [phase, setPhase] = useState(aiChecked ? 'checked' : previous || locked ? 'saved' : 'answer');
   const choice = isChoice(q); // marked by the server, with or without the AI
+  const drawing = isDrawing(q);
   const boxes = boxesOf(q); // a calculation: working, number and unit
   const [correct, setCorrect] = useState(aiChecked ? previous.awarded >= previous.marks : null);
   const [checking, setChecking] = useState(false);
@@ -318,9 +320,9 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
 
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
-      ) : (
+      ) : drawing ? <PaperAnswer value={answer} onChange={setAnswer} disabled={phase !== 'answer'} keep /> : (
         <label className="answer">
-          {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
+          {phase === 'answer' && <MarksHint id={q.id} marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
           <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
           <textarea
             className={code ? 'mono' : ''}
@@ -338,18 +340,18 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
       {phase === 'answer' && (
         <>
           <div className="row">
-            {(aiMarking || choice || boxes) && (
+            {(aiMarking || choice || boxes) && !drawing && (
               <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
                 {checking ? 'Checking…' : 'Submit'}
               </button>
             )}
             {q.self_marking && !(boxes && !aiMarking) && (
-              <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
-                {aiMarking ? 'Mark it myself' : 'Mark my answer'}
+              <button type="button" className={aiMarking && !drawing ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking || (drawing && !answer)}>
+                {drawing ? 'See the mark scheme' : aiMarking ? 'Mark it myself' : 'Mark my answer'}
               </button>
             )}
             <span className="muted small">
-              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : boxes && !aiMarking ? 'The number and the unit are checked at once.' : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.' : !q.self_marking
+              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : drawing ? 'You compare your drawing with the mark scheme and give yourself a mark. Your teacher can look at the paper and change it.' : boxes && !aiMarking ? checkedAtOnce(boxes) : boxes ? `${checkedAtOnce(boxes)} AI reads your working if the final answer is not right. Your first try is the score your teacher sees.` : !q.self_marking
                 ? 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
@@ -411,7 +413,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, aiMarking, onSave
             </div>
           )}
           {(q.final_answer || q.answer_figures?.length > 0) && (
-            <details open={phase === 'checked'}>
+            <details open={phase === 'checked' || drawing}>
               <summary>Model answer</summary>
               <Figures list={q.answer_figures} alt="Mark scheme answer" />
               {q.final_answer.startsWith('Answer matches the mark scheme answer shown') ? null : code && !q.final_answer.includes('```')

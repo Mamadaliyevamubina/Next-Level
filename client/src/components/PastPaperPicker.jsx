@@ -29,7 +29,7 @@ export default function PastPaperPicker({ papers, chosen, onPick }) {
       setState('');
       const exam = paperNow.sittings.find((e) => e.code === code);
       onPick([...d.questions].sort(byLabel).map((q) => ({ ...q, paper_label: paperNow.label })),
-        { code, paper: paperNow.number, label: exam.label, minutes: realMinutes(paperNow.number), choice: HAS_CHOICE.has(paperNow.number) });
+        { code, paper: paperNow.number, label: exam.label, minutes: realMinutes(paperNow.number, Number(year)), choice: HAS_CHOICE.has(paperNow.number) });
     }).catch((e) => live && setState(e.message));
     return () => { live = false; };
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps

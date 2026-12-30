@@ -21,7 +21,8 @@ export function MarksTag({ marks }) {
 }
 
 // Hint above the answer box. The mark count is already in the header, so only the advice is shown.
-export function MarksHint({ marks, type, prompt = '' }) {
+export function MarksHint({ id = '', marks, type, prompt = '' }) {
+  if (type === 'text' && marks > 1 && id.startsWith('ma-')) return <p className="marks-hint">Worth {label(marks)}. Write every step: steps can earn marks.</p>;
   if (!(type === 'text' && marks > 1) || /\b(calculate|show that)\b/i.test(prompt)) return null; // in a calculation the marks are for steps
   return <p className="marks-hint">Worth {label(marks)}: write {marks} separate points.</p>;
 }

@@ -45,6 +45,13 @@ export const COURSE_INFO = {
     blurb: 'Extended papers from Feb/March 2023 to Oct/Nov 2025. Calculations have a box for the working, the number and the unit, checked at once.',
     icons: { 32: 'list', 34: 'layers' },
   },
+  '0580': {
+    level: 'IGCSE',
+    eyebrow: 'Cambridge IGCSE · 0580',
+    heading: 'IGCSE Mathematics',
+    blurb: 'Extended papers from Feb/March 2023 to Oct/Nov 2025. Type fractions, powers and algebra: equal forms of an answer count. Graphs and drawings are done on paper.',
+    icons: { 82: 'list', 84: 'layers' },
+  },
   9618: {
     level: 'A Level',
     eyebrow: 'Cambridge International AS & A Level · 9618',
@@ -83,7 +90,7 @@ export const COURSE_INFO = {
 };
 
 // Order of the course sections: IGCSE first, then A Level.
-const COURSE_ORDER = ['0478', '0620', '0625', '9618', '9701', '9700', '9609', '9708'];
+const COURSE_ORDER = ['0580', '0478', '0620', '0625', '9618', '9701', '9700', '9609', '9708'];
 
 export const sortCourses = (courses) => [...courses].sort((a, b) => {
   const i = (c) => (COURSE_ORDER.includes(c.code) ? COURSE_ORDER.indexOf(c.code) : 99);

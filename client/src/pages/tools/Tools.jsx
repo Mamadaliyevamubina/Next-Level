@@ -17,7 +17,7 @@ import TestSetup from './TestSetup.jsx';
 
 // Subjects in the order of the buttons.
 const SUBJECTS = [
-  ['0620', 'Chemistry IGCSE'], ['0625', 'Physics IGCSE'], ['9701', 'Chemistry A Level'], ['9609', 'Business'], ['9708', 'Economics'],
+  ['0580', 'Mathematics IGCSE'], ['0620', 'Chemistry IGCSE'], ['0625', 'Physics IGCSE'], ['9701', 'Chemistry A Level'], ['9609', 'Business'], ['9708', 'Economics'],
   ['9700', 'Biology'], ['0478', 'Computer Science IGCSE'], ['9618', 'Computer Science A Level'],
 ];
 const NAMES = Object.fromEntries(SUBJECTS);

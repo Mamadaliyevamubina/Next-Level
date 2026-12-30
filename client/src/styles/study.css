@@ -128,8 +128,22 @@ button.topic-card { width: 100%; text-align: left; font: inherit; cursor: pointe
 .numeric-name { font-weight: 600; }
 .numeric-final input { width: 170px; font-variant-numeric: tabular-nums; }
 .numeric-final input.numeric-unit { width: 120px; }
+.numeric-final input.numeric-number.maths { width: 240px; }
+.maths-preview { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; }
+.maths-preview math { font-size: 1.25rem; }
+.paper-answer { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.paper-answer p { margin: 0; }
+.paper-answer label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.paper-answer input { width: 20px; height: 20px; }
 .numeric-warning { flex-basis: 100%; font-size: .875rem; color: var(--bad); }
 .numeric-result { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-weight: 600; }
 .numeric-result.ok { color: var(--ok); }
 .numeric-result .icon { margin-top: 4px; }
 @media (max-width: 520px) { .numeric-name { flex-basis: 100%; } .numeric-final input { flex: 1 1 110px; width: auto; } .numeric-final input.numeric-unit { flex: 0 1 96px; width: 96px; } }
+
+/* Teacher: who has not finished an assignment */
+.finish-all { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ok); }
+.not-finished.over h2 { color: var(--bad); }
+.not-finished ul { columns: 2 340px; column-gap: 32px; margin-top: 10px; }
+.not-finished li { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.not-finished .why { margin-left: auto; color: var(--ink2); font-size: .9rem; }

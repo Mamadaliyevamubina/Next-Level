@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import PaperAnswer, { isDrawing } from '../../components/PaperAnswer.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
@@ -170,7 +171,7 @@ function Exam({ data, reload }) {
                 </span>
                 {isChoice(q) ? <Choice value={answers[q.id]} onChange={(l) => change(q.id, answers[q.id] === l ? '' : l)} disabled={handing || left <= 0} /> : boxesOf(q) ? (
                   <NumericAnswer boxes={boxesOf(q)} value={answers[q.id]} onChange={(text) => change(q.id, text)} onBlur={() => timers.current[q.id] && saveOne(q.id)} disabled={handing || left <= 0} prompt={q.prompt} />
-                ) : (
+                ) : isDrawing(q) ? <PaperAnswer value={answers[q.id]} onChange={(text) => change(q.id, text)} onBlur={() => timers.current[q.id] && saveOne(q.id)} disabled={handing || left <= 0} keep /> : (
                   <textarea
                     aria-label={`Your answer to question ${i + 1}`}
                     className={CODE_TYPES.has(q.answer_type) ? 'mono' : ''}

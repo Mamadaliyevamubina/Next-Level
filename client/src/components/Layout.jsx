@@ -27,6 +27,7 @@ function courseInfo(course, user) {
   if (/9700|Biology/.test(course)) return { short: 'A Level · Biology', full: 'Cambridge International AS & A Level Biology 9700' };
   if (/9701/.test(course)) return { short: 'A Level · Chemistry', full: 'Cambridge International AS & A Level Chemistry 9701' };
   if (/0625|Physics/.test(course)) return { short: 'IGCSE · Physics', full: 'Cambridge IGCSE Physics 0625' };
+  if (/0580|Math/.test(course)) return { short: 'IGCSE · Mathematics', full: 'Cambridge IGCSE Mathematics 0580' };
   if (/0620|Chemistry/.test(course)) return { short: 'IGCSE · Chemistry', full: 'Cambridge IGCSE Chemistry 0620' };
   if (/0478|IGCSE/.test(course)) return { short: 'IGCSE · Computer Science', full: 'Cambridge IGCSE Computer Science 0478' };
   if (/9618|Computer Science/.test(course)) return { short: 'A Level · Computer Science', full: 'Cambridge International AS & A Level Computer Science 9618' };

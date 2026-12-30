@@ -3,6 +3,14 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 3,
+    date: '30 December 2026',
+    items: [
+      ['users', 'Who did not finish', 'Each assignment lists the students who did not finish, and how far they got.'],
+      ['chart', 'IGCSE Mathematics', 'Papers 2 and 4 from 2023 to 2025. Number and algebra answers are checked at once.'],
+    ],
+  },
+  {
     id: 2,
     date: '30 December 2026',
     items: [

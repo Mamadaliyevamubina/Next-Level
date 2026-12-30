@@ -8,8 +8,10 @@ const REAL_MINUTES = {
   41: 75, 42: 75, 43: 120, 44: 120, 45: 75,
   51: 75, 52: 75, 53: 120, 54: 120, 55: 75,
   61: 75, 62: 90, 71: 60, 72: 120,
+  82: 120, 84: 120,
 };
-export const realMinutes = (paper) => REAL_MINUTES[paper] || null;
+const BEFORE_2025 = { 82: 90, 84: 150 }; // the Mathematics papers changed in 2025
+export const realMinutes = (paper, year) => (year < 2025 && BEFORE_2025[paper]) || REAL_MINUTES[paper] || null;
 // In these exams students choose between some of the questions.
 export const HAS_CHOICE = new Set([61, 72]);
 
