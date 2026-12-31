@@ -3,6 +3,13 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 5,
+    date: '31 December 2026',
+    items: [
+      ['list', 'Questions chosen for you', 'In a new assignment, choose the paper, topics and years, and say how many questions you want.'],
+    ],
+  },
+  {
     id: 3,
     date: '30 December 2026',
     items: [
