@@ -11,7 +11,7 @@ export function groupPapers(papers) {
 
 // Each subject has its own colour (--line-cs, --line-chem … in the styles), found by its name or its syllabus code.
 export const lineOf = (name = '') => (/Chem/i.test(name) ? 'chem' : /Bio/i.test(name) ? 'bio' : /Phys/i.test(name) ? 'phys' : /Math/i.test(name) ? 'math' : /Busi/i.test(name) ? 'biz' : /Econ/i.test(name) ? 'econ' : 'cs');
-export const lineOfCode = (code = '') => (/^(0620|9701)/.test(code) ? 'chem' : /^9700/.test(code) ? 'bio' : /^0625/.test(code) ? 'phys' : /^9609/.test(code) ? 'biz' : /^9708/.test(code) ? 'econ' : 'cs');
+export const lineOfCode = (code = '') => (/^(0620|9701)/.test(code) ? 'chem' : /^9700/.test(code) ? 'bio' : /^(0625|9702)/.test(code) ? 'phys' : /^(0580|9709)/.test(code) ? 'math' : /^9609/.test(code) ? 'biz' : /^9708/.test(code) ? 'econ' : 'cs');
 
 export const shortSubject = (name) => name.replace(/^(IGCSE|AS & A Level|A Level) /, '').replace(/ \(\d{4}\)$/, '');
 export const shortPaper = (label) => label.replace(/^.*?(Paper \d+)$/, '$1');

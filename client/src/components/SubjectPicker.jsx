@@ -1,12 +1,12 @@
 // Grade and subject choice for students (sign-up, Account page, admin forms).
-// Grades 9–10 take Cambridge IGCSE, grades 11–12 take AS & A Level: only subjects at the grade's level are offered.
+// Grade 9 takes Cambridge IGCSE, grades 10–12 take AS & A Level: only subjects at the grade's level are offered.
 // A student can take several subjects, each with its own teacher.
 
 export const GRADES = [9, 10, 11, 12];
 export const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'AS & A Level' };
 export const levelForGrade = (grade) => {
   const g = Number(grade);
-  return g === 9 || g === 10 ? 'igcse' : g === 11 || g === 12 ? 'alevel' : null;
+  return g === 9 ? 'igcse' : [10, 11, 12].includes(g) ? 'alevel' : null;
 };
 
 // A subject's level. Older API versions do not send it: Cambridge IGCSE codes start with 0 (0478, 0620),
@@ -19,7 +19,7 @@ export const choicesOf = (user) => (user.subjects || []).map((s) => ({ subject_i
 // True when a chosen subject is joined through a teacher's class (so no school class has to be typed).
 export const usesSubjectClass = (choices) => choices.some((c) => c.class_id !== undefined && c.class_id !== null);
 
-// Business and Economics are A Level subjects that grades 9 and 10 take as well.
+// Business and Economics are A Level subjects that grade 9 takes as well.
 export const fitsGrade = (s, grade) => !!s?.all_grades || levelOf(s) === levelForGrade(grade);
 
 // Keeps only the choices that fit the new grade's level.
