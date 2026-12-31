@@ -3,24 +3,29 @@
 //   9701 AS & A Level Chemistry: Papers 1–5                      → data/chemistry-alevel-paper<N>.json
 //   9700 AS & A Level Biology: Papers 1–5                        → data/biology-alevel-paper<N>.json
 //   0625 IGCSE Physics: Papers 2 and 4 (Extended)                → data/physics-paper<N>.json
+//   9702 AS & A Level Physics: Papers 1 and 2                    → data/physics-alevel-paper<N>.json
 // The papers, topics and topic rules of each syllabus are in chem-syllabus-<code>.mjs (bio-syllabus-9700.mjs for Biology).
 // Input is the output of extract-chem.mjs and render-pages.mjs.
-// Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625]
+// Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625|9702]
 // Figures go to public/figures/chemistry (0620), chemistry-alevel (9701) or biology-alevel (9700); uses macOS sips.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { FIXED, parseFinal } from './phys-answers.mjs';
+import * as ANSWERS_0625 from './phys-answers.mjs';
+import * as ANSWERS_9702 from './phys-answers-9702.mjs';
 
 const [jsonDir, pageDir, repo, syllabus = '0620'] = process.argv.slice(2);
-const SYLLABUS_FILES = { '0620': './chem-syllabus-0620.mjs', 9701: './chem-syllabus-9701.mjs', 9700: './bio-syllabus-9700.mjs', '0625': './phys-syllabus-0625.mjs' };
+const SYLLABUS_FILES = { '0620': './chem-syllabus-0620.mjs', 9701: './chem-syllabus-9701.mjs', 9700: './bio-syllabus-9700.mjs', '0625': './phys-syllabus-0625.mjs', 9702: './phys-syllabus-9702.mjs' };
 if (!repo || !SYLLABUS_FILES[syllabus]) {
-  console.error('Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625]');
+  console.error('Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625|9702]');
   process.exit(1);
 }
 const SYL = await import(SYLLABUS_FILES[syllabus]);
 const { TOPICS, HINTS, FIG_DIR } = SYL;
-const PHYSICS = SYL.CODE === '0625';
+const AS_PHYSICS = SYL.CODE === '9702';
+const PHYSICS = SYL.CODE === '0625' || AS_PHYSICS;
+const oneFigure = (accept) => accept && ANSWERS_9702.oneFigure(accept);
+const { FIXED, parseFinal } = AS_PHYSICS ? ANSWERS_9702 : ANSWERS_0625;
 const figDir = path.join(repo, 'public', FIG_DIR);
 fs.mkdirSync(figDir, { recursive: true });
 
@@ -29,9 +34,9 @@ const PDF_URL = (name) => `https://pastpapers.papacambridge.com/directories/CAIE
 
 // ---------- text helpers ----------
 // Physics mark schemes print symbols in the Symbol font, which arrives as private characters (U+F0xx).
-const SYMBOL = { 28: '(', 29: ')', '2b': '+', '2d': '−', '3c': '<', '3d': '=', '3e': '>', 44: 'Δ', 51: 'Θ', 57: 'Ω', 61: 'α', 62: 'β', 67: 'γ', '6c': 'λ', '6d': 'μ', 70: 'π', 71: 'θ', 72: 'ρ', a3: '≤', ae: '→', b0: '°', b1: '±', b3: '≥', b4: '×', b5: '∝', b7: '• ', b8: '÷', bb: '≈', d6: '√', '5b': '[', '5d': ']', '7b': '{', '7d': '}', fc: '✓', e6: '(', e7: '', e8: '', f6: ')', f7: '', f8: '' };
+const SYMBOL = { 20: ' ', '2e': '.', '3a': ':', 53: 'Σ', 65: 'ε', 68: 'η', 73: 'σ', 75: 'ν', ac: '←', ad: '↑', af: '↓', 28: '(', 29: ')', '2b': '+', '2d': '−', '3c': '<', '3d': '=', '3e': '>', 44: 'Δ', 51: 'Θ', 57: 'Ω', 61: 'α', 62: 'β', 67: 'γ', '6c': 'λ', '6d': 'μ', 70: 'π', 71: 'θ', 72: 'ρ', a3: '≤', ae: '→', b0: '°', b1: '±', b3: '≥', b4: '×', b5: '∝', b7: '• ', b8: '÷', bb: '≈', d6: '√', '5b': '[', '5d': ']', '7b': '{', '7d': '}', fc: '✓', e6: '(', e7: '', e8: '', f6: ')', f7: '', f8: '' };
 const symbols = (s) => (PHYSICS ? s.replace(/[\uf000-\uf0ff]/g, (c) => SYMBOL[(c.charCodeAt(0) - 0xf000).toString(16)] ?? ' ') : s);
-const clean = (raw) => symbols(raw)
+const clean = (raw) => symbols(AS_PHYSICS ? raw.replace(/\u0016/g, '✓').replace(/\u001a/g, '✗') : raw)
   .replace(/[\u0000-\u0008]/g, ' ') // some 2023 papers use control characters as spaces
   .replace(//g, '→').replace(//g, '×').replace(//g, '°').replace(//g, '÷')
   .replace(/\s?/g, '• ').replace(//g, 'Δ').replace(//g, '%').replace(//g, '−').replace(//g, '+')
@@ -62,7 +67,7 @@ function pageLines(page) {
       const hadMargin = MARGIN.test(c.text);
       MARGIN.lastIndex = 0;
       const text = clean(c.text.replace(MARGIN, ' '));
-      if (!text || isGarbled(text)) continue;
+      if (!text || isGarbled(text) || (AS_PHYSICS && /^[ĥÅμĕõåÕąÄ\s]{10,}$/.test(text))) continue; // the barcode
       // Text glued to the rotated margin note sits at the margin's x; put it back at the running indent.
       let x = c.x;
       if (hadMargin && (c.x < 40 || c.x > 575)) {
@@ -124,6 +129,8 @@ const mcqPrior = (n) => (SYL.MCQ_ORDER.find(([last]) => n <= last) || [0, SYL.MC
 
 // Picks the topic with the most keyword hits; opts.chapters limits it to the topics a paper can test.
 function classify(rawText, msText, opts = {}) {
+  const fixed = SYL.TOPIC_FIXED?.[opts.id];
+  if (fixed) opts = { ...opts, chapters: [fixed] };
   const text = rawText.replace(/boiling tubes?/gi, 'tube');
   const focus = opts.focus || text;
   const chapters = opts.chapters || Object.keys(TOPICS).map(Number);
@@ -157,9 +164,9 @@ function parseMS(file) {
   doc.pages.forEach((page, pageIdx) => {
     const lines = pageLines(page);
     for (const l of lines) {
-      if (/^Question\b/.test(l.text) && /Answer/.test(l.text) && /Marks/.test(l.text)) {
+      if (/^Question\b/.test(l.text) && /Answer/.test(l.text) && /Marks?\b/.test(l.text)) {
         const find = (w) => l.cells.find((c) => new RegExp(`\\b${w}\\b`).test(c.text));
-        const marks = find('Marks');
+        const marks = find('Marks?');
         const guid = find('Guidance');
         // "Question Answer | Marks Guidance": two headers in one cell.
         cols = { marks: marks ? marks.x + (/^Answer/.test(marks.text) ? 200 : 0) : 700, guidance: guid ? (marks === guid ? guid.x + 60 : guid.x) : null };
@@ -176,6 +183,7 @@ function parseMS(file) {
         let t = c.text.replace(/\s*\[\d\]$/, '');
         if (i === 0 && c.x < 105) {
           if (PHYSICS) t = t.replace(/^(\d{1,2}\s?\([a-h]\)(?:\s?\([ivx]+\))?)[12]\.?(?=\s|$)/, '$1');
+          if (AS_PHYSICS) t = t.replace(/^(\d{1,2})([a-h])(?=\s?\((?:i{1,3}|iv|v|vi{0,3})\))/, '$1($2)'); // "2c(iii)"
           const m = t.match(LABEL);
           if (m) { label = normLabel(m[1]); t = m[2]; }
         }
@@ -329,8 +337,9 @@ function physicsCriteria(entry, marks) {
     if (rows.some((t) => /[⁰¹²³⁴-⁹]{2,}[₀-₉]|[₀-₉]{2,}|\d₈|= \+/.test(t))) figure = true;
     if (b.kind === 'A' && finals.some((f) => f.text === rows.join(' '))) continue; // the same answer under "Alternative method"
     if (b.kind === 'A') {
-      finals.push({ n: b.n, text: rows.join(' ') });
-      criteria.push({ point: `Final answer: ${rows.join(' ')}`, final: true });
+      const answer = AS_PHYSICS ? rows.join(' ').replace(/\s+or$/i, '') : rows.join(' ');
+      finals.push({ n: b.n, text: answer });
+      criteria.push({ point: `Final answer: ${answer}`, final: true });
       continue;
     }
     const lead = /\b(any|one|two|three|four|max)\b.*(from|:)\s*:?$/i.test(rows[0]) && rows.length > 1 ? rows.shift() : null;
@@ -347,8 +356,9 @@ function physicsCriteria(entry, marks) {
     const end = b.kind === 'C' && criteria.length && finals.length ? criteria.findLastIndex((c) => c.final) : -1;
     if (end >= 0) criteria.splice(end, 0, ...item); else criteria.push(...item);
   }
-  const total = codes.filter((c) => c.kind !== 'C').reduce((t, c) => t + c.n, 0);
-  if (marks && total > marks) notes.push(`The scheme gives alternative methods: any one of them, up to ${marks} marks`);
+  // 9702: every C mark counts, and a right final answer (A) earns the C marks before it.
+  const total = codes.filter((c) => AS_PHYSICS || c.kind !== 'C').reduce((t, c) => t + c.n, 0);
+  if (marks && total > marks) notes.push(`The scheme gives alternative methods: any one of them, up to ${marks} ${marks === 1 ? 'mark' : 'marks'}`);
   if (codes.some((c) => c.kind === 'C')) notes.push('A correct final answer with its unit gets all of its marks, even without the working');
   return {
     criteria: criteria.map((c) => ({ point: c.point, key_terms: [] })), headline: [], notes: [...new Set(notes)], figure, guidance: [], total, finals,
@@ -364,8 +374,16 @@ function physicsKey(id, part, parsed) {
   if (!boxes.length) return null;
   const single = !parsed.finals?.length && parsed.criteria.length === 1 && part.marks === 1;
   const finals = single ? [parsed.criteria[0].point] : (parsed.finals || []).map((f) => f.text);
+  if (AS_PHYSICS && boxes.length === 1 && finals.length > 1) {
+    // Alternative methods that end in the same number.
+    const all = finals.map((f) => parseFinal(f, boxes[0].unit));
+    const first = Number(all[0]?.[0].v);
+    if (all.some((a) => !a || a.some((x) => Math.abs(Number(x.v) - first) > Math.abs(first) * 0.03))) return null;
+    const accept = all.flat().filter((x, i, l) => l.findIndex((o) => Number(o.v) === Number(x.v)) === i);
+    return { full: Boolean(parsed.onlyFinal), boxes: [{ name: boxes[0].name, unit: boxes[0].unit, accept }] };
+  }
   if (finals.length !== boxes.length) return null;
-  const accept = finals.map(parseFinal);
+  const accept = finals.map((f, i) => (AS_PHYSICS ? oneFigure(parseFinal(f, boxes[i].unit)) : parseFinal(f)));
   if (accept.some((a) => !a)) return null;
   return { full: single || Boolean(parsed.onlyFinal), boxes: boxes.map((b, i) => ({ name: b.name, unit: b.unit, accept: accept[i] })) };
 }
@@ -418,8 +436,9 @@ function parseQP(file) {
       const mk = text.match(/\[(\d{1,2})\]\s*$/);
       if (mk) { cur.marks += Number(mk[1]); text = text.replace(/\s*\|?\s*\[(\d{1,2})\]\s*$/, ''); }
       // "mass = ........ kg": an answer that is one number. Its name and printed unit make a box on the site.
-      const box = PHYSICS && text.match(/^(?:\([a-z]+\)\s*)?([^.=]{1,70}?)\s*=\s*[|\s]*[.…]{6,}\s*\|?\s*([^.…|]{0,16})$/);
-      if (box) (cur.boxes ||= []).push({ name: box[1].replace(/\|/g, ' ').trim(), unit: box[2].trim() });
+      const box = AS_PHYSICS ? text.match(/^(?:\([a-z]+\)\s*)?((?:[^.=]|\.(?!\.)){1,70}?)\s*=\s*[|\s]*[.…]{6,}\s*\|?\s*([^.…|]{0,16})$/)
+        : PHYSICS && text.match(/^(?:\([a-z]+\)\s*)?([^.=]{1,70}?)\s*=\s*[|\s]*[.…]{6,}\s*\|?\s*([^.…|]{0,16})$/);
+      if (box) (cur.boxes ||= []).push({ name: box[1].replace(/\|/g, ' ').trim(), unit: AS_PHYSICS ? box[2].trim().replace(/^m s$/, 'm s⁻¹') : box[2].trim() });
       // Answer lines made of dots.
       const undotted = text.replace(/\.{6,}|…{3,}/g, ' ').replace(/\s+/g, ' ').trim();
       if (undotted.length < text.length - 5) {
@@ -541,8 +560,10 @@ function buildStructured(qpFile, ms, bank, meta) {
       });
     }
     const textOnly = (lines) => lines.filter((l) => !isFigureLine(l));
-    let prompt = toText(textOnly(part.lines));
-    const context = toText(textOnly(ctxLines));
+    // 9702: one odd line on its own is a formula ("v² = u² + 2as"), and no picture will show it, so it stays in the text.
+    const readable = (p) => (AS_PHYSICS && p && !hasFig(p) ? p.lines.filter((l) => !l.label) : textOnly(p?.lines || []));
+    let prompt = toText(readable(part));
+    const context = AS_PHYSICS ? toText([...readable(stemPart), ...readable(letterPart)]) : toText(textOnly(ctxLines));
     if (hasFig(part) || FIGURE_WORDS.test(prompt)) {
       regions(part, order.indexOf(part), order, qp.pageH).forEach((r, k) => {
         const f = crop(qp.stem, r.page, r.y0, r.y1, `${slug}-${k}`, qp.pageH, qp.pageW);
@@ -582,7 +603,7 @@ function buildStructured(qpFile, ms, bank, meta) {
     }
     const marks = part.marks || entry.marks || criteria.length;
     const msText = [...parsed.headline, ...criteria.map((c) => c.point)].join(' ');
-    const { chapter, subtopic } = classify(`${context}\n${prompt}`, msText, { fallback: qTopic[part.q], practical: meta.practical, focus: prompt, chapters: meta.chapters });
+    const { chapter, subtopic } = classify(`${context}\n${prompt}`, msText, { id, fallback: qTopic[part.q], practical: meta.practical, focus: prompt, chapters: meta.chapters });
     // The boxes for a number and its unit, when the answer is one (see client/src/lib/numbers.js).
     const answerKey = PHYSICS ? physicsKey(id, part, parsed) : null;
     // Read by check-physics.mjs: do the marks of the scheme add up to the marks of the question?
@@ -642,7 +663,7 @@ function buildMCQ(qpFile, ms, bank, meta) {
     }
     meta.stats.matched += 1;
     const text = q.lines.map((l) => l.text).join('\n').replace(/^\d{1,2}\s+/, '');
-    const { chapter, subtopic } = classify(text, '', { prior: mcqPrior(q.n), chapters: meta.chapters });
+    const { chapter, subtopic } = classify(text, '', { id: `${SYL.ID_PREFIX}${meta.sess}-${meta.variant}-${q.n}`, prior: mcqPrior(q.n), chapters: meta.chapters });
     bank.items.push({
       id: `${SYL.ID_PREFIX}${meta.examKey}-${q.n}`,
       session: meta.sess,
