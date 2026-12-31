@@ -10,10 +10,14 @@ import { getDocument, Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 const [src, out] = process.argv.slice(2);
 const SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉', '+': '₊', '-': '₋', '−': '₋', '–': '₋', '(': '₍', ')': '₎', n: 'ₙ', x: 'ₓ' };
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻', '−': '⁻', '–': '⁻', '': '⁻', '': '⁺', n: 'ⁿ' };
+// 9702 also has letters below the line: vₛ, and F_D for the ones Unicode has no small form of.
+const LOW = { ...SUB, ...Object.fromEntries([...'aehijklmnoprstuvx'].map((c, i) => [c, [...'ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ'][i]])) };
+const letters = (s) => (/^[A-Za-z][A-Za-z0-9]{0,2}$/.test(s) ? script(s, LOW) || `_${s}` : null);
 const script = (s, map) => ([...s].every((c) => map[c] || c === ' ') ? [...s].map((c) => map[c] || '').join('') : null);
 
 for (const f of fs.readdirSync(src).filter((n) => n.endsWith('.pdf')).sort()) {
   const doc = await getDocument({ data: new Uint8Array(fs.readFileSync(path.join(src, f))), verbosity: 0 }).promise;
+  const LETTERS = f.startsWith('9702');
   const result = { file: f, pages: [] };
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
@@ -30,7 +34,7 @@ for (const f of fs.readdirSync(src).filter((n) => n.endsWith('.pdf')).sort()) {
     const hs = {};
     for (const it of items) hs[Math.round(it.h)] = (hs[Math.round(it.h)] || 0) + it.s.length;
     const body = Number(Object.entries(hs).sort((a, b) => b[1] - a[1])[0]?.[0] || 11);
-    const isSmall = (it) => it.h < body * 0.82 && it.s.trim().length <= 4 && (script(it.s.trim(), SUB) || script(it.s.trim(), SUP));
+    const isSmall = (it) => it.h < body * 0.82 && it.s.trim().length <= 4 && (script(it.s.trim(), SUB) || script(it.s.trim(), SUP) || (LETTERS && letters(it.s.trim())));
 
     const rows = [];
     for (const it of items.filter((x) => !isSmall(x))) {
@@ -50,7 +54,7 @@ for (const f of fs.readdirSync(src).filter((n) => n.endsWith('.pdf')).sort()) {
       }
       if (best && Math.abs(best.dy) > 0.8) {
         const t = it.s.trim();
-        best.r.items.push({ ...it, s: script(t, best.dy > 0 ? SUB : SUP) || t, glued: true });
+        best.r.items.push({ ...it, s: script(t, best.dy > 0 ? SUB : SUP) || (LETTERS && best.dy > 0 && letters(t)) || t, glued: true });
       } else {
         let row = rows.find((r) => Math.abs(r.y - it.y) < 2.5);
         if (!row) rows.push((row = { y: it.y, items: [] }));

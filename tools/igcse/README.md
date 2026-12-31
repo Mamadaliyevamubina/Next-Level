@@ -41,6 +41,13 @@ its unit from the mark scheme; answers it cannot read safely are written by hand
 every build, cut the empty space under the pictures on a Mac (`swiftc -O trim-figures.swift -o /tmp/trim && /tmp/trim ../../public/figures/physics/*.jpg`),
 copy the two files to the backend's `seed/` and run `node test/numbers.mjs` there.
 
+### A Level Physics 9702
+
+With `9702` at the end the same commands build Papers 1 and 2 (`phys-syllabus-9702.mjs`: 11 AS topics) into
+`data/physics-alevel-paper1.json`, `physics-alevel-paper2.json` and `public/figures/physics-alevel/`.
+`phys-answers-9702.mjs` reads the final answers. Here every C mark counts, so the marks of a part add up to C + A + B + M,
+and more than that means that the scheme gives alternative methods.
+
 Check the downloads are real PDFs: the archive answers missing sittings with an HTML page saved under the PDF's name.
 Only files named `<syllabus>_<session>_qp_<variant>.pdf` are used, and each bank records its CAIE source.
 `db:setup` rejects any paper that is not a Cambridge paper of the right syllabus.

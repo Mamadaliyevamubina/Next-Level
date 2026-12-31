@@ -59,6 +59,13 @@ export const COURSE_INFO = {
     blurb: 'All five papers from Feb/March 2023 to May/June 2026: multiple choice, structured questions, practical skills and planning.',
     icons: { 41: 'list', 42: 'flask', 43: 'beaker', 44: 'layers', 45: 'chart' },
   },
+  9702: {
+    level: 'A Level',
+    eyebrow: 'Cambridge International AS & A Level · 9702',
+    heading: 'AS Level Physics',
+    blurb: 'Paper 1 and Paper 2 from Feb/March 2023 to Oct/Nov 2025. Calculations have a box for the working and the number, checked at once.',
+    icons: { 35: 'list', 36: 'layers' },
+  },
   9609: {
     level: 'A Level',
     eyebrow: 'Cambridge International AS & A Level · 9609',
@@ -83,7 +90,7 @@ export const COURSE_INFO = {
 };
 
 // Order of the course sections: IGCSE first, then A Level.
-const COURSE_ORDER = ['0478', '0620', '0625', '9618', '9701', '9700', '9609', '9708'];
+const COURSE_ORDER = ['0478', '0620', '0625', '9618', '9701', '9700', '9702', '9609', '9708'];
 
 export const sortCourses = (courses) => [...courses].sort((a, b) => {
   const i = (c) => (COURSE_ORDER.includes(c.code) ? COURSE_ORDER.indexOf(c.code) : 99);
