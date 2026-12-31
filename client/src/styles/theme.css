@@ -248,3 +248,5 @@ button.class-row { width: 100%; border-width: 0 0 1px; border-radius: 0; backgro
 form .grid.two { align-items: start; }
 form .grid.two > label { align-content: start; }
 @media (max-width: 700px) { body:has(.chat-alert) .upload-bar { bottom: 104px; } }
+.count-box { width: 96px; min-height: 40px; }
+.chips [aria-pressed="true"] .muted { color: inherit; }

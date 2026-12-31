@@ -7,6 +7,7 @@ import Icon from '../../components/Icon.jsx';
 import { usePapers } from '../../lib/papers.js';
 import { formatDate } from '../student/MyAssignments.jsx';
 import PastPaperPicker from '../../components/PastPaperPicker.jsx';
+import TopicPicker from '../../components/TopicPicker.jsx';
 import UploadQuestions from '../../components/UploadQuestions.jsx';
 import { TimeLimitInput, suggestedMinutes } from '../../components/Clock.jsx';
 
@@ -83,7 +84,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
   // The time limit. A mock exam uses the suggestion until the teacher types their own; homework has none unless they do.
   const [minutes, setMinutes] = useState('');
   const [picked, setPicked] = useState([]); // questions, in the order chosen
-  const [source, setSource] = useState('paper'); // where questions come from: paper, pick or file
+  const [source, setSource] = useState('topic'); // where questions come from: topic, paper, file or pick
   const [exam, setExam] = useState(null); // the whole past paper that was chosen
   const [autoTitle, setAutoTitle] = useState('');
   const [studentIds, setStudentIds] = useState([]);
@@ -128,10 +129,10 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
   const whole = exam && picked.length === exam.count && picked.every((q) => q.exam_code === exam.code);
   const suggested = (whole && exam.minutes) || suggestedMinutes(totalMarks);
 
-  // Adds a whole paper or file. Its name becomes the title, unless the teacher wrote their own.
+  // Adds a set of questions; replaces(question) is true for the ones they take the place of. The set's name becomes the title, unless the teacher wrote their own.
   const addAll = (questions, name, replaces) => {
     const ids = new Set(questions.map((q) => q.id));
-    setPicked((now) => [...now.filter((q) => !ids.has(q.id) && (!replaces || q.exam_code !== replaces)), ...questions]);
+    setPicked((now) => [...now.filter((q) => !ids.has(q.id) && !replaces?.(q)), ...questions]);
     setForm((f) => (!f.title.trim() || f.title === autoTitle ? { ...f, title: name } : f));
     setAutoTitle(name);
   };
@@ -166,11 +167,12 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
       <div className="stack">
         <p className="form-section"><Icon name="book" /> Questions</p>
         <div className="seg" role="group" aria-label="Where the questions come from">
-          {[['paper', 'Whole past paper'], ['pick', 'Pick questions'], ['file', 'Upload a file']].map(([key, name]) => (
+          {[['topic', 'By topic and year'], ['paper', 'Whole past paper'], ['file', 'Upload a file'], ['pick', 'One by one']].map(([key, name]) => (
             <button key={key} type="button" aria-pressed={source === key} className={source === key ? 'on' : ''} onClick={() => setSource(key)}>{name}</button>
           ))}
         </div>
-        {source === 'paper' && <PastPaperPicker papers={papers} onPick={(questions, e) => { addAll(questions, e.label, exam?.code); setExam({ ...e, count: questions.length }); }} />}
+        {source === 'topic' && <TopicPicker papers={papers} picked={picked} onPick={(questions, name, old) => addAll(questions, name, (q) => old.includes(q.id))} />}
+        {source === 'paper' && <PastPaperPicker papers={papers} onPick={(questions, e) => { addAll(questions, e.label, (q) => exam && q.exam_code === exam.code); setExam({ ...e, count: questions.length }); }} />}
         {source === 'pick' && <QuestionPicker papers={papers} picked={picked} setPicked={setPicked} />}
         {source === 'file' && <UploadQuestions onUse={(questions, name) => addAll(questions, name)} />}
         {exam?.choice && whole && <p className="careful">In the real exam students choose some of these questions. Here they get all of them, so take out the ones you do not want.</p>}
