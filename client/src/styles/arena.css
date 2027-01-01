@@ -1,0 +1,93 @@
+/* The competition: leagues, ratings, duels and awards, and where they show on other pages. */
+.shield { flex: none; vertical-align: -4px; }
+.shield.l0 { color: #a8652f; } .shield.l1 { color: #7c8797; } .shield.l2 { color: #b98309; } .shield.l3 { color: #0e7fa8; } .shield.l4 { color: #7138c9; } .shield.l5 { color: #c2185b; }
+.rank-title { font-size: .7rem; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 3px; color: #fff; background: #475569; text-decoration: none; vertical-align: 1px; }
+.rank-title.t-E { background: #0f766e; } .rank-title.t-M { background: #6d28d9; } .rank-title.t-GM { background: #b3261e; }
+.rated { color: var(--ink2); font-weight: 400; font-size: .86em; font-variant-numeric: tabular-nums; }
+.rise { color: var(--ok); font-weight: 600; } .fall { color: var(--bad); font-weight: 600; }
+
+.rating-button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px; border-radius: var(--radius-sm); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rating-button:hover { background: var(--surface2); text-decoration: none; }
+.rating-button .rise, .rating-button .fall { font-size: .82rem; }
+
+.arena { max-width: 980px; }
+.arena h2 { font-size: 1.02rem; }
+.my-standing { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.my-standing .grow { flex: 1 1 250px; }
+.my-standing p { margin: 0; }
+.my-standing .my-place { font-size: 1.05rem; }
+.my-standing .my-place b { font-size: 1.35rem; }
+.my-standing dl { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
+.my-standing dt { font-size: .76rem; color: var(--ink2); }
+.my-standing dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.my-standing dd .icon { color: var(--c-orange); vertical-align: -2px; }
+
+.league-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.league-steps button { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border: 0; border-bottom: 3px solid transparent; background: none; border-radius: 0; color: var(--ink); text-align: center; cursor: pointer; }
+.league-steps button:hover { background: var(--surface2); }
+.league-steps button.on { border-bottom-color: var(--ink); }
+
+.rank-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.rank-row, .duel-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-bottom: 1px solid var(--line); min-height: 52px; }
+.rank-row.me { background: var(--accent-soft); }
+.rank-row.first .rank-place { background: var(--here); color: #2a1e00; border-radius: 999px; }
+.rank-place { flex: none; width: 30px; padding: 2px 0; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rank-name { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.rank-name > span { overflow-wrap: anywhere; }
+.rank-side { min-width: 52px; text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.rank-score { min-width: 66px; display: grid; text-align: right; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.rank-score small { color: var(--ink2); font-size: .74rem; }
+.rank-zone { padding: 12px 8px 5px; font-size: .84rem; font-weight: 600; color: var(--ink2); border-bottom: 2px solid var(--line-strong); }
+.rank-zone.up { color: var(--ok); border-color: currentColor; } .rank-zone.down { color: var(--bad); border-color: currentColor; }
+.duel-subjects { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.duel-find input { width: 200px; }
+.comp-rules summary { cursor: pointer; width: max-content; color: var(--ink2); }
+.comp-rules ul { max-width: 75ch; display: grid; gap: 5px; padding-left: 20px; }
+
+.trophy { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--here); color: #2a1e00; }
+.trophy.empty { background: none; border: 2px dashed var(--line-strong); color: var(--ink2); }
+.award-list > li { display: flex; align-items: center; gap: 14px; padding: 10px 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.award-what { flex: 0 1 300px; display: grid; }
+.award-list + section, .arena section + section { margin-top: 18px; }
+.gain.race-line { border-left-color: var(--line-strong); }
+.gain.race-line .icon { color: inherit; }
+.comp-rules, .arena .live-note { margin-left: 0; }
+ul.trophy-list { display: flex; flex-wrap: wrap; gap: 12px 26px; }
+.trophy-list li { display: flex; align-items: center; gap: 10px; }
+.trophy-list li > span:last-child { display: grid; text-align: left; }
+
+.rating-graph { margin: 0; display: grid; gap: 2px; max-width: 760px; }
+.rating-graph svg { width: 100%; height: auto; touch-action: pan-y; }
+.rating-graph text { font-size: 11px; fill: var(--ink2); }
+.rating-graph .grid { stroke: var(--line); } .rating-graph .hide { display: none; }
+.rating-graph .curve { fill: none; stroke: var(--c-blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rating-graph .dot { fill: var(--c-blue); stroke: var(--surface); stroke-width: 2; }
+.profile-rating ul.rating-subjects { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 8px; }
+
+.duel-bar { position: sticky; top: 60px; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.duel-bar .icon { color: var(--c-orange); }
+.duel-clock { font-size: 1.15rem; font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+.duel-bar.hurry .duel-clock { color: var(--bad); }
+
+@media (max-width: 720px) {
+  .league-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rating-button .rise, .rating-button .fall { display: none; }
+  .my-standing dl { gap: 8px 18px; } .my-standing dl > :last-child { display: none; }
+  .award-list > li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 2px 12px; }
+  .award-list > li > :last-child { grid-column: 2; }
+  .award-list .trophy { grid-row: 1 / span 2; }
+  .award-list.past > li { grid-template-columns: minmax(0, 1fr); } .award-list.past > li > :last-child { grid-column: 1; }
+  .rating-button { padding: 0 4px; gap: 5px; }
+  .rank-row, .duel-row { gap: 9px; padding: 8px 4px; }
+  .rank-side { min-width: 40px; } .rank-score { min-width: 54px; }
+  .duel-row { flex-wrap: wrap; } .duel-subjects { flex-basis: 100%; justify-content: flex-start; padding-left: 44px; }
+}
+/* The top bar of a phone has room for the rating when the small print goes. */
+@media (max-width: 640px) {
+  .sk-top { gap: 1px; padding: 0 6px; }
+  .sk-top .focus-start { font-size: 0; gap: 0; padding: 8px; }
+  .sk-top .logo { gap: 5px; } .sk-top .logo-text b { white-space: nowrap; font-size: .9rem; }
+  .sk-top .rating-button { padding: 0 2px; gap: 3px; } .sk-top .rating-button .shield { width: 19px; }
+  .sk-top .sk-profile summary { padding: 0; }
+  .sk-top .logo-text small, .sk-top:has(.focus-start) .logo-text, .sk-profile summary > .icon { display: none; }
+}

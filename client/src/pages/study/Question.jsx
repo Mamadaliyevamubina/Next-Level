@@ -12,6 +12,7 @@ import Picture from '../../components/Picture.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Gain from '../../components/Gain.jsx';
+import DuelBar from '../../components/DuelBar.jsx';
 import AskWhy from '../../components/AskWhy.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
@@ -107,16 +108,17 @@ const draftKey = (id) => `nl-draft-${id}`;
 export default function Question() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const setKey = params.get('set'); // a list of questions of the private study group instead of the topic
+  const duel = params.get('duel'); // the questions of a duel instead of the topic
+  const setKey = params.get('set'); // or a list of questions of the private study group
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setData(null);
     setError('');
-    Promise.all([api(`/questions/${id}${setKey ? '?group=1' : ''}`), setKey && api(`/physics-group/sets/${encodeURIComponent(setKey)}`)])
-      .then(([d, list]) => setData(list ? { ...d, list } : d)).catch((e) => setError(e.message));
-  }, [id, setKey]);
+    Promise.all([api(`/questions/${id}${setKey ? '?group=1' : ''}`), duel ? api(`/arena/duels/${encodeURIComponent(duel)}/set`) : setKey && api(`/physics-group/sets/${encodeURIComponent(setKey)}`)])
+      .then(([d, list]) => setData(list ? { ...d, list: { ...list, duel } } : d)).catch((e) => setError(e.message));
+  }, [id, setKey, duel]);
 
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="muted">Loading…</p>;
@@ -131,13 +133,14 @@ function QuestionView({ data, setData }) {
   const position = strip.findIndex((s) => s.id === q.id);
   const prevId = list ? strip[position - 1]?.id : data.prev_id;
   const nextId = list ? strip[position + 1]?.id : data.next_id;
-  const to = (id) => `/question/${id}${list ? `?set=${list.key}` : ''}`;
-  const nextWords = !list ? 'Next question in this chapter' : nextId ? 'Next question' : 'Back to the group';
+  const to = (id) => `/question/${id}${list?.duel ? `?duel=${list.duel}` : list ? `?set=${list.key}` : ''}`;
+  const back = list?.duel ? '/competition?tab=duels' : '/physics-group';
+  const nextWords = !list ? 'Next question in this chapter' : nextId ? 'Next question' : list.duel ? 'See the duel' : 'Back to the group';
   const navigate = useNavigate();
   // attempts are newest first. The first try is the score; a question that was tried opens on it, unless a draft is waiting.
   const first = attempts[attempts.length - 1];
   // In a review of the study group an old question opens empty, to be done again.
-  const again = list && !/^[dt]/.test(list.key) && attempts[0] && new Date(attempts[0].created_at).toDateString() !== new Date().toDateString();
+  const again = list && !list.duel && !/^[dt]/.test(list.key) && attempts[0] && new Date(attempts[0].created_at).toDateString() !== new Date().toDateString();
   const [opened] = useState(() => (!again && !localStorage.getItem(draftKey(q.id)) && ['ai', 'auto'].includes(first?.marked_by) ? (list ? attempts[0] : first) : null));
   const [answer, setAnswer] = useState(() => opened?.answer || localStorage.getItem(draftKey(q.id)) || '');
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
@@ -191,7 +194,7 @@ function QuestionView({ data, setData }) {
     try {
       const d = await api(`/questions/${q.id}/check`, { method: 'POST', body: { answer } });
       localStorage.removeItem(draftKey(q.id));
-      setData(await api(`/questions/${q.id}${list ? '?group=1' : ''}`).then((n) => (list ? { ...n, list } : n)).catch(() => ({ ...data, attempts: [d.attempt, ...attempts] })));
+      setData(await api(`/questions/${q.id}${list && !list.duel ? '?group=1' : ''}`).then((n) => (list ? { ...n, list } : n)).catch(() => ({ ...data, attempts: [d.attempt, ...attempts] })));
       setShownId(d.attempt.id);
       setSentId(d.attempt.id);
       setCorrect(d.correct);
@@ -229,7 +232,7 @@ function QuestionView({ data, setData }) {
 
   const practiseNext = async () => {
     setError('');
-    if (list) { navigate(nextId ? to(nextId) : '/physics-group'); return; }
+    if (list) { navigate(nextId ? to(nextId) : back); return; }
     try {
       const { id } = await api(`/papers/${q.paper}/next?chapter=${q.chapter}`);
       if (id) navigate(`/question/${id}`);
@@ -251,8 +254,9 @@ function QuestionView({ data, setData }) {
 
   return (
     <article className={`question${examiner && phase !== 'answer' ? ' wide' : ''}`}>
+      {list?.duel && <DuelBar list={list} sent={sentId && list.questions.find((s) => s.id === q.id)?.awarded === null} />}
       <nav className={`crumbs small line-${lineOfCode(q.exam_label)}`} aria-label="Where this question is">
-        {list && <><Link to="/physics-group">AS Physics group</Link><span aria-hidden="true">›</span> <span>{list.title}</span></>}
+        {list && <><Link to={back}>{list.duel ? 'Duels' : 'AS Physics group'}</Link><span aria-hidden="true">›</span> <span>{list.title}</span></>}
         {!list && <><Link to={`/paper/${q.paper}`} className="plate"><span className="plate-code">{(q.exam_label || '').split(' ')[0] || q.paper}</span><span>{q.paper_label}</span></Link>
         <Link to={`/paper/${q.paper}?chapter=${q.chapter}`}>{q.chapter_name}</Link>
         <span aria-hidden="true">›</span> <span>{q.subtopic}</span></>}

@@ -8,6 +8,10 @@ import Avatar, { forgetPicture, usePicture } from '../../components/Avatar.jsx';
 import Calendar from '../../components/Calendar.jsx';
 import Icon from '../../components/Icon.jsx';
 import PictureChange from '../../components/PictureChange.jsx';
+import RatingGraph from '../../components/RatingGraph.jsx';
+import { Shield, Title } from '../../components/Rank.jsx';
+import { AWARDS, TITLE_NAMES } from '../../lib/arena.js';
+import { ordinal } from '../../lib/format.js';
 
 const ICONS = { solver: 'target', streak: 'flame', fixer: 'check', topics: 'book', papers: 'file', week: 'chart', notes: 'send' };
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -100,6 +104,35 @@ function Badges({ d }) {
   );
 }
 
+// The competition part: rating and its line, subjects, league, duels and awards won.
+function Rating({ id }) {
+  const [a, setA] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setA(null);
+    api(`/arena/players/${id}`).then((x) => live && setA(x)).catch(() => {}); // an older server: no rating
+    return () => { live = false; };
+  }, [id]);
+  if (!a) return null;
+  const won = Object.entries(AWARDS).map(([k, w]) => ({ k, ...w, list: a.awards.filter((x) => x.key === k) })).filter((w) => w.list.length);
+  const next = a.titles.find(([from]) => from > a.peak);
+  return (
+    <section className="profile-rating">
+      <h2>Rating and league</h2>
+      <ul className="plain rating-subjects">
+        <li><Title title={a.title} /> <b>{a.rating}{a.new && '?'}</b> <span className="muted small">{a.title ? TITLE_NAMES[a.title] : a.new ? `settled after 10 answers` : `highest ${a.peak}`}</span></li>
+        <li><Shield league={a.league} /> <b>{a.league_name}</b> <span className="muted small">league</span></li>
+        <li><Icon name="flame" size={16} /> <b>{a.duels.won}</b> <span className="muted small">of {count(a.duels.won + a.duels.drawn + a.duels.lost, 'duel')} won</span></li>
+      </ul>
+      <RatingGraph history={a.history} />
+      {a.subjects.length > 0 && <ul className="plain rating-subjects small">{a.subjects.map((s) => <li key={s.id}><Dot name={s.name} /> {shortSubject(s.name)} <b>{s.rating}{s.new && '?'}</b></li>)}</ul>}
+      {next && !a.new && <p className="muted small">Next title: {TITLE_NAMES[next[1]]} at {next[0]}.</p>}
+      {won.length > 0 && <ul className="plain trophy-list">{won.map((w) => <li key={w.k}><span className="trophy"><Icon name={w.icon} size={20} /></span><span><b>{w.name}{w.list.length > 1 && ` ×${w.list.length}`}</b><small className="muted">{w.say(w.list[0].value)}</small></span></li>)}</ul>}
+      {a.leagues.length > 0 && <details className="small"><summary>Past weeks</summary><ul>{a.leagues.map((l) => <li key={l.week}>{day(l.week)}: {ordinal(l.place)} of {l.of} in {l.name}, {count(l.points, 'point')}{l.go === 'up' ? ', went up' : l.go === 'down' ? ', went down' : ''}</li>)}</ul></details>}
+    </section>
+  );
+}
+
 const Dot = ({ name }) => <i className="subject-dot" style={{ background: `var(--line-${lineOf(name)})` }} />;
 
 export default function Profile() {
@@ -122,6 +155,7 @@ export default function Profile() {
       <Side d={d} user={user} />
       <div className="profile-main">
         {d.own && <Today d={d} />}
+        {(!d.own || user.settings.showRating !== false) && <Rating id={id} />}
         <section className="profile-year">
           <Calendar counts={d.counts} today={d.date} name={d.user.name} />
           <details className="small">

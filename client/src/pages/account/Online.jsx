@@ -4,6 +4,7 @@ import { api } from '../../lib/api.js';
 import { shortSubject } from '../../lib/subjects.js';
 import Avatar from '../../components/Avatar.jsx';
 import PageBar from '../../components/PageBar.jsx';
+import { Rated } from '../../components/Rank.jsx';
 import { isStudent, useAuth } from '../../lib/auth.jsx';
 
 // Which students are on the site now, and who is solving. It refreshes by itself.
@@ -23,7 +24,7 @@ function People({ title, list, empty }) {
             <li key={s.id}>
               <Link to={s.me ? '/profile' : `/profile/${s.id}`}>
                 <span className={`with-dot${s.solving ? ' solving' : ''}`}><Avatar id={s.id} name={s.name} /></span>
-                <span className="grow"><b>{s.name}{s.me && ' (you)'}</b><small className="muted">{s.class_name ? `Class ${s.class_name}` : 'Student'}{s.minutes > 0 && ` · here for ${s.minutes} min`}</small></span>
+                <span className="grow"><b><Rated id={s.id}>{s.name}{s.me && ' (you)'}</Rated></b><small className="muted">{s.class_name ? `Class ${s.class_name}` : 'Student'}{s.minutes > 0 && ` · here for ${s.minutes} min`}</small></span>
                 <span className={s.solving ? 'ok-text' : 'muted'}>{doing(s)}</span>
               </Link>
             </li>

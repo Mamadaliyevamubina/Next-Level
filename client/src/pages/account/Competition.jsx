@@ -5,6 +5,7 @@ import { isStudent, isTeacher, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import { ordinal } from '../../lib/format.js';
+import { Rated } from '../../components/Rank.jsx';
 
 // The competition: who has solved the most questions (full marks), or is the most accurate, this week, this month or ever.
 // Every student is a train on the same line; the leader sets the length of the track.
@@ -156,18 +157,12 @@ export default function Competition() {
   const mode = data?.by === 'accuracy' ? ACCURACY : SOLVED;
   const top = mode === ACCURACY ? 100 : Math.max(1, ...leaders.map((r) => r.solved));
   // Teachers open a student's results from the table.
-  const nameOf = (r) => (isTeacher(user) ? <Link to={`/competition/student/${r.id}?period=${data.period}`}>{r.name}</Link> : <Link to={r.me ? '/profile' : `/profile/${r.id}`}>{r.name}{r.me ? ' (you)' : ''}</Link>);
+  const nameOf = (r) => (isTeacher(user) ? <Rated id={r.id}><Link to={`/competition/student/${r.id}?period=${data.period}`}>{r.name}</Link></Rated> : <Rated id={r.id}><Link to={r.me ? '/profile' : `/profile/${r.id}`}>{r.name}{r.me ? ' (you)' : ''}</Link></Rated>);
   const subjectName = data?.subjects.find((s) => s.id === data.subject)?.name.replace(/\s*\(.*\)$/, '') || 'All subjects';
 
   return (
     <div className="stack-lg competition">
-      <header className="card hero-card row spread">
-        <div>
-          <h1>Competition</h1>
-          <p className="muted">{filters.by === 'accuracy' ? `Who gets the largest share of the marks. Only the first try counts, and you need ${data?.min_answers ?? 10} answers for a place.` : 'Who has solved the most questions. A question counts as solved when the first try gets full marks.'}{isTeacher(user) && ' Press a name to see their results.'}</p>
-        </div>
-        {updated && <span className="muted small live-note"><span className="live-dot" aria-hidden="true" /> Live · updates every 30 seconds</span>}
-      </header>
+      <p className="muted small">{filters.by === 'accuracy' ? `Who gets the largest share of the marks. Only the first try counts, and you need ${data?.min_answers ?? 10} answers for a place.` : 'Who has solved the most questions. A question counts as solved when the first try gets full marks.'}{isTeacher(user) && ' Press a name to see their results.'}{updated && ' '}{updated && <span className="live-note"><span className="live-dot" aria-hidden="true" /> Live</span>}</p>
 
       <div className="row comp-filters">
       <div className="seg" role="group" aria-label="Kind of competition">
@@ -181,8 +176,6 @@ export default function Competition() {
         ))}
       </div>
       </div>
-      <p className="muted small">{view === 'world' ? 'Every student on Next Level.' : 'How each class is doing, and the ranking inside each class.'}</p>
-
       <div className="row comp-filters">
         <div className="seg" role="group" aria-label="Time period">
           {PERIODS.map(([k, label]) => (

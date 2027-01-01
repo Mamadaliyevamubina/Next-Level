@@ -28,6 +28,13 @@ const KINDS = {
   notes_in: (n) => ['book', `${n.who} shared notes: ${n.title}. Approve them?`, `/my-notes/${n.id}`],
   notes_ok: (n) => ['check', `Your notes are on the site: ${n.title}`, `/my-notes/${n.id}`],
   notes_back: (n) => ['book', `Your teacher sent your notes back: ${n.title}`, `/my-notes/${n.id}`],
+  duel_in: (n) => ['flame', `${n.title} asks you for a duel`, '/competition?tab=duels'],
+  duel_won: (n) => ['flame', `You won the duel with ${n.title}`, '/competition?tab=duels'],
+  duel_lost: (n) => ['flame', `${n.title} won your duel. Ask for another one?`, '/competition?tab=duels'],
+  duel_draw: (n) => ['flame', `Your duel with ${n.title} is a draw`, '/competition?tab=duels'],
+  league_up: (n) => ['star', `Place ${n.count} last week: you went up to ${n.title}`, '/competition'],
+  league_down: (n) => ['star', `You went down to ${n.title}. Win the place back this week.`, '/competition'],
+  league_stay: (n) => ['star', `Place ${n.count} last week: you stay in ${n.title}`, '/competition'],
   chat: (n) => ['chat', `${n.count} new message${s(n.count)} in ${n.title}`, `/chat?class=${n.id}`],
   report: (n) => ['chat', `${n.count} reported message${s(n.count)} in ${n.title}`, `/chat?class=${n.id}`],
 };
