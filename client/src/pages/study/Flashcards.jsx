@@ -66,7 +66,7 @@ function Session({ subject, chapter, onExit }) {
 }
 
 // One card after another; visitors use it too (pages/tools/OpenCards.jsx).
-export function CardSession({ cards, onReview, onExit }) {
+export function CardSession({ cards, onReview, onExit, onFinish, back = 'Back to decks' }) {
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [score, setScore] = useState({ known: 0, missed: 0 });
@@ -79,6 +79,8 @@ export function CardSession({ cards, onReview, onExit }) {
     setI((n) => n + 1);
     onReview(card, known);
   }, [cards, i, onReview]);
+  const over = i >= cards.length;
+  useEffect(() => { if (over) onFinish?.(); }, [over, onFinish]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -91,14 +93,14 @@ export function CardSession({ cards, onReview, onExit }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [flipped, answer]);
 
-  if (i >= cards.length) {
+  if (over) {
     return (
       <div className="card empty center-text stack">
         <h1>{cards.length ? 'Session finished' : 'Nothing due right now'}</h1>
         {cards.length > 0
           ? <p>You knew {score.known} of {cards.length}. The ones you missed come back first next time.</p>
           : <p className="muted">All cards in this deck are scheduled for later. Come back tomorrow, or practise the topic's questions.</p>}
-        <div className="row center-row"><button type="button" onClick={onExit}>Back to decks</button></div>
+        <div className="row center-row"><button type="button" onClick={onExit}>{back}</button></div>
       </div>
     );
   }

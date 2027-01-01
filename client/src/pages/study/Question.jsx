@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { dayTime } from '../../lib/catalog.js';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints, setsOwnMark, isPageNotice, withoutNotices } from '../../components/Marks.jsx';
@@ -106,30 +106,39 @@ const draftKey = (id) => `nl-draft-${id}`;
 
 export default function Question() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const setKey = params.get('set'); // a list of questions of the private study group instead of the topic
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setData(null);
     setError('');
-    api(`/questions/${id}`).then(setData).catch((e) => setError(e.message));
-  }, [id]);
+    Promise.all([api(`/questions/${id}${setKey ? '?group=1' : ''}`), setKey && api(`/physics-group/sets/${encodeURIComponent(setKey)}`)])
+      .then(([d, list]) => setData(list ? { ...d, list } : d)).catch((e) => setError(e.message));
+  }, [id, setKey]);
 
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="muted">Loading…</p>;
   // key resets the answer box and marking state when moving to another question.
-  return <QuestionView key={id} data={data} setData={setData} />;
+  return <QuestionView key={`${id} ${setKey}`} data={data} setData={setData} />;
 }
 
 function QuestionView({ data, setData }) {
-  const { question: q, prev_id: prevId, next_id: nextId, examiner, ai_marking: aiMarking } = data;
+  const { question: q, examiner, ai_marking: aiMarking, list } = data;
   const attempts = data.attempts || [];
-  const strip = data.strip || []; // older servers do not send the strip of questions
+  const strip = list ? list.questions.map((s) => (s.id === q.id && attempts[0] ? { ...s, awarded: attempts[0].awarded } : s)) : data.strip || []; // older servers do not send the strip of questions
   const position = strip.findIndex((s) => s.id === q.id);
+  const prevId = list ? strip[position - 1]?.id : data.prev_id;
+  const nextId = list ? strip[position + 1]?.id : data.next_id;
+  const to = (id) => `/question/${id}${list ? `?set=${list.key}` : ''}`;
+  const nextWords = !list ? 'Next question in this chapter' : nextId ? 'Next question' : 'Back to the group';
   const navigate = useNavigate();
   // attempts are newest first. The first try is the score; a question that was tried opens on it, unless a draft is waiting.
   const first = attempts[attempts.length - 1];
-  const [opened] = useState(() => (!localStorage.getItem(draftKey(q.id)) && ['ai', 'auto'].includes(first?.marked_by) ? first : null));
+  // In a review of the study group an old question opens empty, to be done again.
+  const again = list && !/^[dt]/.test(list.key) && attempts[0] && new Date(attempts[0].created_at).toDateString() !== new Date().toDateString();
+  const [opened] = useState(() => (!again && !localStorage.getItem(draftKey(q.id)) && ['ai', 'auto'].includes(first?.marked_by) ? (list ? attempts[0] : first) : null));
   const [answer, setAnswer] = useState(() => opened?.answer || localStorage.getItem(draftKey(q.id)) || '');
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
   const [phase, setPhase] = useState(opened ? 'checked' : 'answer');
@@ -182,7 +191,7 @@ function QuestionView({ data, setData }) {
     try {
       const d = await api(`/questions/${q.id}/check`, { method: 'POST', body: { answer } });
       localStorage.removeItem(draftKey(q.id));
-      setData(await api(`/questions/${q.id}`).catch(() => ({ ...data, attempts: [d.attempt, ...attempts] })));
+      setData(await api(`/questions/${q.id}${list ? '?group=1' : ''}`).then((n) => (list ? { ...n, list } : n)).catch(() => ({ ...data, attempts: [d.attempt, ...attempts] })));
       setShownId(d.attempt.id);
       setSentId(d.attempt.id);
       setCorrect(d.correct);
@@ -220,6 +229,7 @@ function QuestionView({ data, setData }) {
 
   const practiseNext = async () => {
     setError('');
+    if (list) { navigate(nextId ? to(nextId) : '/physics-group'); return; }
     try {
       const { id } = await api(`/papers/${q.paper}/next?chapter=${q.chapter}`);
       if (id) navigate(`/question/${id}`);
@@ -232,27 +242,28 @@ function QuestionView({ data, setData }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
-      if (e.key === 'ArrowLeft' && prevId) navigate(`/question/${prevId}`);
-      else if (e.key === 'ArrowRight' && nextId) navigate(`/question/${nextId}`);
+      if (e.key === 'ArrowLeft' && prevId) navigate(to(prevId));
+      else if (e.key === 'ArrowRight' && nextId) navigate(to(nextId));
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [prevId, nextId, navigate]);
+  }, [prevId, nextId, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <article className={`question${examiner && phase !== 'answer' ? ' wide' : ''}`}>
       <nav className={`crumbs small line-${lineOfCode(q.exam_label)}`} aria-label="Where this question is">
-        <Link to={`/paper/${q.paper}`} className="plate"><span className="plate-code">{(q.exam_label || '').split(' ')[0] || q.paper}</span><span>{q.paper_label}</span></Link>
+        {list && <><Link to="/physics-group">AS Physics group</Link><span aria-hidden="true">›</span> <span>{list.title}</span></>}
+        {!list && <><Link to={`/paper/${q.paper}`} className="plate"><span className="plate-code">{(q.exam_label || '').split(' ')[0] || q.paper}</span><span>{q.paper_label}</span></Link>
         <Link to={`/paper/${q.paper}?chapter=${q.chapter}`}>{q.chapter_name}</Link>
-        <span aria-hidden="true">›</span> <span>{q.subtopic}</span>
+        <span aria-hidden="true">›</span> <span>{q.subtopic}</span></>}
       </nav>
 
       {strip.length > 1 && (
-        <nav className="qstrip" aria-label={`Questions in ${q.chapter_name}`}>
+        <nav className="qstrip" aria-label={`Questions in ${list?.title || q.chapter_name}`}>
           {strip.map((s, n) => {
             const status = s.awarded === null || s.awarded === undefined ? '' : s.awarded >= s.marks ? 'full' : s.awarded > 0 ? 'part' : 'none';
             return (
-              <Link key={s.id} to={`/question/${s.id}`} className={`qpill ${status}${s.id === q.id ? ' current' : ''}`} aria-current={s.id === q.id ? 'true' : undefined}
+              <Link key={s.id} to={to(s.id)} className={`qpill ${status}${s.id === q.id ? ' current' : ''}`} aria-current={s.id === q.id ? 'true' : undefined}
                 title={`${s.exam_label} · Q${s.label} · ${s.marks} ${s.marks === 1 ? 'mark' : 'marks'}`} ref={s.id === q.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'center' }) : undefined}>
                 {n + 1}
               </Link>
@@ -321,7 +332,7 @@ function QuestionView({ data, setData }) {
               </button>
             )}
             <span className="muted small">
-              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : boxes && !aiMarking ? 'The number and the unit are checked at once.' : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.' : !data.self_marking
+              {list ? (choice ? 'Choose a letter, then press Submit.' : aiMarking ? 'The answer is compared with the mark scheme, and then you see the mark scheme.' : 'Then you compare your answer with the mark scheme.') : choice ? 'Choose a letter, then press Submit. Your first try is your score.' : boxes && !aiMarking ? 'The number and the unit are checked at once.' : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.' : !data.self_marking
                 ? 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
                 : aiMarking
                   ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
@@ -340,13 +351,13 @@ function QuestionView({ data, setData }) {
           {phase === 'checked' && (
             <div className="row">
               <button type="button" onClick={retry}>Try again</button>
-              <button type="button" className="primary" onClick={practiseNext}>Next question in this chapter</button>
+              <button type="button" className="primary" onClick={practiseNext}>{nextWords}</button>
             </div>
           )}
           {phase !== 'checked' && (
             <div className="row">
               <button type="button" onClick={retry}>Answer it again</button>
-              <button type="button" className="primary" onClick={practiseNext}>Next question in this chapter</button>
+              <button type="button" className="primary" onClick={practiseNext}>{nextWords}</button>
             </div>
           )}
         </section>
@@ -386,7 +397,7 @@ function QuestionView({ data, setData }) {
           {phase === 'checked' && (
             <div className="row">
               <button type="button" onClick={retry}>Try again</button>
-              <button type="button" className="primary" onClick={practiseNext}>Next question in this chapter</button>
+              <button type="button" className="primary" onClick={practiseNext}>{nextWords}</button>
             </div>
           )}
           {phase !== 'checked' && (
@@ -400,7 +411,7 @@ function QuestionView({ data, setData }) {
             <div className="row">
               <span className="ok-text">Saved.</span>
               <button type="button" onClick={retry}>Try again</button>
-              <button type="button" className="primary" onClick={practiseNext}>Next question in this chapter</button>
+              <button type="button" className="primary" onClick={practiseNext}>{nextWords}</button>
             </div>
           )}
         </section>
@@ -431,8 +442,8 @@ function QuestionView({ data, setData }) {
       )}
 
       <footer className="row spread">
-        {prevId ? <Link to={`/question/${prevId}`} className="button">← Previous</Link> : <span />}
-        {nextId ? <Link to={`/question/${nextId}`} className="button">Next →</Link> : <span />}
+        {prevId ? <Link to={to(prevId)} className="button">← Previous</Link> : <span />}
+        {nextId ? <Link to={to(nextId)} className="button">Next →</Link> : <span />}
       </footer>
     </article>
   );

@@ -53,6 +53,7 @@ const Online = lazy(() => import('./pages/account/Online.jsx'));
 const Competition = lazy(() => import('./pages/account/Competition.jsx'));
 const Chat = lazy(() => import('./pages/account/Chat.jsx'));
 const AiFeedback = lazy(() => import('./pages/teacher/AiFeedback.jsx'));
+const PhysicsGroup = lazy(() => import('./pages/teacher/PhysicsGroup.jsx'));
 const Statistics = lazy(() => import('./pages/teacher/Statistics.jsx'));
 const statisticsPage = (name) => lazy(() => import('./pages/teacher/Statistics.jsx').then((m) => ({ default: m[name] })));
 const ClassStatistics = statisticsPage('ClassStatistics');
@@ -136,6 +137,7 @@ function AppRoutes() {
         {/* Teachers' main page shows their classes; the question bank has its own section (/practice). */}
         <Route index element={isTeacher(user) ? <TeacherStart /> : <SubjectHome />} />
         {isStudent(user) && <Route path="progress" element={<Dashboard />} />}
+        {isTeacher(user) && <Route path="physics-group/:tab?" element={<PhysicsGroup />} />}
         <Route path="revise" element={<Revise />} />
         <Route path="practise" element={<Home courses />} />
         <Route path="past-papers" element={<PastPapers />} />
