@@ -30,7 +30,7 @@ Open http://localhost:5173. Requests to `/api` go to `http://localhost:4000`. To
 | `client/src/components/` | Parts used on several pages: menu, icons, marks, forms |
 | `client/src/lib/session.js` | The login kept in the browser: shared computers, logging out when nobody is there, all tabs together |
 | `client/src/lib/` | Code without a page: calls to the server, login, themes, question banks |
-| `client/src/styles/` | `base` (buttons, tables, forms), `visitor`, `learn`, `study`, `chat`, and `theme` (colours and final look, loaded last) |
+| `client/src/styles/` | `base` (buttons, tables, forms), `visitor`, `learn`, `study`, `chat`, `group`, and `theme` (colours and final look, loaded last) |
 | `client/src/App.jsx` | Which address opens which page, and who may see it |
 | `data/` | The question banks as JSON. The server has the same files in its `seed/` folder |
 | `public/figures/` | Images cut from the exam papers |

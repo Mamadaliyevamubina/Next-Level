@@ -1,0 +1,55 @@
+/* The private AS Physics group (pages/teacher/PhysicsGroup.jsx): plain rows and lines, no boxes inside boxes. */
+.group h2 { margin: 0; font-size: 1.05rem; }
+.group .panel p { margin: 4px 0; }
+.group h2 + .table-wrap { margin-top: 10px; }
+.group-date { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 2px; }
+.group-date span { color: var(--ink2); }
+.group-steps li { display: grid; grid-template-columns: 26px 170px minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.group-steps li:first-child { margin-top: 10px; }
+.group-steps li > b { font-weight: 600; }
+.group-steps li.done > b { color: var(--ink2); }
+.group-tick { display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; padding: 0; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: #fff; }
+button.group-tick { cursor: pointer; }
+span.group-tick { border-style: dashed; }
+.group-tick.on { border: 2px solid var(--ok); background: var(--ok); }
+.group-tick .icon { stroke-width: 3; }
+.group-videos { display: grid; gap: 8px; }
+.group-videos .link { text-align: left; }
+.group-videos iframe { display: block; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; margin: 8px 0 4px; border: 0; border-radius: 8px; background: #000; }
+.group-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 46px; padding: 8px 0; border-top: 1px solid var(--line); }
+.group-list .grow { min-width: 0; flex: 1 1 200px; }
+.group-list .link { text-align: left; font-weight: 600; }
+.group-list li.now { box-shadow: -8px 0 0 var(--surface), -11px 0 0 var(--accent); }
+.group-list li.exam b { color: var(--bad); }
+.group-day { flex: 0 0 92px; color: var(--ink2); font-size: .88rem; }
+.group-others { display: block; }
+.group-open { flex: 1 0 100%; padding: 0 0 8px; }
+.group-move { display: inline-flex; align-items: center; gap: 8px; margin: 8px 16px 0 0; font-size: .9rem; }
+.group-move input { width: auto; }
+.group-week > summary { display: flex; flex-wrap: wrap; gap: 2px 10px; cursor: pointer; }
+.group-week[open] > summary { margin-bottom: 8px; }
+.group-count { margin-left: auto; color: var(--ink2); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.group-notes { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; }
+.group-notes a { display: inline-block; padding: 6px 0; }
+.group-chat { display: grid; gap: 10px; }
+.group-chat li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.group-chat li:first-child { border-top: 0; }
+.group-chat li p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.group-chat .grow { min-width: 0; flex: 1; }
+.group-chat .icon-btn { border: 0; background: none; color: var(--ink2); }
+.group-chat form { display: flex; gap: 8px; align-items: flex-end; margin: 0; }
+.group-chat textarea { flex: 1; min-width: 0; resize: vertical; }
+.group-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.group-add label { flex: 1 1 240px; max-width: 460px; }
+@media (max-width: 640px) {
+  .group .pagebar .pills { flex-wrap: wrap; }
+  .group-day { flex-basis: 100%; }
+  .group-topics thead { display: none; }
+  .group-topics tr { display: grid; grid-template-columns: 1fr 1fr; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .group-topics td { border: 0; padding: 4px 10px; }
+  .group-topics td small { display: block; margin-top: 2px; }
+  .group-topics td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  .group-topics td[data-paper]::before { content: attr(data-paper); display: block; color: var(--ink2); font-size: .82rem; }
+  .group-steps li { grid-template-columns: 26px minmax(0, 1fr); }
+  .group-do { grid-column: 2; }
+}

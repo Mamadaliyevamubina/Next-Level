@@ -40,7 +40,7 @@ function courseInfo(course, user) {
 
 
 // The menu on the left, in groups. `c` is the colour of the icon (see theme.css).
-function menuGroups(user, hasChat) {
+function menuGroups(user, hasChat, hasGroup) {
   const chat = hasChat ? [{ to: '/chat', icon: 'chat', c: 'teal', label: 'Class chat', badge: 'chat' }] : [];
   if (isStudent(user)) {
     return [
@@ -81,6 +81,7 @@ function menuGroups(user, hasChat) {
       { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|my-notes|flashcards)/ },
       { to: '/competition', icon: 'school', c: 'green', label: 'Competition' },
     ]],
+    ...(hasGroup ? [['My own study', [{ to: '/physics-group', icon: 'book', c: 'violet', label: 'AS Physics group', badge: 'group' }]]] : []),
     ...(isAdmin(user) ? [['School', [
       { to: '/admin', icon: 'shield', c: 'slate', label: 'Admin', end: true },
       ...(user.role === 'super_admin' ? [{ to: '/admin/requests', icon: 'chat', c: 'blue', label: 'Website requests' }, { to: '/admin/ai', icon: 'target', c: 'violet', label: 'AI settings' }] : []),
@@ -140,6 +141,17 @@ function useBadges(user, pathname) {
     window.addEventListener('nl-chat', load);
     return () => { live = false; clearInterval(timer); window.removeEventListener('nl-chat', load); };
   }, [user, pathname]);
+  // The private study group: its link shows for members only, and for the super admin who may start it. Everybody else is told nothing.
+  useEffect(() => {
+    if (!isTeacher(user) || user.status !== 'approved') return undefined;
+    let live = true;
+    const load = () => api('/physics-group/me')
+      .then((d) => live && setBadges((b) => ({ ...b, hasGroup: d.member || Boolean(d.can_start), group: d.unread || null }))).catch(() => {});
+    load(); // also in a tab that was opened in the background
+    const timer = setInterval(() => !document.hidden && load(), 60000);
+    window.addEventListener('nl-group', load);
+    return () => { live = false; clearInterval(timer); window.removeEventListener('nl-group', load); };
+  }, [user.id, user.role, user.status]);
   // "I am here", about once a minute while the page is in front, so that others see who is online and solving. The answer is
   // how many other students are here. An older server answers 404, and nothing shows.
   useEffect(() => {
@@ -226,7 +238,7 @@ export default function Layout({ limited = false }) {
       <div className="sk-main">
         {!limited && (
           <nav className="sk-rail" aria-label="Main">
-            {menuGroups(user, badges.hasChat).map(([title, items]) => (
+            {menuGroups(user, badges.hasChat, badges.hasGroup).map(([title, items]) => (
               <div className="side-group" key={title}>
                 <h2>{title}</h2>
                 {items.map((p) => (
