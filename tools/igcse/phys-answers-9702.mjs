@@ -9,7 +9,7 @@ const same = (a, b) => a.dim && b.dim && a.dim.every((v, i) => Math.abs(v - b.di
 const flat = (s) => s.replace(/\s+/g, '');
 
 export function parseNumber(piece, printed = '') {
-  const m = piece.trim().replace(/˚/g, '°').replace(/\s*\((?:given|allow|to|from|as|away|upwards?|downwards?|because|since)\b[^)]*\)\s*$/i, '').replace(/[.;]$/, '').match(NUM);
+  const m = piece.trim().replace(/^\(\+\)\s*/, '').replace(/˚/g, '°').replace(/\s*\((?:given|allow|to|from|as|away|upwards?|downwards?|because|since)\b[^)]*\)\s*$/i, '').replace(/[.;]$/, '').match(NUM);
   if (!m) return null;
   const [, sign, digits, power, rest] = m;
   const exp = power ? Number([...power].map((c) => UP[c]).join('')) : 0;
@@ -80,4 +80,12 @@ export const FIXED = {
   'ap-w25-21-6ai': TRITIUM,
   'ap-w25-22-1c': full(one('absolute uncertainty', '', { min: 0.25, max: 0.34999 })),
   'ap-w25-23-6ai': TRITIUM,
+  'ap-m23-42-5c': full(one('energy', 'J', '1.1e-4')),
+  'ap-m23-42-10cii': full(one('distance', 'm', '9.1e23')),
+  'ap-s24-41-9c': full(one('nucleon number', '', '11')),
+  'ap-s25-41-2bi': full(one('charge', 'e', '2')),
+  'ap-s25-41-6bi': full({ name: 'A', unit: '', accept: [{ v: '12', u: 'V' }] }, one('B', 'rad s⁻¹', '310')),
+  'ap-w24-41-2bii': full(one('specific heat capacity', 'J kg⁻¹K⁻¹', '390')),
+  'ap-w25-41-8bi': full(one('mass', 'u', { min: 237.9195, max: 237.9205 })), // the decimals are the point of the question
+  'ap-w25-42-2cii': full(one('average separation', 'm', { min: 2.5e-9, max: 3.4999e-9 })),
 };

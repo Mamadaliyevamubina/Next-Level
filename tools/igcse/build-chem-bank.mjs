@@ -3,7 +3,7 @@
 //   9701 AS & A Level Chemistry: Papers 1–5                      → data/chemistry-alevel-paper<N>.json
 //   9700 AS & A Level Biology: Papers 1–5                        → data/biology-alevel-paper<N>.json
 //   0625 IGCSE Physics: Papers 2 and 4 (Extended)                → data/physics-paper<N>.json
-//   9702 AS & A Level Physics: Papers 1 and 2                    → data/physics-alevel-paper<N>.json
+//   9702 AS & A Level Physics: Papers 1, 2 and 4                  → data/physics-alevel-paper<N>.json
 // The papers, topics and topic rules of each syllabus are in chem-syllabus-<code>.mjs (bio-syllabus-9700.mjs for Biology).
 // Input is the output of extract-chem.mjs and render-pages.mjs.
 // Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625|9702]
@@ -34,9 +34,9 @@ const PDF_URL = (name) => `https://pastpapers.papacambridge.com/directories/CAIE
 
 // ---------- text helpers ----------
 // Physics mark schemes print symbols in the Symbol font, which arrives as private characters (U+F0xx).
-const SYMBOL = { 20: ' ', '2e': '.', '3a': ':', 53: 'Σ', 65: 'ε', 68: 'η', 73: 'σ', 75: 'ν', ac: '←', ad: '↑', af: '↓', 28: '(', 29: ')', '2b': '+', '2d': '−', '3c': '<', '3d': '=', '3e': '>', 44: 'Δ', 51: 'Θ', 57: 'Ω', 61: 'α', 62: 'β', 67: 'γ', '6c': 'λ', '6d': 'μ', 70: 'π', 71: 'θ', 72: 'ρ', a3: '≤', ae: '→', b0: '°', b1: '±', b3: '≥', b4: '×', b5: '∝', b7: '• ', b8: '÷', bb: '≈', d6: '√', '5b': '[', '5d': ']', '7b': '{', '7d': '}', fc: '✓', e6: '(', e7: '', e8: '', f6: ')', f7: '', f8: '' };
+const SYMBOL = { 20: ' ', '2e': '.', '3a': ':', 53: 'Σ', 65: 'ε', 68: 'η', 73: 'σ', 75: 'ν', ac: '←', ad: '↑', af: '↓', 28: '(', 29: ')', '2b': '+', '2d': '−', '3c': '<', '3d': '=', '3e': '>', 44: 'Δ', 51: 'Θ', 57: 'Ω', 61: 'α', 62: 'β', 67: 'γ', '6c': 'λ', '6d': 'μ', 70: 'π', 71: 'θ', 72: 'ρ', 74: 'τ', 77: 'ω', 46: 'Φ', 66: 'φ', e9: '[', eb: '', f9: ']', fb: '', a3: '≤', ae: '→', b0: '°', b1: '±', b3: '≥', b4: '×', b5: '∝', b7: '• ', b8: '÷', bb: '≈', d6: '√', '5b': '[', '5d': ']', '7b': '{', '7d': '}', fc: '✓', e6: '(', e7: '', e8: '', f6: ')', f7: '', f8: '' };
 const symbols = (s) => (PHYSICS ? s.replace(/[\uf000-\uf0ff]/g, (c) => SYMBOL[(c.charCodeAt(0) - 0xf000).toString(16)] ?? ' ') : s);
-const clean = (raw) => symbols(AS_PHYSICS ? raw.replace(/\u0016/g, '✓').replace(/\u001a/g, '✗') : raw)
+const clean = (raw) => symbols(AS_PHYSICS ? raw.replace(/\u0016/g, '✓').replace(/\u001a/g, '✗').replace(/× 10⁻4(?= )/g, '× 10⁻⁴').replace(/× 1023(?= m\b)/g, '× 10²³') : raw)
   .replace(/[\u0000-\u0008]/g, ' ') // some 2023 papers use control characters as spaces
   .replace(//g, '→').replace(//g, '×').replace(//g, '°').replace(//g, '÷')
   .replace(/\s?/g, '• ').replace(//g, 'Δ').replace(//g, '%').replace(//g, '−').replace(//g, '+')
@@ -67,7 +67,7 @@ function pageLines(page) {
       const hadMargin = MARGIN.test(c.text);
       MARGIN.lastIndex = 0;
       const text = clean(c.text.replace(MARGIN, ' '));
-      if (!text || isGarbled(text) || (AS_PHYSICS && /^[ĥÅμĕõåÕąÄ\s]{10,}$/.test(text))) continue; // the barcode
+      if (!text || isGarbled(text) || (AS_PHYSICS && (/^[ĥÅμĕõåÕąÄ\s]{10,}$/.test(text) || (text.match(/[Ā-ſ]/g) || []).length > 2))) continue; // the barcode
       // Text glued to the rotated margin note sits at the margin's x; put it back at the running indent.
       let x = c.x;
       if (hadMargin && (c.x < 40 || c.x > 575)) {
@@ -101,6 +101,7 @@ function noticeAt(stem, page) {
   notices[stem] ??= JSON.parse(fs.readFileSync(path.join(jsonDir, `${stem}.json`), 'utf8')).pages.map((p) => p.lines.find((l) => /^Permission to reproduce/.test(l.text))?.y);
   return notices[stem][page] ? Math.floor((notices[stem][page] - 18) * 2) : Infinity;
 }
+const WIDE_FIGURES = new Set(['m24-42-1b-ctx-0']);
 function crop(stem, pageIdx, y0, y1, name, pageH, pageW) {
   const png = path.join(pageDir, `${stem}-${pageIdx + 1}.png`);
   if (!fs.existsSync(png)) return null;
@@ -114,9 +115,9 @@ function crop(stem, pageIdx, y0, y1, name, pageH, pageW) {
     const tmp = out.replace('.jpg', '.png');
     const width = Math.round(pageW * scale);
     // Leave out the page margins (and the "DO NOT WRITE IN THIS MARGIN" notes printed in them).
-    const left = pageW > pageH ? 80 : 64;
-    const right = pageW > pageH ? 80 : 64;
-    execFileSync('sips', ['-c', String(h), String(width - left - right), '--cropOffset', String(top), String(left), png, '--out', tmp], { stdio: 'ignore' });
+    // One graph reaches into the margins.
+    const margin = WIDE_FIGURES.has(name) ? 36 : pageW > pageH ? 80 : 64;
+    execFileSync('sips', ['-c', String(h), String(width - 2 * margin), '--cropOffset', String(top), String(margin), png, '--out', tmp], { stdio: 'ignore' });
     execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '62', '-Z', pageW > pageH ? '1200' : '900', tmp, '--out', out], { stdio: 'ignore' });
     fs.rmSync(tmp);
   }
@@ -692,7 +693,7 @@ const banks = Object.fromEntries(Object.keys(SYL.PAPERS).map((p) => [p, { items:
 const stats = { parts: 0, matched: 0 };
 const audit = [];
 const fileRe = new RegExp(`^${SYL.CODE}_[msw]\\d\\d_qp_[${Object.keys(SYL.PAPERS).join('')}]\\d\\.json$`);
-const files = fs.readdirSync(jsonDir).filter((f) => fileRe.test(f)
+const files = fs.readdirSync(jsonDir).filter((f) => fileRe.test(f) && !SYL.SAME_PAPER?.has(f.match(/_(\d\d)\.json$/)[1])
   && (!process.env.ONLY || process.env.ONLY.split(',').some((o) => f.includes(o)))).sort();
 
 for (const qpFile of files) {

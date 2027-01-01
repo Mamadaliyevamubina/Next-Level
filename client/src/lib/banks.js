@@ -24,6 +24,7 @@ export const OPEN_PAPERS = {
   34: { file: 'physics-paper4', code: '0625', subject: 'Physics', level: 'IGCSE', label: 'Physics Paper 4', title: 'Theory (Extended)' },
   35: { file: 'physics-alevel-paper1', code: '9702', subject: 'Physics', level: 'A Level', label: 'A Level Physics Paper 1', title: 'Multiple Choice (AS)' },
   36: { file: 'physics-alevel-paper2', code: '9702', subject: 'Physics', level: 'A Level', label: 'A Level Physics Paper 2', title: 'AS Level Structured Questions' },
+  37: { file: 'physics-alevel-paper4', code: '9702', subject: 'Physics', level: 'A Level', label: 'A Level Physics Paper 4', title: 'A Level Structured Questions' },
   41: { file: 'chemistry-alevel-paper1', code: '9701', subject: 'Chemistry', level: 'A Level', label: 'A Level Chemistry Paper 1', title: 'Multiple Choice (AS)' },
   42: { file: 'chemistry-alevel-paper2', code: '9701', subject: 'Chemistry', level: 'A Level', label: 'A Level Chemistry Paper 2', title: 'AS Level Structured Questions' },
   43: { file: 'chemistry-alevel-paper3', code: '9701', subject: 'Chemistry', level: 'A Level', label: 'A Level Chemistry Paper 3', title: 'Advanced Practical Skills (AS)' },

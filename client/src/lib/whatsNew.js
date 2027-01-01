@@ -3,6 +3,13 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 7,
+    date: '31 December 2026',
+    items: [
+      ['chart', 'A Level Physics Paper 4', 'The second-year topics, from motion in a circle to astronomy: 751 question parts from 2023 to 2025, ready for homework, tests and mock exams.'],
+    ],
+  },
+  {
     id: 6,
     date: '31 December 2026',
     items: [
