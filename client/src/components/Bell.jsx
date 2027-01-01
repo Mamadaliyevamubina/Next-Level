@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { dayTime } from '../lib/catalog.js';
+import { leftLink, leftWords } from '../lib/left.js';
 import Icon from './Icon.jsx';
 
 const s = (n) => (n === 1 ? '' : 's');
@@ -16,7 +17,7 @@ const KINDS = {
   checked: (n) => ['check', `Your teacher checked ${questions(n.count)} in ${n.title}`, `/assignments/${n.id}`],
   homework_in: (n) => ['list', `${n.who} handed in ${n.title}`, `/teacher/assignments/${n.id}/check/${n.student_id}`],
   mock_in: (n) => ['clock', `${n.who} finished the mock exam ${n.title}`, `/teacher/assignments/${n.id}/mark/${n.student_id}`],
-  left: (n) => ['shield', `${n.who} left the page during ${n.title} (${n.count} time${s(n.count)})`, `/teacher/assignments/${n.id}`],
+  left: (n) => ['shield', `${n.who} ${leftWords(n.count, n.copies)} during ${n.title}. You decide.`, leftLink(n.id, n.student_id)],
   unfinished: (n) => ['hourglass', `${n.count} student${s(n.count)} did not finish ${n.title}`, `/teacher/assignments/${n.id}`],
   sign_up: (n) => ['user', `${n.count} student${s(n.count)} waiting for approval`, '/teacher?status=pending'],
   feedback: (n) => ['eye', `New AI feedback on ${questions(n.count)}`, '/teacher/feedback'],
@@ -32,7 +33,15 @@ export default function Bell() {
   const box = useRef(null);
   const { pathname, search } = useLocation();
 
-  const load = useCallback(() => api('/notifications').then(setData).catch(() => {}), []);
+  // A student who leaves timed work while the teacher is on the site: said at once, not only in the list.
+  const [alert, setAlert] = useState(null);
+  const known = useRef(null); // the time of the newest such message this page has seen
+  const load = useCallback(() => api('/notifications').then((d) => {
+    setData(d);
+    const left = d.items.find((n) => n.kind === 'left');
+    if (known.current !== null && left && left.at > known.current) setAlert(left);
+    known.current = left && left.at > (known.current || '') ? left.at : known.current || '';
+  }).catch(() => {}), []);
   useEffect(() => {
     load();
     const t = setInterval(() => { if (!document.hidden && !box.current?.open) load(); }, 45000);
@@ -60,7 +69,15 @@ export default function Bell() {
   };
   const items = data.items.filter((n) => KINDS[n.kind]);
 
-  return (
+  return (<>
+    {alert && (
+      <div className="left-alert" role="alert">
+        <Icon name="shield" size={18} />
+        <p>{KINDS.left(alert)[1]}</p>
+        <Link to={KINDS.left(alert)[2]} className="btn sm primary" onClick={() => setAlert(null)}>Decide</Link>
+        <button type="button" className="btn sm ghost" onClick={() => setAlert(null)} aria-label="Close"><Icon name="x" size={14} /></button>
+      </div>
+    )}
     <details className="bell" ref={box} onToggle={toggled}>
       <summary className="icon-btn" title="Notifications" aria-label={`Notifications${data.unread ? `, ${data.unread} new` : ''}`} aria-expanded={open}>
         <Icon name="bell" />
@@ -86,5 +103,5 @@ export default function Bell() {
         )}
       </div>
     </details>
-  );
+  </>);
 }

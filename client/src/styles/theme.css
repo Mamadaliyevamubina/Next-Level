@@ -306,3 +306,17 @@ form .grid.two > label { align-content: start; }
 .exam-kinds .lrow-card:hover { background: var(--surface2); }
 .exam-kinds .lrow-card > .icon { transform: none; }
 .key-command { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+
+/* A student left timed work while their teacher is on the site. */
+.left-alert { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: flex; align-items: center; gap: 12px; width: min(440px, calc(100vw - 32px)); padding: 14px 16px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 10px 30px rgba(14, 17, 22, .18); }
+.left-alert p { margin: 0; flex: 1; }
+.left-note { margin: 6px 0 0; }
+
+/* The first login of a teacher. */
+.first-time { border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px; margin-bottom: 20px; }
+.first-time h2, .auth-or { font-size: 1.05rem; margin: 0 0 8px; }
+.first-time ol { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 4px; }
+.first-classes { margin: 8px 0 20px; padding-left: 20px; }
+.first-message { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.first-message pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.table td.first-subjects { white-space: normal; min-width: 160px; }

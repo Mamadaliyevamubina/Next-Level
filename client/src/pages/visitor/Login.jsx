@@ -25,6 +25,10 @@ export default function Login({ mode = 'login' }) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const go = (path) => navigate(path + search);
+  return <AuthPage><AuthForms mode={mode} go={go} /></AuthPage>;
+}
+
+export function AuthPage({ children }) {
   return (
     <div className="auth-page">
       <section className="auth-brand" aria-hidden="true">
@@ -52,7 +56,7 @@ export default function Login({ mode = 'login' }) {
           <Link to="/" className="auth-home"><Icon name="home" size={16} /> Back to home</Link>
         </div>
         <div className="auth-form-center">
-          <AuthForms mode={mode} go={go} />
+          {children}
         </div>
       </section>
     </div>
@@ -130,7 +134,7 @@ function SetupForm() {
   );
 }
 
-function PasswordInput({ value, onChange, autoComplete, placeholder }) {
+export function PasswordInput({ value, onChange, autoComplete, placeholder }) {
   const [show, setShow] = useState(false);
   return (
     <span className="input-wrap">
@@ -287,7 +291,7 @@ function LoginForm({ onSwitch, googleId }) {
   return (
     <div className="auth-box">
       <DMark size={44} className="auth-mark-small" />
-      <h1 className="auth-title">Welcome back!</h1>
+      <h1 className="auth-title">{teacher ? 'Teacher login' : 'Welcome back!'}</h1>
       <p className="muted auth-sub">{teacher ? 'Log in to see your classes.' : byId ? 'Write your name and your DIS number.' : 'Log in to continue your practice.'}</p>
       <div className="role-pick" role="group" aria-label="I am signing in as">
         {[['student', 'Student', 'users'], ['teacher', 'Teacher', 'school']].map(([role, label, icon]) => (
@@ -297,6 +301,18 @@ function LoginForm({ onSwitch, googleId }) {
         ))}
       </div>
       {notice && <p className="notice notice-box" role="status">{notice}</p>}
+      {teacher && (
+        <div className="first-time">
+          <h2>Logging in for the first time?</h2>
+          <ol>
+            <li>Open the link the school admin sent you.</li>
+            <li>Choose your own password.</li>
+            <li>You see your classes. That is all.</li>
+          </ol>
+          <Link to="/first" className="btn block">I have a code</Link>
+        </div>
+      )}
+      {teacher && <h2 className="auth-or">Already have a password?</h2>}
       <form className="auth-card" onSubmit={submit}>
         {byId && (
           <label>
@@ -306,7 +322,7 @@ function LoginForm({ onSwitch, googleId }) {
         )}
         <label>
           {byId ? 'DIS number' : teacher ? 'Login name or email' : 'Student ID or login name'}
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={byId ? 'e.g. DIS260000' : teacher ? 'Your login name' : 'e.g. 482917'} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={!byId} required />
+          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={byId ? 'e.g. DIS260000' : teacher ? 'Your login name' : 'e.g. 482917'} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={!byId && !teacher} required />
         </label>
         {!byId && (
           <label>
@@ -323,7 +339,7 @@ function LoginForm({ onSwitch, googleId }) {
       </form>
       {googleId && !byId && <GoogleButton clientId={googleId} onCredential={google} />}
       {teacher ? (
-        <p className="auth-switch small">Teacher accounts are made by the school admin. Ask them for yours, or for a new password.</p>
+        <p className="auth-switch small">No link yet, or forgot your password? Ask the school admin: they send you a link.</p>
       ) : (
         <>
           <p className="auth-switch">

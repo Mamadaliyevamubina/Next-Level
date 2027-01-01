@@ -33,6 +33,8 @@ const MockMarking = lazy(() => import('./pages/teacher/MockMarking.jsx'));
 const AiSettings = lazy(() => import('./pages/admin/AiSettings.jsx'));
 const Requests = lazy(() => import('./pages/admin/Requests.jsx'));
 const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
+const LeftWork = lazy(() => import('./pages/teacher/LeftWork.jsx'));
+const FirstLogin = lazy(() => import('./pages/visitor/FirstLogin.jsx'));
 const TeacherStart = lazy(() => import('./pages/teacher/TeacherStart.jsx'));
 const SubjectHome = lazy(() => import('./pages/student/SubjectHome.jsx'));
 const PracticeBank = lazy(() => import('./pages/teacher/PracticeBank.jsx'));
@@ -98,6 +100,7 @@ function AppRoutes() {
         </Route>
         <Route path="login" element={<Login mode="login" />} />
         <Route path="signup" element={<Login mode="register" />} />
+        <Route path="first" element={<FirstLogin />} />
         {oldPageRoutes()}
         <Route path="*" element={<LoginFirst />} />
       </Routes>
@@ -121,6 +124,7 @@ function AppRoutes() {
     <Routes>
       <Route path="login" element={<AfterLogin />} />
       <Route path="signup" element={<AfterLogin />} />
+      <Route path="first" element={<FirstLogin />} />
       {oldPageRoutes()}
       <Route path="paper/:paper/q/:qid" element={<ToQuestion />} />
       <Route element={<Layout />}>
@@ -154,6 +158,7 @@ function AppRoutes() {
         {isTeacher(user) && <Route path="teacher/statistics/student/:id/:kind/:assignment" element={<AssignmentSquares />} />}
         {isTeacher(user) && <Route path="teacher/uploads/:id" element={<UploadPage />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id" element={<TeacherAssignment />} />}
+        {isTeacher(user) && <Route path="teacher/assignments/:id/left/:studentId" element={<LeftWork />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id/mark/:studentId" element={<MockMarking />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id/check/:studentId" element={<HomeworkCheck />} />}
         {isStudent(user) && <Route path="assignments" element={<MyAssignments />} />}
