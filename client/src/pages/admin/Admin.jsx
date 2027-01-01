@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
-import { initials } from '../../components/Layout.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import ClassesManager from '../../components/ClassesManager.jsx';
 import AddTeacher from './AddTeacher.jsx';
 import FirstLogins from './FirstLogins.jsx';
@@ -189,7 +189,7 @@ function UserRow({ u, me, roles, superAdmin, editing, options, onEdit, onSave, o
       <tr>
         <td>
           <span className="who-cell">
-            <span className="avatar sm">{initials(u.name)}</span>
+            <Avatar id={u.id} name={u.name} size="sm" />
             <span>
               {u.role === 'student' ? <Link to={`/teacher/student/${u.id}`}><b>{u.name}</b></Link> : <b>{u.name}</b>}
               {me && <span className="badge" style={{ marginLeft: 6 }}>you</span>}

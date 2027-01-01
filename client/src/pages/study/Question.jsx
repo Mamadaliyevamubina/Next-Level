@@ -11,6 +11,7 @@ import Locked from '../../components/Locked.jsx';
 import Picture from '../../components/Picture.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
+import Gain from '../../components/Gain.jsx';
 import AskWhy from '../../components/AskWhy.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
@@ -133,6 +134,7 @@ function QuestionView({ data, setData }) {
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
   const [phase, setPhase] = useState(opened ? 'checked' : 'answer');
   const [shownId, setShownId] = useState(opened?.id); // the try whose result is on the page
+  const [sentId, setSentId] = useState(null); // the answer sent just now
   const shown = attempts.find((a) => a.id === shownId);
   const tryNo = attempts.length - attempts.findIndex((a) => a.id === shownId);
   const choice = isChoice(q); // marked by the server, with or without the AI
@@ -182,6 +184,7 @@ function QuestionView({ data, setData }) {
       localStorage.removeItem(draftKey(q.id));
       setData(await api(`/questions/${q.id}`).catch(() => ({ ...data, attempts: [d.attempt, ...attempts] })));
       setShownId(d.attempt.id);
+      setSentId(d.attempt.id);
       setCorrect(d.correct);
       setTicked(d.attempt.ticked || []);
       setAwarded(d.attempt.awarded ?? 0);
@@ -301,6 +304,7 @@ function QuestionView({ data, setData }) {
         </label>
       )}
 
+      {phase === 'checked' && sentId && <Gain attempt={sentId} />}
       {choice && phase === 'checked' && <WhyChoice id={q.id} letter={answer} right={correct ? answer : q.final_answer?.trim()} />}
 
       {phase === 'answer' && (

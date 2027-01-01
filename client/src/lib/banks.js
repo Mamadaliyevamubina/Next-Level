@@ -30,6 +30,8 @@ export const OPEN_PAPERS = {
   43: { file: 'chemistry-alevel-paper3', code: '9701', subject: 'Chemistry', level: 'A Level', label: 'A Level Chemistry Paper 3', title: 'Advanced Practical Skills (AS)' },
   44: { file: 'chemistry-alevel-paper4', code: '9701', subject: 'Chemistry', level: 'A Level', label: 'A Level Chemistry Paper 4', title: 'A Level Structured Questions' },
   45: { file: 'chemistry-alevel-paper5', code: '9701', subject: 'Chemistry', level: 'A Level', label: 'A Level Chemistry Paper 5', title: 'Planning, Analysis and Evaluation' },
+  56: { file: 'biology-paper2', code: '0610', subject: 'Biology', level: 'IGCSE', label: 'Biology Paper 2', title: 'Multiple Choice (Extended)' },
+  57: { file: 'biology-paper4', code: '0610', subject: 'Biology', level: 'IGCSE', label: 'Biology Paper 4', title: 'Theory (Extended)' },
   51: { file: 'biology-alevel-paper1', code: '9700', subject: 'Biology', level: 'A Level', label: 'A Level Biology Paper 1', title: 'Multiple Choice (AS)' },
   52: { file: 'biology-alevel-paper2', code: '9700', subject: 'Biology', level: 'A Level', label: 'A Level Biology Paper 2', title: 'AS Level Structured Questions' },
   53: { file: 'biology-alevel-paper3', code: '9700', subject: 'Biology', level: 'A Level', label: 'A Level Biology Paper 3', title: 'Advanced Practical Skills (AS)' },

@@ -2,11 +2,12 @@
 //   0620 IGCSE Chemistry: Papers 1–6 (Core and Extended)        → data/chemistry-paper<N>.json
 //   9701 AS & A Level Chemistry: Papers 1–5                      → data/chemistry-alevel-paper<N>.json
 //   9700 AS & A Level Biology: Papers 1–5                        → data/biology-alevel-paper<N>.json
+//   0610 IGCSE Biology: Papers 2 and 4 (Extended)                → data/biology-paper<N>.json
 //   0625 IGCSE Physics: Papers 2 and 4 (Extended)                → data/physics-paper<N>.json
 //   9702 AS & A Level Physics: Papers 1, 2 and 4                  → data/physics-alevel-paper<N>.json
-// The papers, topics and topic rules of each syllabus are in chem-syllabus-<code>.mjs (bio-syllabus-9700.mjs for Biology).
+// The papers, topics and topic rules of each syllabus are in chem-syllabus-<code>.mjs (bio-syllabus-<code>.mjs for Biology).
 // Input is the output of extract-chem.mjs and render-pages.mjs.
-// Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625|9702]
+// Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0610|0625|9702]
 // Figures go to public/figures/chemistry (0620), chemistry-alevel (9701) or biology-alevel (9700); uses macOS sips.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,15 +16,17 @@ import * as ANSWERS_0625 from './phys-answers.mjs';
 import * as ANSWERS_9702 from './phys-answers-9702.mjs';
 
 const [jsonDir, pageDir, repo, syllabus = '0620'] = process.argv.slice(2);
-const SYLLABUS_FILES = { '0620': './chem-syllabus-0620.mjs', 9701: './chem-syllabus-9701.mjs', 9700: './bio-syllabus-9700.mjs', '0625': './phys-syllabus-0625.mjs', 9702: './phys-syllabus-9702.mjs' };
+const SYLLABUS_FILES = { '0620': './chem-syllabus-0620.mjs', 9701: './chem-syllabus-9701.mjs', 9700: './bio-syllabus-9700.mjs', '0610': './bio-syllabus-0610.mjs', '0625': './phys-syllabus-0625.mjs', 9702: './phys-syllabus-9702.mjs' };
 if (!repo || !SYLLABUS_FILES[syllabus]) {
-  console.error('Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0625|9702]');
+  console.error('Usage: node build-chem-bank.mjs <json dir> <page png dir> <repo root> [0620|9701|9700|0610|0625|9702]');
   process.exit(1);
 }
 const SYL = await import(SYLLABUS_FILES[syllabus]);
 const { TOPICS, HINTS, FIG_DIR } = SYL;
 const AS_PHYSICS = SYL.CODE === '9702';
 const PHYSICS = SYL.CODE === '0625' || AS_PHYSICS;
+const IG_BIO = SYL.CODE === '0610';
+const BIOLOGY = SYL.CODE === '9700' || IG_BIO;
 const oneFigure = (accept) => accept && ANSWERS_9702.oneFigure(accept);
 const { FIXED, parseFinal } = AS_PHYSICS ? ANSWERS_9702 : ANSWERS_0625;
 const figDir = path.join(repo, 'public', FIG_DIR);
@@ -144,6 +147,8 @@ function classify(rawText, msText, opts = {}) {
     if (opts.fallback === ch) score += 3;
     if (opts.practical && ch === SYL.PRACTICAL_TOPIC) score += 4;
     score += SYL.strong(ch, text);
+    // 0610: a part such as "Outline the treatment for diabetes" has its own topic, whatever the rest of the question is about.
+    if (IG_BIO && opts.focus) score += (focus.match(HINTS[ch]) || []).length * 5 + (msText.match(HINTS[ch]) || []).length * 2 + SYL.strong(ch, focus) * 1.5 + SYL.strong(ch, msText);
     if (score > bestScore) { bestScore = score; best = ch; }
   }
   const all = `${text}\n${msText}`;
@@ -151,6 +156,21 @@ function classify(rawText, msText, opts = {}) {
   const sub = subs.find(([, re]) => re.source !== '.' && re.test(focus)) || subs.find(([, re]) => re.source !== '.' && re.test(text))
     || subs.find(([, re]) => re.test(all));
   return { chapter: best, subtopic: sub[0] };
+}
+
+// The questions of a paper in syllabus order: the best topics for the whole paper, where going back to an earlier topic
+// costs points, so a word like "blood" in a question about hormones does not move it.
+function topicsInOrder(texts, chapters) {
+  const score = (text, ch, i) => (text.match(HINTS[ch]) || []).length * 2 + SYL.strong(ch, text) - Math.abs(mcqPrior(i + 1) - ch) * 0.7;
+  const step = (from, to) => (to < from ? -7 - (from - to) : 0);
+  let best = chapters.map((ch) => ({ total: score(texts[0], ch, 0), path: [ch] }));
+  for (let i = 1; i < texts.length; i++) {
+    best = chapters.map((ch) => {
+      const from = best.reduce((a, b) => (b.total + step(b.path.at(-1), ch) > a.total + step(a.path.at(-1), ch) ? b : a));
+      return { total: from.total + step(from.path.at(-1), ch) + score(texts[i], ch, i), path: [...from.path, ch] };
+    });
+  }
+  return best.reduce((a, b) => (b.total > a.total ? b : a)).path;
 }
 
 // ---------- mark schemes ----------
@@ -184,7 +204,7 @@ function parseMS(file) {
         let t = c.text.replace(/\s*\[\d\]$/, '');
         if (i === 0 && c.x < 105) {
           if (PHYSICS) t = t.replace(/^(\d{1,2}\s?\([a-h]\)(?:\s?\([ivx]+\))?)[12]\.?(?=\s|$)/, '$1');
-          if (AS_PHYSICS) t = t.replace(/^(\d{1,2})([a-h])(?=\s?\((?:i{1,3}|iv|v|vi{0,3})\))/, '$1($2)'); // "2c(iii)"
+          if (AS_PHYSICS || IG_BIO) t = t.replace(/^(\d{1,2})([a-h])(?=\s?\((?:i{1,3}|iv|v|vi{0,3})\))/, '$1($2)'); // "2c(iii)"
           const m = t.match(LABEL);
           if (m) { label = normLabel(m[1]); t = m[2]; }
         }
@@ -193,7 +213,8 @@ function parseMS(file) {
           const pm = PHYSICS && t.match(/^\(?([ABCM])\s?(\d)\)?(?:\s+(.*))?$/);
           if (pm) { code = { kind: pm[1], n: Number(pm[2]) }; if (pm[3]) guidance.push(pm[3]); return; }
           const mm = t.match(/^(\d{1,2})(?:\s+(.*))?$/);
-          if (mm && c.x < cols.marks + 60) { marks = Number(mm[1]); if (mm[2]) guidance.push(mm[2]); return; }
+          // 0610: a number further down in the Guidance column ("6 correct = 3") is not a mark.
+          if (mm && c.x < cols.marks + 60 && !(IG_BIO && !label && cur && cur.marks !== null)) { marks = Number(mm[1]); if (mm[2]) guidance.push(mm[2]); return; }
           if (cols.guidance || c.x > cols.marks + 60) { guidance.push(t); return; }
         }
         answer.push({ x: c.x, xe: c.xe, text: t });
@@ -261,18 +282,21 @@ function msToCriteria(entry, base) {
 // wrapped text sit indented under it, and "A …" (accept), "R …" (reject), "I …" (ignore), "AW", "ora" lines are guidance.
 const BIO_GUIDE = /^(A|R|I|Ignore|Accept|Reject|Allow|AW|ora|DO NOT CREDIT|CREDIT)\b\s*/;
 const BIO_NOTE = /^(\d( ?\/ ?\d)* correct = |must be\b|.*\brequired$|accept\b|allow max\b|(and )?any (one|two|three|four|five|six|seven|eight|\d+) from:?$)/i;
-function bioCriteria(entry, base) {
+function bioCriteria(entry, base, marks) {
   const criteria = [];
   const notes = [];
   const headline = [];
   const guidance = [];
   let figure = false;
-  const isNumbered = (t) => /^\d{1,2}\s+(?!correct|marks?\b|\/)\S/.test(t);
-  const hasNum = entry.lines.some((l) => l.cells.length === 1 && Math.abs(l.cells[0].x - base) < 5 && isNumbered(l.cells[0].text));
+  // 0610: "14 ;", "6 / six" and "1 and 3 ;" are answers; only a list that has a 1 and a 2 is numbered.
+  const isNumbered = (t) => (IG_BIO ? /^\d{1,2}\s+(?!correct\s*=|marks?\b|or\b|and\b|rows?\b|[/;×+=–-])\S/ : /^\d{1,2}\s+(?!correct|marks?\b|\/)\S/).test(t);
+  const list = !IG_BIO || [1, 2].every((n) => entry.lines.some((l) => l.cells[0].text.startsWith(`${n} `) && isNumbered(l.cells[0].text)));
+  const ends = entry.lines.some((l) => /;/.test(l.cells.map((c) => c.text).join(' ')));
+  const hasNum = list && entry.lines.some((l) => l.cells.length === 1 && Math.abs(l.cells[0].x - base) < 5 && isNumbered(l.cells[0].text));
   const add = (text, x) => {
     // "point ; A alternative" on one line: the part after "; A " is guidance.
     const [pt, ...rest] = text.split(/\s*;\s*(?=(?:A|R|I|Ignore|AW|ora)\b)/);
-    if (pt) criteria.push({ point: pt, x, open: !/;\s*$/.test(text) || rest.length > 0 });
+    if (pt) criteria.push({ point: pt, x, open: IG_BIO ? !/;/.test(text) : !/;\s*$/.test(text) || rest.length > 0 });
     if (rest.length) guidance.push(...rest);
   };
   for (const l of entry.lines) {
@@ -285,14 +309,23 @@ function bioCriteria(entry, base) {
     if (!t) continue;
     const last = criteria[criteria.length - 1];
     const indented = c.x > base + 8;
-    if (BIO_GUIDE.test(t) && (criteria.length || indented)) { guidance.push(t); continue; }
+    // 0610 has a Guidance column, so "A ;" or "R semilunar valve ;" in the Answer column is the answer.
+    if ((IG_BIO ? /^(Ignore|Accept|Reject|Allow|AW|ora|DO NOT CREDIT|ecf)\b\s*/ : BIO_GUIDE).test(t) && (criteria.length || indented)) { guidance.push(t); continue; }
     if (NOTE.test(t) || BIO_NOTE.test(t)) { notes.push(t); continue; }
+    // "distribution:", "max three from:": a heading between the points.
+    if (IG_BIO && /:$/.test(t) && !(list && isNumbered(t)) && (!last || !last.open) && !indented) { notes.push(t); continue; }
     // A lead-in line before numbered points ("with red light ora green light") is a note, not the answer.
     if (hasNum && !isNumbered(t) && !criteria.length && !indented) { notes.push(t); continue; }
     if (last && indented) {
       // "or" / "and" / "either" between alternatives, or a wrapped line: part of the point above.
       last.point += /^(or|and|either)$/i.test(t) ? ` ${t.toUpperCase()}` : ` ${t}`;
       last.open = !/;\s*$/.test(t);
+      continue;
+    }
+    // 0610: every point ends in ";", so a line after one without it, or a line that starts with "/" or "OR", goes on with it.
+    if (IG_BIO && last && !isNumbered(t) && (/^(\/|OR\b)/.test(t) || / OR$/.test(last.point) || (last.open && ends))) {
+      last.point = `${last.point.replace(/\s*;\s*$/, '')} ${t}`;
+      last.open = !/;/.test(t);
       continue;
     }
     if (last && !isNumbered(t) && last.open && /[,/(–-]$|\b(and|or|of|the|to|in|with|by|for)$/i.test(last.point.trim())) {
@@ -302,9 +335,25 @@ function bioCriteria(entry, base) {
     }
     add(t, c.x);
   }
-  const tidy = (s) => s.replace(/^\d{1,2}\s+/, '').replace(/(\s*;)+\s*$/, '').replace(/\s*;\s*;(\s*;)*/g, ';').replace(/\s+/g, ' ').trim();
+  // "1.6 cm³ per minute ;;;" is worth three marks, and the guidance says what each one is for (MP1, MP2, MP3).
+  if (IG_BIO && marks > 1 && criteria.length < marks) {
+    const worth = (c) => Math.max(1, (c.point.match(/(?:;\s*)+$/)?.[0].match(/;/g) || []).length);
+    const full = criteria.length === 1;
+    const mps = entry.guidance.join(' ').split(/(?<!for )\bMP\s?\d\b\s*[:.\-–]?\s*/).slice(1).map((s) => s.trim()).filter(Boolean);
+    if (full && mps.length === marks) {
+      const answer = criteria[0].point.replace(/[;\s]+$/, '').replace(/^\d\s+(?=[A-Z])/, '');
+      return { criteria: mps.map((point) => ({ point, key_terms: [] })), headline: [answer], notes: [...notes, `A correct final answer gets all ${marks} marks, even without the working.`], figure, guidance: [], used: true };
+    }
+    for (const c of [...criteria]) {
+      const n = worth(c);
+      if (n < 2 || criteria.length + n - 1 > marks) continue;
+      const point = c.point.replace(/[;\s]+$/, '');
+      criteria.splice(criteria.indexOf(c), 1, ...Array.from({ length: n }, (_, k) => ({ ...c, point: `${point} (mark ${k + 1} of ${n})` })));
+    }
+  }
+  const tidy = (s) => (list && isNumbered(s) || !IG_BIO ? s.replace(/^\d{1,2}\s+/, '') : s).replace(/(\s*;)+\s*$/, '').replace(/\s*;\s*;(\s*;)*/g, ';').replace(/\s+/g, ' ').trim();
   return {
-    criteria: criteria.map((c) => ({ point: tidy(c.point), key_terms: [] })).filter((c) => c.point),
+    criteria: criteria.map((c) => ({ point: tidy(c.point), key_terms: [] })).filter((c) => c.point && !(IG_BIO && /^([a-z]|OR)$/.test(c.point) && criteria.length > marks)),
     headline, notes, figure, guidance,
   };
 }
@@ -397,6 +446,8 @@ function guidanceNotes(list) {
 
 // ---------- structured question papers ----------
 const ROMAN = /^\((i{1,3}|iv|v|vi{0,3}|ix|x)\)\s*(.*)$/;
+// 0610 November 2025, paper 41: a row of an identification key that looks like the start of part (b).
+const TABLE_LABEL = /^\(b\)\s*bacteria do not have a spiral shape/;
 function parseQP(file) {
   const doc = JSON.parse(fs.readFileSync(path.join(jsonDir, file)));
   const parts = [];
@@ -415,7 +466,7 @@ function parseQP(file) {
       let text = l.text;
       let labelled = false;
       const qm = l.x < 60 && text.match(/^(\d{1,2})\s+(.*)$/);
-      const lm = l.x > 62 && l.x < 82 && text.match(/^\(([a-h])\)\s*(.*)$/);
+      const lm = l.x > 62 && l.x < 82 && !TABLE_LABEL.test(text) && text.match(/^\(([a-h])\)\s*(.*)$/);
       const rm = l.x > 80 && l.x < 104 && text.match(ROMAN);
       if ((qm && Number(qm[1]) === q + 1) || lm || (rm && q && letter)) labelled = true;
       if (qm && Number(qm[1]) === q + 1) {
@@ -442,7 +493,10 @@ function parseQP(file) {
       if (box) (cur.boxes ||= []).push({ name: box[1].replace(/\|/g, ' ').trim(), unit: AS_PHYSICS ? box[2].trim().replace(/^m s$/, 'm s⁻¹') : box[2].trim() });
       // Answer lines made of dots.
       const undotted = text.replace(/\.{6,}|…{3,}/g, ' ').replace(/\s+/g, ' ').trim();
-      if (undotted.length < text.length - 5) {
+      // 0610: "the liver is part of the ........ system": the gap stays in the sentence.
+      if (IG_BIO && (undotted.length >= 30 || (/[a-z]{2,} [a-z]/.test(undotted) && NORMAL_X.some((x) => Math.abs(l.x - x) < 2.6)))) {
+        text = text.replace(/\s*\.{6,}\s*(\|\s*)?/g, ' ……… ').trim();
+      } else if (undotted.length < text.length - 5) {
         cur.segments.push({ page: pageIdx, y: l.y });
         if (!undotted || /^[A-Z]?\s*[|:]?$/.test(undotted) || undotted.length < 30) {
           if (undotted && !/^[|:]$/.test(undotted)) cur.lines.push({ ...l, text: undotted, page: pageIdx, label: true });
@@ -460,7 +514,8 @@ function parseQP(file) {
 
 // Running text sits at the standard indents; anything else (tables, diagrams, labels, structures) is a figure.
 const NORMAL_X = [49.7, 70.9, 72.3, 92.2, 95.2, 113.9, 117.7, 119.9];
-const isFigureLine = (l) => l.label || l.cells.length > 1 || (!l.labelled && !NORMAL_X.some((x) => Math.abs(l.x - x) < 2.6));
+// 0610: only a question number starts at the left edge; other text there is the scale of a graph.
+const isFigureLine = (l) => l.label || (IG_BIO && !l.labelled && l.x < 60) || l.cells.length > 1 || (!l.labelled && !NORMAL_X.some((x) => Math.abs(l.x - x) < 2.6));
 const FIGURE_WORDS = /\b(Fig\.|Table \d|diagram|graph|grid|draw|plot|sketch|shown below|complete the|structure of|displayed formula|dot-and-cross|label|shade|circle|tick)\b/i;
 
 function toText(lines) {
@@ -574,12 +629,13 @@ function buildStructured(qpFile, ms, bank, meta) {
     if (!prompt) prompt = toText(part.lines) || '(See the figure.)';
 
     const entry = ms.entries[normLabel(label)];
+    if (IG_BIO && entry?.lines.some((l) => /has been removed from/.test(l.cells[0].text))) { bank.skipped.push({ code: meta.code, q: label, marks: part.marks, why: 'Cambridge removed this question.' }); continue; }
     if (!entry) {
       bank.skipped.push({ code: meta.code, q: label, marks: part.marks, why: 'No matching mark scheme entry was found.' });
       continue;
     }
     meta.stats.matched += 1;
-    const parsed = (PHYSICS && physicsCriteria(entry, part.marks)) || (SYL.CODE === '9700' ? bioCriteria(entry, ms.base) : msToCriteria(entry, ms.base));
+    const parsed = (PHYSICS && physicsCriteria(entry, part.marks)) || (BIOLOGY ? bioCriteria(entry, ms.base, part.marks || entry.marks || 1) : msToCriteria(entry, ms.base));
     const answerFigures = [];
     if (parsed.figure || !parsed.criteria.length) {
       const byPage = {};
@@ -592,16 +648,21 @@ function buildStructured(qpFile, ms, bank, meta) {
       });
     }
     let criteria = parsed.criteria;
+    // 0610: the answer is a table. The marks are for its rows, and its text goes to the AI marker as the answer.
+    const rows = IG_BIO && parsed.figure ? entry.lines.map((l) => l.cells.map((c) => c.text).filter((s) => !/^;+$/.test(s)).join(' | ')).filter(Boolean) : [];
+    if (rows.length && entry.lines.filter((l) => l.cells.length > 1).length * 2 >= entry.lines.length) { criteria = []; parsed.headline = [rows.join('\n')]; }
     const partMarks = part.marks || entry.marks || 1;
     if (!PHYSICS && parsed.figure && answerFigures.length && criteria.length < partMarks) {
       criteria = Array.from({ length: partMarks }, (_, k) => ({ point: `Marking point ${k + 1} in the mark scheme answer shown below`, key_terms: [] }));
     }
+    if (rows.length && !parsed.headline.length && /^Marking point 1 in/.test(criteria[0]?.point)) parsed.headline = [rows.join('\n')];
     if (!criteria.length && parsed.headline.length) criteria = parsed.headline.map((point) => ({ point, key_terms: [] }));
     if (!criteria.length && answerFigures.length) criteria = [{ point: 'Answer matches the mark scheme answer shown in the model answer image.', key_terms: [] }];
     if (!criteria.length) {
       bank.skipped.push({ code: meta.code, q: label, marks: part.marks, why: 'The mark scheme entry could not be read.' });
       continue;
     }
+    if (IG_BIO) meta.audit.push({ id, marks: part.marks, scheme: entry.marks, points: criteria.length });
     const marks = part.marks || entry.marks || criteria.length;
     const msText = [...parsed.headline, ...criteria.map((c) => c.point)].join(' ');
     const { chapter, subtopic } = classify(`${context}\n${prompt}`, msText, { id, fallback: qTopic[part.q], practical: meta.practical, focus: prompt, chapters: meta.chapters });
@@ -624,7 +685,7 @@ function buildStructured(qpFile, ms, bank, meta) {
       ...(answerKey && { answer_key: answerKey }),
       criteria,
       max_note: parsed.notes.join(' '),
-      rejects: guidanceNotes([...entry.guidance, ...(parsed.guidance || [])]),
+      rejects: guidanceNotes([...(parsed.used ? [] : entry.guidance), ...(parsed.guidance || [])]),
       final_answer: parsed.headline.length ? parsed.headline.join('\n') : criteria.slice(0, Math.max(marks, 1)).map((c) => c.point).join('; '),
       confidence: figures.length || answerFigures.length ? 'medium' : 'high',
       figures,
@@ -649,6 +710,7 @@ function buildMCQ(qpFile, ms, bank, meta) {
       if (qs.length && qs[qs.length - 1].page === pageIdx) qs[qs.length - 1].lines.push(l);
     }
   });
+  const topics = SYL.MCQ_IN_ORDER && topicsInOrder(qs.map((q) => q.lines.map((l) => l.text).join('\n')), meta.chapters);
   qs.forEach((q, i) => {
     meta.stats.parts += 1;
     const next = qs[i + 1];
@@ -664,7 +726,7 @@ function buildMCQ(qpFile, ms, bank, meta) {
     }
     meta.stats.matched += 1;
     const text = q.lines.map((l) => l.text).join('\n').replace(/^\d{1,2}\s+/, '');
-    const { chapter, subtopic } = classify(text, '', { id: `${SYL.ID_PREFIX}${meta.sess}-${meta.variant}-${q.n}`, prior: mcqPrior(q.n), chapters: meta.chapters });
+    const { chapter, subtopic } = classify(text, '', { id: `${SYL.ID_PREFIX}${meta.sess}-${meta.variant}-${q.n}`, prior: mcqPrior(q.n), chapters: topics ? [topics[i]] : meta.chapters });
     bank.items.push({
       id: `${SYL.ID_PREFIX}${meta.examKey}-${q.n}`,
       session: meta.sess,
@@ -725,5 +787,5 @@ for (const [p, bank] of Object.entries(banks)) {
   summary[`p${p}`] = bank.items.length;
   summary[`skipped${p}`] = bank.skipped.length;
 }
-if (PHYSICS) fs.writeFileSync(path.join(jsonDir, '..', 'audit.json'), JSON.stringify(audit, null, 1));
+if (PHYSICS || IG_BIO) fs.writeFileSync(path.join(jsonDir, '..', 'audit.json'), JSON.stringify(audit, null, 1));
 console.log(JSON.stringify(summary));

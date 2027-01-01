@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import { isAdmin, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import Meter from '../../components/Meter.jsx';
-import { initials } from '../../components/Layout.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import ClassesManager from '../../components/ClassesManager.jsx';
 import StudentForm from '../../components/StudentForm.jsx';
 
@@ -150,7 +150,7 @@ export default function Teacher() {
           <ul className="plain">
             {pending.map((s) => (
               <li key={s.id} className="pending-row">
-                <span className="avatar">{initials(s.name)}</span>
+                <Avatar id={s.id} name={s.name} />
                 <span className="grow">
                   <b>{s.name}</b> <span className="muted small">@{s.username}</span>
                   <br />
@@ -233,7 +233,7 @@ export default function Teacher() {
                   <tr key={s.id} className="row-link">
                     <td>
                       <Link to={`/teacher/student/${s.id}`} className="who-cell">
-                        <span className="avatar sm">{initials(s.name)}</span>
+                        <Avatar id={s.id} name={s.name} size="sm" />
                         <span><b>{s.name}</b><br /><span className="muted small">{s.student_id ? `ID ${s.student_id}` : `@${s.username}`}{isAdmin(user) && s.teacher_name ? ` · ${s.teacher_name}` : ''}</span></span>
                       </Link>
                     </td>

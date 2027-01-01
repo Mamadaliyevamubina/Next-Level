@@ -3,6 +3,16 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 14,
+    date: '1 January 2027',
+    items: [
+      ['book', 'IGCSE Biology', '1,829 questions from Papers 2 and 4, March 2023 to June 2026, in practice, tests and assignments.'],
+      ['user', 'Student profiles', 'A calendar, levels and badges that grow only with marks really earned. Press a student’s name in Who is online to open one. You can remove a picture there.'],
+      ['users', 'Who is online', 'See which students are on the site now, and which subject they are solving.'],
+      ['expand', 'Focus mode', 'The Focus button on questions, assignments and notes fills the screen and hides the menu and messages.'],
+    ],
+  },
+  {
     id: 13,
     date: '1 January 2027',
     items: [

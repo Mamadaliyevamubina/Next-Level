@@ -48,6 +48,8 @@ const toolRoutes = () => [
   <Route key="test" path="test/:id" element={<TestRun />} />,
 ];
 import { OLD_PAGES } from './lib/banks.js';
+const Profile = lazy(() => import('./pages/account/Profile.jsx'));
+const Online = lazy(() => import('./pages/account/Online.jsx'));
 const Competition = lazy(() => import('./pages/account/Competition.jsx'));
 const Chat = lazy(() => import('./pages/account/Chat.jsx'));
 const AiFeedback = lazy(() => import('./pages/teacher/AiFeedback.jsx'));
@@ -148,6 +150,9 @@ function AppRoutes() {
         <Route path="question/:id" element={<Question />} />
         <Route path="bookmarks" element={<Bookmarks />} />
         <Route path="account" element={<Account />} />
+        {isStudent(user) && <Route path="profile" element={<Profile />} />}
+        <Route path="profile/:id" element={<Profile />} />
+        <Route path="online" element={<Online />} />
         <Route path="chat" element={<Chat />} />
         <Route path="competition" element={<Competition />} />
         {isTeacher(user) && <Route path="practice" element={<PracticeBank />} />}

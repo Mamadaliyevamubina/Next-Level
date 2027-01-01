@@ -31,6 +31,13 @@ export const COURSE_INFO = {
     blurb: 'The current syllabus: every question paper from Feb/March 2023 to May/June 2026, with diagrams and flowcharts shown as in the exam.',
     icons: { 11: 'cpu', 12: 'code' },
   },
+  '0610': {
+    level: 'IGCSE',
+    eyebrow: 'Cambridge IGCSE · 0610',
+    heading: 'IGCSE Biology',
+    blurb: 'Extended papers from Feb/March 2023 to May/June 2026: multiple choice and theory, with every diagram, photo and graph shown as in the exam.',
+    icons: { 56: 'list', 57: 'layers' },
+  },
   '0620': {
     level: 'IGCSE',
     eyebrow: 'Cambridge IGCSE · 0620',
@@ -90,7 +97,7 @@ export const COURSE_INFO = {
 };
 
 // Order of the course sections: IGCSE first, then A Level.
-const COURSE_ORDER = ['0478', '0620', '0625', '9618', '9701', '9700', '9702', '9609', '9708'];
+const COURSE_ORDER = ['0478', '0610', '0620', '0625', '9618', '9701', '9700', '9702', '9609', '9708'];
 
 export const sortCourses = (courses) => [...courses].sort((a, b) => {
   const i = (c) => (COURSE_ORDER.includes(c.code) ? COURSE_ORDER.indexOf(c.code) : 99);

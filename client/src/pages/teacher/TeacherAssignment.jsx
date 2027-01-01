@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import Meter, { ScoreBadge } from '../../components/Meter.jsx';
-import { initials } from '../../components/Layout.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import { Stat } from './Teacher.jsx';
 import { TimeLimitInput } from '../../components/Clock.jsx';
 import { StudentPicker } from './TeacherAssignments.jsx';
@@ -127,7 +127,7 @@ export default function TeacherAssignment() {
                   <tr key={s.id}>
                     <td>
                       <Link to={`/teacher/student/${s.id}`} className="who-cell">
-                        <span className="avatar sm">{initials(s.name)}</span>
+                        <Avatar id={s.id} name={s.name} size="sm" />
                         <span><b>{s.name}</b><br /><span className="muted small">@{s.username}</span></span>
                       </Link>
                     </td>
@@ -310,7 +310,7 @@ function MockResults({ a, students, run, onReopen, onRemove }) {
                     <tr key={s.id}>
                       <td>
                         <Link to={`/teacher/student/${s.id}`} className="who-cell">
-                          <span className="avatar sm">{initials(s.name)}</span>
+                          <Avatar id={s.id} name={s.name} size="sm" />
                           <span><b>{s.name}</b><br /><span className="muted small">@{s.username}</span></span>
                         </Link>
                       </td>

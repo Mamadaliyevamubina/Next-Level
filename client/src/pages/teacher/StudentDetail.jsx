@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import Meter, { ScoreBadge } from '../../components/Meter.jsx';
-import { initials } from '../../components/Layout.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import ActivitySquares from '../../components/ActivitySquares.jsx';
 import { isAdmin, useAuth } from '../../lib/auth.jsx';
 import { AssignmentScores } from './Statistics.jsx';
@@ -34,7 +34,7 @@ export default function StudentDetail() {
       <nav className="crumbs small"><Link to="/teacher">My students</Link> › {s.name}</nav>
 
       <section className="card account-head">
-        <span className="avatar xl">{initials(s.name)}</span>
+        <Avatar id={s.id} name={s.name} size="xl" />
         <div className="grow">
           <h1>{s.name}</h1>
           <p className="muted">@{s.username} · Class {s.class_name || '—'} · {s.subject_name || 'No subject'} · Teacher {s.teacher_name || '—'}</p>
@@ -43,6 +43,7 @@ export default function StudentDetail() {
           </p>
         </div>
         <div className="row">
+          {s.status === 'approved' && <Link to={`/profile/${s.id}`} className="btn sm">Profile</Link>}
           <span className={`status-pill ${s.status}`}>{s.status}</span>
           {s.status !== 'approved' && <button type="button" className="btn primary sm" onClick={() => setStatus('approved')}>Approve</button>}
           {s.status !== 'rejected' && <button type="button" className="btn sm" onClick={() => setStatus('rejected')}>Block</button>}
