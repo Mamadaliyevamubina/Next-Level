@@ -3,6 +3,13 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 10,
+    date: '1 January 2027',
+    items: [
+      ['chart', 'Two competitions', 'Most solved and highest accuracy. Accuracy needs 10 answers, so one lucky answer cannot win. Press a name to see that student’s results in each subject.'],
+    ],
+  },
+  {
     id: 9,
     date: '1 January 2027',
     items: [

@@ -320,3 +320,8 @@ form .grid.two > label { align-content: start; }
 .first-message { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .first-message pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .table td.first-subjects { white-space: normal; min-width: 160px; }
+
+/* Competition */
+ol.podium.plain { padding-left: 0; }
+.comp-period { justify-self: start; align-self: start; }
+@media (max-width: 640px) { .wide-only { display: none; } }
