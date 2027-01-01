@@ -10,6 +10,7 @@ import Icon from './Icon.jsx';
 import LeaderNotice from './LeaderNotice.jsx';
 import TeacherNews from './TeacherNews.jsx';
 import ChatAlerts from './ChatAlerts.jsx';
+import Bell from './Bell.jsx';
 import { ordinal } from '../lib/format.js';
 
 export const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
@@ -67,7 +68,7 @@ function menuGroups(user, hasChat) {
     ]],
     ['Students', [
       { to: '/teacher', icon: 'user', c: 'blue', label: 'Students', end: true, also: /^\/teacher\/student\// },
-      { to: '/teacher/feedback', icon: 'eye', c: 'orange', label: 'AI feedback', badge: 'feedback' },
+      { to: '/teacher/statistics', icon: 'chart', c: 'orange', label: 'Statistics', badge: 'feedback', also: /^\/teacher\/feedback/ },
     ]],
     ['Library', [
       { to: '/practice', icon: 'layers', c: 'pink', label: 'Question bank', also: /^\/(paper|question)\// },
@@ -185,6 +186,7 @@ export default function Layout({ limited = false }) {
         <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={dark ? 'Light mode' : 'Dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
           <Icon name={dark ? 'sun' : 'moon'} />
         </button>
+        {!limited && <Bell />}
         <details className="sk-profile" ref={profile}>
           <summary aria-label="Your profile"><span className="who">{user.name}</span><span className="avatar sm">{initials(user.name)}</span><Icon name="chevron" size={15} /></summary>
           <div className="sk-menu">
@@ -217,7 +219,7 @@ export default function Layout({ limited = false }) {
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">
           <main className="page">
-            <Outlet />
+            <Outlet context={badges} />
           </main>
           <footer className="foot muted small">
             Next Level · Dombit International School · {courseInfo(user.subject_name || '', user).full}

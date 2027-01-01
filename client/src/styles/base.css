@@ -380,6 +380,8 @@ pre.past { white-space: pre-wrap; background: var(--surface2); border: 1px solid
 .figure-dialog-body img { display: block; width: 100%; min-width: 720px; background: #fff; border-radius: 8px; }
 :root[data-theme="dark"] .figures img, :root[data-theme="dark"] .figure-dialog-body img { filter: brightness(.9); }
 @media (prefers-color-scheme: dark) { :root[data-theme="system"] .figures img { filter: brightness(.9); } }
+/* A picture with an empty end: only its top part is shown (lib/pictureHeights.js). */
+.figures img.picture-top, .figure-dialog-body img.picture-top { padding: 0; height: auto; object-fit: cover; object-position: top; }
 .figure-hint { display: none; margin: 0; }
 @media (max-width: 640px) {
   .figure-zoom { display: none; }

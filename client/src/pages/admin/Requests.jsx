@@ -44,6 +44,7 @@ export default function Requests() {
       <PageBar title="Website requests" />
       {error && <p className="error" role="alert">{error}</p>}
       <Bot bot={data.bot} act={act} />
+      <ReadingKey info={data.key} act={act} />
       <section className="panel stack">
         <div className="toolbar">
           <div className="chips small-chips grow" role="group" aria-label="Show">
@@ -106,6 +107,46 @@ function Bot({ bot, act }) {
       </div>
       {link && <p className="notice"><span>Open <a href={link.url} target="_blank" rel="noopener noreferrer">this link</a> and press Start in Telegram. It works once, for {link.minutes} minutes. Do not share it: whoever opens it can approve requests.</span></p>}
       {bot.problem && <p className="error">The bot has a problem: {bot.problem}</p>}
+    </section>
+  );
+}
+
+// The command that keeps the copied key in a file only this user of the Mac can read. The key itself is not in it.
+const SAVE = "(umask 077; printf 'Authorization: Bearer %s' \"$(pbpaste)\" > ~/.next-level-reading-key)";
+
+// A key with which Claude on the super admin's computer can look for newly approved requests by itself.
+function ReadingKey({ info, act }) {
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState('');
+  const run = async (fn) => { setBusy(true); await act(fn); setBusy(false); };
+  const create = () => {
+    if (info && !window.confirm('Make a new key? The old one stops working.')) return;
+    run(async () => setKey((await api('/admin/requests/key', { method: 'POST' })).key));
+  };
+  const copy = async (what, text) => { try { await navigator.clipboard.writeText(text); setCopied(what); } catch { setCopied(''); } };
+
+  return (
+    <section className="panel stack">
+      <div className="row spread">
+        <div>
+          <h2>Reading key</h2>
+          <p className="muted small">{info
+            ? `Made ${dayTime(info.created_at)} · ${info.used_at ? `last used ${dayTime(info.used_at)}` : 'not used yet'}`
+            : 'Lets Claude on your computer see the approved requests by itself. It can read only those, and change nothing.'}</p>
+        </div>
+        <span className="row">
+          <button type="button" className={`btn sm${info ? '' : ' primary'}`} disabled={busy} onClick={create}>{info ? 'Make a new key' : 'Make a key'}</button>
+          {info && <button type="button" className="btn sm" disabled={busy} onClick={() => { if (window.confirm('Delete the key? Claude can no longer look for requests.')) { setKey(''); run(() => api('/admin/requests/key', { method: 'DELETE' })); } }}>Delete</button>}
+        </span>
+      </div>
+      {key && (
+        <ol className="steps">
+          <li><button type="button" className="btn sm" onClick={() => copy('command', SAVE)}>{copied === 'command' ? 'Copied' : 'Copy the command'}</button> Paste it into Terminal, but do not press Enter yet.<code className="key-command">{SAVE}</code></li>
+          <li><button type="button" className="btn sm" onClick={() => copy('key', key)}>{copied === 'key' ? 'Copied' : 'Copy the key'}</button> Now press Enter in Terminal. The key is saved on this computer.</li>
+          <li>Do not paste the key into a chat. It is shown only now; you can make a new one at any time.</li>
+        </ol>
+      )}
     </section>
   );
 }

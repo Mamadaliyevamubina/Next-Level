@@ -5,6 +5,7 @@ import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import { initials } from '../../components/Layout.jsx';
+import { StatisticsBar } from './Statistics.jsx';
 
 // Teacher: the AI's feedback on every answer it marked. Students get a mark, short notes
 // and the mark scheme; the full feedback (misconceptions, what to address) comes here. New feedback stays bold until read.
@@ -38,17 +39,15 @@ export default function AiFeedback() {
 
   return (
     <div className="stack-lg ai-feedback">
-      <header className="card hero-card row spread">
-        <div>
-          <h1>AI feedback</h1>
+      <StatisticsBar on="feedback" />
+      <div className="row spread">
           <p className="muted">What the AI marker noticed in your students' answers. The first try is the student's score and cannot be changed. Later tries are practice: the student has seen the answer by then.</p>
-        </div>
         {data?.unseen > 0 && (
           <button type="button" className="btn" disabled={busy} onClick={() => markSeen({ all: true })}>
             <Icon name="check" size={16} /> Mark all {data.unseen} as read
           </button>
         )}
-      </header>
+      </div>
 
       <div className="row">
         <div className="seg" role="group" aria-label="Show">
