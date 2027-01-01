@@ -3,6 +3,15 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 13,
+    date: '1 January 2027',
+    items: [
+      ['book', 'Shared notes', 'Students and teachers send photos of their notes in Revise. They are sorted into topics, and students’ notes appear only after you approve them.'],
+      ['chat', 'One chat for each class', 'All subjects of a class are in one chat. Students tag each message with its subject, and messages about your subject stand out.'],
+      ['check', 'Corrected marks', '15 IGCSE Computer Science questions had a wrong maximum, such as 6 instead of 2. Marks already given were corrected too.'],
+    ],
+  },
+  {
     id: 12,
     date: '1 January 2027',
     items: [

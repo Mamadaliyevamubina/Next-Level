@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from './Icon.jsx';
+import { shortSubject } from '../lib/subjects.js';
 
 // The browser can show alerts, and this person has not decided yet.
 export const alertsPossible = () => 'Notification' in window && Notification.permission === 'default';
@@ -30,7 +31,9 @@ function ding() {
 
 // New chat messages, on every page of the site: a card, the number in the browser tab, and for teachers a sound and,
 // when the site is in another tab, an alert from the browser. `rooms` comes from the menu's badges.
-export default function ChatAlerts({ rooms, teacher }) {
+// A teacher is alerted about their own subject only: messages about other subjects just wait in the chat.
+export default function ChatAlerts({ rooms: all, teacher }) {
+  const rooms = useMemo(() => all?.map((r) => (teacher && r.mine?.length ? { ...r, unread: r.unread_mine } : r)), [all, teacher]);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const seen = useRef(null); // newest message already announced, for each chat
@@ -45,17 +48,19 @@ export default function ChatAlerts({ rooms, teacher }) {
   useEffect(() => {
     if (!rooms) return;
     const first = !seen.current;
-    const fresh = rooms.filter((r) => r.unread > 0 && r.last && !r.last.mine && r.last.id > (seen.current?.[r.id] || 0));
+    const fresh = rooms.filter((r) => r.unread > 0 && r.last && !r.last.mine && (!teacher || !r.mine?.length || r.mine.includes(r.last.tag)) && r.last.id > (seen.current?.[r.id] || 0));
     seen.current = Object.fromEntries(rooms.map((r) => [r.id, r.last?.id || 0]));
     setCard((c) => (c && rooms.find((r) => r.id === c.id)?.unread ? c : null)); // read in the meantime
     if (!fresh.length || (first && !teacher)) return;
     const r = fresh.sort((a, b) => b.last.id - a.last.id)[0];
-    setCard({ id: r.id, name: r.name, unread: r.unread, ...{ author: r.last.author, body: r.last.body } });
+    const subject = r.tags?.length > 1 && r.tags.find((t) => t.id === r.last.tag)?.subject;
+    const name = subject ? `${r.name} ${shortSubject(subject)}` : r.name;
+    setCard({ id: r.id, name, unread: r.unread, ...{ author: r.last.author, body: r.last.body } });
     if (!teacher || first) return;
     ding();
     if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
       try {
-        const n = new Notification(`${r.last.author} · ${r.name}`, { body: r.last.body, tag: `chat-${r.id}`, icon: '/favicon.svg' });
+        const n = new Notification(`${r.last.author} · ${name}`, { body: r.last.body, tag: `chat-${r.id}`, icon: '/favicon.svg' });
         n.onclick = () => { window.focus(); navigate(`/chat?class=${r.id}`); n.close(); };
       } catch { /* phones allow alerts only from an installed app */ }
     }

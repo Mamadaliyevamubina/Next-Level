@@ -25,6 +25,9 @@ const KINDS = {
   sign_up: (n) => ['user', `${n.count} student${s(n.count)} waiting for approval`, '/teacher?status=pending'],
   feedback: (n) => ['eye', `New AI feedback on ${questions(n.count)}`, '/teacher/feedback'],
   request: (n) => ['chat', `${n.count} website request${s(n.count)} waiting for you`, '/admin/requests'],
+  notes_in: (n) => ['book', `${n.who} shared notes: ${n.title}. Approve them?`, `/my-notes/${n.id}`],
+  notes_ok: (n) => ['check', `Your notes are on the site: ${n.title}`, `/my-notes/${n.id}`],
+  notes_back: (n) => ['book', `Your teacher sent your notes back: ${n.title}`, `/my-notes/${n.id}`],
   chat: (n) => ['chat', `${n.count} new message${s(n.count)} in ${n.title}`, `/chat?class=${n.id}`],
   report: (n) => ['chat', `${n.count} reported message${s(n.count)} in ${n.title}`, `/chat?class=${n.id}`],
 };

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 
-const unitOf = (note) => (/^\d+\./.test(note.code) ? Number(note.code.split('.')[0]) : 0);
+const unitOf = (note) => (/^\d+\./.test(note.code) ? Number(note.code.split('.')[0]) : note.code ? 0 : 999);
+const unitName = (unit) => (unit === 0 ? 'Exam skills' : unit === 999 ? 'Topics' : `Unit ${unit}`);
 
 // Revision notes: one card per topic, with how much of the topic's practice the student has tried.
 export default function Notes() {
@@ -43,7 +44,8 @@ export default function Notes() {
     return (
       <div className="card empty">
         <h1>Revision notes</h1>
-        <p className="muted">There are no notes for your subjects yet. They appear here as soon as your teacher adds them.</p>
+        <p className="muted">There are no notes for your subjects yet.</p>
+        <Link to="/my-notes" className="btn primary">Share your notes</Link>
       </div>
     );
   }
@@ -61,6 +63,7 @@ export default function Notes() {
             ))}
           </div>
         )}
+        <p><Link to="/my-notes" className="btn">Share your notes</Link></p>
         <label className="searchbox">
           <Icon name="search" size={16} />
           <span className="visually-hidden">Search the notes</span>
@@ -86,15 +89,16 @@ export default function Notes() {
 
       {units.map(([unit, notes]) => (
         <section key={unit} className="unit">
-          <h2 className="unit-title">{unit === 0 ? 'Exam skills' : `Unit ${unit}`}</h2>
+          <h2 className="unit-title">{unitName(unit)}</h2>
           <div className="topic-grid">
             {notes.map((n) => {
               const pct = n.questions ? Math.round((n.attempted / n.questions) * 100) : 0;
               return (
                 <Link key={n.chapter} to={`/notes/${current.id}/${n.chapter}`} className="topic-card">
-                  <span className="topic-code">{n.code === 'skills' ? 'Skills' : n.code}</span>
+                  <span className="topic-code">{n.code === 'skills' ? 'Skills' : n.code || n.chapter}</span>
                   <h3>{n.title}</h3>
-                  <p className="muted small clamp">{n.summary}</p>
+                  {n.summary && <p className="muted small clamp">{n.summary}</p>}
+                  {n.shared > 0 && <p className="small"><Icon name="book" size={14} /> {n.shared} shared note{n.shared === 1 ? '' : 's'}</p>}
                   {n.questions > 0 && (
                     <span className="topic-progress" aria-label={`${n.attempted} of ${n.questions} questions tried`}>
                       <span className="pbar"><span style={{ width: `${pct}%` }} /></span>

@@ -12,6 +12,8 @@ import Login from './pages/visitor/Login.jsx';
 import Pending from './pages/student/Pending.jsx';
 import Notes from './pages/study/Notes.jsx';
 const Note = lazy(() => import('./pages/study/Note.jsx'));
+const MyNotes = lazy(() => import('./pages/study/MyNotes.jsx'));
+const NotesReview = lazy(() => import('./pages/study/MyNotes.jsx').then((m) => ({ default: m.NotesReview })));
 const OpenNotes = lazy(() => import('./pages/visitor/OpenNotes.jsx'));
 const Tools = lazy(() => import('./pages/tools/Tools.jsx'));
 const TestRun = lazy(() => import('./pages/tools/TestRun.jsx'));
@@ -140,6 +142,8 @@ function AppRoutes() {
         {toolRoutes()}
         <Route path="notes" element={<Notes />} />
         <Route path="notes/:subject/:chapter" element={<Note />} />
+        <Route path="my-notes" element={<MyNotes />} />
+        <Route path="my-notes/:id" element={<NotesReview />} />
         <Route path="flashcards" element={<Flashcards />} />
         <Route path="question/:id" element={<Question />} />
         <Route path="bookmarks" element={<Bookmarks />} />

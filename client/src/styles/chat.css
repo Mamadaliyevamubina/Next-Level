@@ -112,3 +112,17 @@
   .bubble-wrap { max-width: 88%; }
 }
 @media (max-width: 640px) { .chat-list { padding: 10px 8px; } .chat-face { width: 30px; height: 30px; font-size: .7rem; } .chat-face.big { width: 46px; height: 46px; } }
+
+/* Subject tags: on every message, above the text box, and to show one subject. */
+.chat-tag { display: inline-block; flex: none; padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, var(--c) 15%, var(--surface-solid)); color: color-mix(in srgb, var(--c) 75%, var(--ink)); font-size: .74rem; font-weight: 650; line-height: 1.5; }
+.bubble-name .chat-tag { margin-left: 8px; }
+.chat-filter, .chat-tags { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+.chat-filter { padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.chat-tags { flex-basis: 100%; }
+.chat-tags > span { flex: none; }
+.tg .chat-filter button, .tg .chat-tags button { flex: none; min-height: 34px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: .87rem; cursor: pointer; }
+.tg .chat-filter button[aria-pressed="true"], .tg .chat-tags button[aria-pressed="true"] { border-color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 16%, var(--surface-solid)); font-weight: 650; }
+.my-subject .bubble { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); }
+.my-subject .bubble.flagged { outline-color: var(--here); }
+.tg-other { background: var(--surface2); color: var(--ink2); border: 1px solid var(--line-strong); }
+@media (pointer: coarse) { .tg .chat-filter button, .tg .chat-tags button { min-height: 40px; } }

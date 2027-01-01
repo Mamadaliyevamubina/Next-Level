@@ -46,7 +46,7 @@ function menuGroups(user, hasChat) {
       ['Study', [
         { to: '/', icon: 'target', c: 'violet', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
         { to: '/tools', icon: 'clock', c: 'teal', label: 'Practice tools', also: /^\/test\// },
-        { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|flashcards)/ },
+        { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|my-notes|flashcards)/ },
         { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
       ]],
       ['My class', [
@@ -74,7 +74,7 @@ function menuGroups(user, hasChat) {
       { to: '/practice', icon: 'layers', c: 'pink', label: 'Question bank', also: /^\/(paper|question)\// },
       { to: '/tools', icon: 'clock', c: 'teal', label: 'Practice tools', also: /^\/test\// },
       { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
-      { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|flashcards)/ },
+      { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|my-notes|flashcards)/ },
       { to: '/competition', icon: 'school', c: 'green', label: 'Competition' },
     ]],
     ...(isAdmin(user) ? [['School', [
@@ -126,7 +126,9 @@ function useBadges(user, pathname) {
       api('/chat/rooms').then((d) => {
         if (!live) return;
         const sum = (k) => d.rooms.reduce((t, r) => t + r[k], 0);
-        setBadges((b) => ({ ...b, hasChat: d.rooms.length > 0, rooms: d.rooms, chat: sum('reports') || sum('unread') || null }));
+        // A teacher's number counts messages about their own subject; admins and students count all.
+        const unread = d.rooms.reduce((t, r) => t + (isTeacher(user) && r.mine?.length ? r.unread_mine : r.unread), 0);
+        setBadges((b) => ({ ...b, hasChat: d.rooms.length > 0, rooms: d.rooms, chat: sum('reports') || unread || null }));
       }).catch(() => {});
     };
     load();
