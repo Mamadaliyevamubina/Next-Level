@@ -4,7 +4,7 @@ import PageBar from '../../components/PageBar.jsx';
 
 const ABOUT = {
   claude: {
-    name: 'Claude', job: 'Marks the longer written answers, and everything with a picture, table or code. It also marks a short answer when Groq is not sure or has reached its limit. This one costs money: about 1 to 2 cents for each answer.',
+    name: 'Claude', job: 'Marks the longer written answers, and everything with a picture, table or code. It also marks a short answer when Groq is not sure or has reached its limit. This one costs money: about 1 to 2 cents for each answer, and less when a class answers the same question together.',
     link: 'https://platform.claude.com/settings/keys', where: 'the Claude Console', first: 'Add some credit under Billing first, and leave automatic top-up off, so it can never cost more than you paid in.',
   },
   groq: { name: 'Groq', job: 'Marks short, simple answers (1 or 2 marks) and explains multiple-choice questions. Free, with a limit of about 100 requests a day for the whole school. Marking works only while Claude is connected too.', link: 'https://console.groq.com/keys', where: 'the Groq Console' },

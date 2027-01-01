@@ -5,6 +5,7 @@ import { day } from '../../lib/catalog.js';
 import Icon from '../../components/Icon.jsx';
 import Meter from '../../components/Meter.jsx';
 import PageBar from '../../components/PageBar.jsx';
+import ReopenButton from '../../components/ReopenButton.jsx';
 import { QuestionText } from '../../components/QuestionParts.jsx';
 import { CODE_TYPES } from '../study/Question.jsx';
 
@@ -25,13 +26,14 @@ export function StatisticsBar({ on = 'classes' }) {
 
 function useData(path) {
   const [state, setState] = useState({});
+  const reload = () => api(path).then((data) => setState({ data })).catch((e) => setState({ error: e.message }));
   useEffect(() => {
     let live = true;
     setState({});
     api(path).then((data) => live && setState({ data })).catch((e) => live && setState({ error: e.message }));
     return () => { live = false; };
   }, [path]);
-  return state;
+  return { ...state, reload };
 }
 const Waiting = ({ error }) => (error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>);
 const Crumbs = ({ links = [], here }) => (
@@ -107,12 +109,16 @@ function stateOf(a) {
   return a.answered ? 'not handed in yet' : 'not started';
 }
 
-// Assignments of one student with a percentage each. Also on the student's own page.
-export function AssignmentScores({ studentId, list, search = '', linked = () => true }) {
+// Assignments of one student with a percentage each. Also on the student's own page. Handed-in work can be reopened right here.
+export function AssignmentScores({ student, list, search = '', linked = () => true, reload }) {
+  const [done, setDone] = useState('');
+  const studentId = student.id;
   if (!list.length) return <p className="muted">No assignments yet.</p>;
   return (
+    <>
+    {done && <p className="ok-text" role="status">{done}</p>}
     <div className="table-wrap"><table className="sk-results">
-      <thead><tr><th scope="col">Assignment</th><th scope="col">Score</th><th scope="col" className="num">Marks</th><th scope="col" className="num">Correct</th></tr></thead>
+      <thead><tr><th scope="col">Assignment</th><th scope="col">Score</th><th scope="col" className="num">Marks</th><th scope="col" className="num wide-only">Correct</th><th><span className="visually-hidden">Reopen</span></th></tr></thead>
       <tbody>
         {list.map((a) => (
           <tr key={a.id} className={linked(a) ? 'row-link' : ''}>
@@ -122,11 +128,13 @@ export function AssignmentScores({ studentId, list, search = '', linked = () => 
             </th>
             <td className="score-cell"><Meter earned={a.earned} available={a.answered > a.unmarked ? a.marks : 0} /></td>
             <td className="num">{a.earned} / {a.marks}</td>
-            <td className="num">{a.correct} / {a.questions}</td>
+            <td className="num wide-only">{a.correct} / {a.questions}</td>
+            <td className="num">{a.can_reopen && <ReopenButton a={a} student={student} onDone={async (words) => { await reload(); setDone(words); }} />}</td>
           </tr>
         ))}
       </tbody>
     </table></div>
+    </>
   );
 }
 
@@ -141,7 +149,7 @@ function useClassCrumb() {
 export function StudentStatistics() {
   const { id } = useParams();
   const { search, links } = useClassCrumb();
-  const { data, error } = useData(`/teacher/statistics/students/${id}`);
+  const { data, error, reload } = useData(`/teacher/statistics/students/${id}`);
   return (
     <div className="board">
       <StatisticsBar />
@@ -150,7 +158,7 @@ export function StudentStatistics() {
         {!data ? <Waiting error={error} /> : (
           <>
             <div className="row spread"><h2>{data.student.name}</h2><Link className="btn sm" to={`/teacher/student/${id}`}>Activity and topics</Link></div>
-            <AssignmentScores studentId={id} list={data.assignments} search={search} />
+            <AssignmentScores student={data.student} list={data.assignments} search={search} reload={reload} />
           </>
         )}
       </section>
@@ -170,9 +178,10 @@ export function AssignmentSquares() {
   const { id, kind, assignment } = useParams();
   const { search, links } = useClassCrumb();
   const mock = kind === 'mock';
-  const { data, error } = useData(`/teacher/assignments/${assignment}/students/${id}/${mock ? 'mock' : 'check'}`);
+  const { data, error, reload } = useData(`/teacher/assignments/${assignment}/students/${id}/${mock ? 'mock' : 'check'}`);
+  const [done, setDone] = useState('');
   const [chosen, setChosen] = useState(null);
-  useEffect(() => setChosen(null), [assignment, id]);
+  useEffect(() => { setChosen(null); setDone(''); }, [assignment, id]);
 
   const questions = (data?.questions || []).map((q) => ({
     ...q, got: mock ? q.mark ?? q.ai_mark : q.awarded, written: mock ? Boolean(q.answer?.trim()) : Boolean(q.attempt_id),
@@ -191,8 +200,12 @@ export function AssignmentSquares() {
           <>
             <div className="row spread">
               <h2>{data.assignment.title}</h2>
-              <Link className="btn sm" to={`/teacher/assignments/${assignment}/${mock ? 'mark' : 'check'}/${id}`}>{mock ? 'Mark this mock exam' : 'Check and change marks'}</Link>
+              <div className="row">
+                {data.student.submitted_at && !data.assignment.results_released_at && <ReopenButton a={data.assignment} student={data.student} onDone={async (words) => { await reload(); setDone(words); }} />}
+                <Link className="btn sm" to={`/teacher/assignments/${assignment}/${mock ? 'mark' : 'check'}/${id}`}>{mock ? 'Mark this mock exam' : 'Check and change marks'}</Link>
+              </div>
             </div>
+            {done && <p className="ok-text" role="status">{done}</p>}
             <p><b>{marks ? Math.round((earned / marks) * 100) : 0}%</b> <span className="muted">{earned} of {marks} marks · {data.student.name}{mock && questions.some((x) => x.mark === null && x.ai_mark !== null && x.ai_mark !== undefined) ? ' · the AI suggested some of these marks' : ''}</span></p>
             <div className="squares" role="group" aria-label="Questions">
               {questions.map((x, i) => (

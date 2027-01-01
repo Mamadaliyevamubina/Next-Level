@@ -275,7 +275,8 @@ form .grid.two > label { align-content: start; }
 .row-link button, .row-link td:last-child a { position: relative; z-index: 1; }
 .sk-results .num { text-align: right; }
 .sk-results .score-cell { min-width: 150px; }
-@media (max-width: 560px) { .sk-results th, .sk-results td { padding-left: 6px; padding-right: 6px; } .sk-results .score-cell { min-width: 0; } .sk-results .score-cell .meter-track { display: none; } }
+@media (max-width: 560px) { .sk-results th, .sk-results td { padding-left: 6px; padding-right: 6px; } .sk-results .score-cell { min-width: 0; } .sk-results .score-cell .meter-track, .sk-results .wide-only { display: none; } }
+#assignments { scroll-margin-top: 76px; }
 
 /* One square for each question of an assignment. */
 .squares { display: flex; flex-wrap: wrap; gap: 8px; }

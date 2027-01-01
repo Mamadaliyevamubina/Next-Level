@@ -344,8 +344,8 @@ pre.past { white-space: pre-wrap; background: var(--surface2); border: 1px solid
   position: fixed; z-index: 40; display: grid; gap: 2px; min-width: 190px; padding: 6px;
   background: var(--surface-solid); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(20, 24, 31, .14);
 }
-.row-menu-panel button { display: flex !important; align-items: center; gap: 8px; width: 100%; padding: 8px 10px !important; border: 0 !important; background: none !important; text-align: left; font-weight: 500; color: var(--ink); white-space: nowrap; }
-.row-menu-panel button:hover { background: var(--surface2) !important; }
+.row-menu-panel button, .row-menu-panel a { display: flex !important; align-items: center; gap: 8px; width: 100%; padding: 8px 10px !important; border: 0 !important; background: none !important; text-align: left; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.row-menu-panel button:hover, .row-menu-panel a:hover { background: var(--surface2) !important; }
 .row-menu-panel button.danger { color: var(--bad); }
 /* Row actions stay in view while a wide table scrolls. */
 .table td:last-child:has(.row-menu) { position: sticky; right: 0; z-index: 2; background: var(--surface-solid); box-shadow: -8px 0 8px -8px rgba(20, 24, 31, .18); }

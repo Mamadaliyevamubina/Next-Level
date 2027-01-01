@@ -9,6 +9,7 @@ import { Stat } from './Teacher.jsx';
 import { TimeLimitInput } from '../../components/Clock.jsx';
 import { StudentPicker } from './TeacherAssignments.jsx';
 import { formatDate } from '../student/MyAssignments.jsx';
+import ReopenButton from '../../components/ReopenButton.jsx';
 import { AskCheck } from '../../components/AskCheck.jsx';
 import { leftLink, leftWords } from '../../lib/left.js';
 
@@ -27,12 +28,14 @@ export default function TeacherAssignment() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [done, setDone] = useState('');
 
   const load = () => api(`/teacher/assignments/${id}`).then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [id]);
 
   const run = async (fn) => {
     setError('');
+    setDone('');
     try {
       await fn();
       await load();
@@ -51,7 +54,7 @@ export default function TeacherAssignment() {
   const outOf = (s) => (s.answered > s.waiting ? a.marks - s.results.reduce((t, r) => t + (r.marked_by === 'waiting' ? r.marks : 0), 0) : 0);
   const possible = students.reduce((t, s) => t + outOf(s), 0);
 
-  const reopen = (s) => run(() => api(`/teacher/assignments/${id}/students/${s.id}/reopen`, { method: 'POST' }));
+  const reopened = async (words) => { await load(); setDone(words); };
   const remove = (s) => window.confirm(`Remove ${s.name} from this assignment?`)
     && run(() => api(`/teacher/assignments/${id}`, { method: 'PATCH', body: { remove_student_ids: [s.id] } }));
   const destroy = async () => {
@@ -92,8 +95,9 @@ export default function TeacherAssignment() {
         )}
       </section>
       {error && <p className="error">{error}</p>}
+      {done && <p className="ok-text" role="status">{done}</p>}
 
-      {a.kind === 'mock' ? <MockResults a={a} students={students} run={run} onReopen={reopen} onRemove={remove} /> : (<>
+      {a.kind === 'mock' ? <MockResults a={a} students={students} run={run} onReopened={reopened} onRemove={remove} /> : (<>
       <div className="stats">
         <Stat icon="users" value={students.length} label="students given this" />
         <Stat icon="flame" value={`${started} / ${students.length}`} label="have started" />
@@ -151,7 +155,7 @@ export default function TeacherAssignment() {
                           <Link to={`/teacher/assignments/${a.id}/check/${s.id}`} className={`btn sm ${s.submitted_at && (s.waiting > 0 || (a.review !== 'ai' && s.checked < s.answered)) ? 'primary' : ''}`}
                             title={`${s.checked} of ${s.answered} answers checked`}>{s.waiting > 0 ? `Mark ${s.waiting}` : s.checked < s.answered ? 'Check' : 'Checked'}</Link>
                         )}
-                        {s.submitted_at && <button type="button" className="btn sm" onClick={() => reopen(s)} title={a.time_limit_min ? 'Let the student continue, with a fresh clock' : 'Let the student change their answers'}>Reopen</button>}
+                        {s.submitted_at && <ReopenButton a={a} student={s} onDone={reopened} />}
                         <button type="button" className="btn sm ghost" onClick={() => remove(s)} title="Remove from this assignment"><Icon name="x" size={14} /></button>
                       </div>
                     </td>
@@ -260,7 +264,7 @@ function AddStudents({ exclude, onAdd, onCancel }) {
 }
 
 // Mock exam: who has sat it, how far marking has got, and the release button.
-function MockResults({ a, students, run, onReopen, onRemove }) {
+function MockResults({ a, students, run, onReopened, onRemove }) {
   const handedIn = students.filter((s) => s.submitted_at);
   const marked = handedIn.filter((s) => s.mock_marked >= questionsCount(a, s));
   const done = marked.filter((s) => s.mock_total !== null);
@@ -326,7 +330,7 @@ function MockResults({ a, students, run, onReopen, onRemove }) {
                       <td>
                         <div className="row nowrap">
                           {s.submitted_at && <Link to={`/teacher/assignments/${a.id}/mark/${s.id}`} className={`btn sm ${s.mock_marked >= total ? '' : 'primary'}`}>{s.mock_marked >= total ? 'Review' : 'Mark'}</Link>}
-                          {s.submitted_at && !released && <button type="button" className="btn sm" onClick={() => onReopen(s)} title="Give the student a fresh clock to continue">Reopen</button>}
+                          {s.submitted_at && !released && <ReopenButton a={a} student={s} onDone={onReopened} />}
                           <button type="button" className="btn sm ghost" onClick={() => onRemove(s)} title="Remove from this mock exam"><Icon name="x" size={14} /></button>
                         </div>
                       </td>

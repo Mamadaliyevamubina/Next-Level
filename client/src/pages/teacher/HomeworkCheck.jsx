@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import Markdown from '../../components/Markdown.jsx';
+import ReopenButton from '../../components/ReopenButton.jsx';
 import { MarksTag, isPageNotice, isSchemeHeading, withoutNotices } from '../../components/Marks.jsx';
 import { CODE_TYPES, QuestionContext, ModelAnswer, QuestionPart } from '../study/Question.jsx';
 import { formatDate } from '../student/MyAssignments.jsx';
@@ -18,10 +19,11 @@ export default function HomeworkCheck() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
   const path = `/teacher/assignments/${id}/students/${studentId}`;
 
   const load = () => api(`${path}/check`).then(setData).catch((e) => setError(e.message));
-  useEffect(() => { setData(null); setError(''); load(); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setData(null); setError(''); setDone(''); load(); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
   const { assignment: a, student, questions } = data;
@@ -59,6 +61,7 @@ export default function HomeworkCheck() {
             {student.class_name ? `Class ${student.class_name} · ` : ''}{a.title}
             {student.submitted_at ? ` · handed in ${formatDate(student.submitted_at)}` : ' · not handed in yet'}
           </p>
+          {student.submitted_at && <ReopenButton a={a} student={student} onDone={async (words) => { await load(); setDone(words); }} />}
         </div>
         <div className="mark-total" aria-live="polite">
           <b>{earned}</b><span>/ {total}</span>
@@ -66,7 +69,8 @@ export default function HomeworkCheck() {
         </div>
       </section>
 
-      {student.disqualified_at && <p className="notice">Disqualified on {formatDate(student.disqualified_at)}: {student.name} left the page or broke the rules. You can still mark the answers, or reopen the homework on its page.</p>}
+      {student.disqualified_at && <p className="notice">Disqualified on {formatDate(student.disqualified_at)}: {student.name} left the page or broke the rules. You can still mark the answers, or reopen the homework above.</p>}
+      {done && <p className="ok-text" role="status">{done}</p>}
       {!student.submitted_at && <p className="notice">{student.name} has not handed this in yet. You can already check the answers below.</p>}
       {error && <p className="error" role="alert">{error}</p>}
 

@@ -3,6 +3,13 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 15,
+    date: '1 January 2027',
+    items: [
+      ['arrow', 'Reopen work in one place', 'Open a student: every handed-in assignment has a Reopen button next to its date. It is also on the page where you check their answers.'],
+    ],
+  },
+  {
     id: 14,
     date: '1 January 2027',
     items: [
