@@ -54,7 +54,7 @@ two minutes. The address of the server is set in that file (`VITE_API_URL`).
 | A Level Computer Science 9618 | `alevel-paper1` … `4` | 1,487 |
 | A Level Chemistry 9701 | `chemistry-alevel-paper1` … `5` | 4,523 |
 | A Level Biology 9700 | `biology-alevel-paper1` … `5` | 3,424 |
-| AS Level Physics 9702 | `physics-alevel-paper1`, `physics-alevel-paper2` | 1,519 |
+| AS & A Level Physics 9702 | `physics-alevel-paper1`, `physics-alevel-paper2`, `physics-alevel-paper4` | 2,270 |
 | AS Level Business 9609 | `business-paper1`, `business-paper2`, `business-practice` | 960 |
 | AS Level Economics 9708 | `economics-paper1`, `economics-paper2` | 1,717 |
 
@@ -64,7 +64,7 @@ Questions, mark schemes and examiner reports come from Cambridge papers. `busine
 Revision files, also in `data/`: `*-notes` (Business and Economics), `*-cards` (flashcards; `term` marks a definition)
 and `chemistry-guides` (practical guides). They are built from the text files in `tools/as-papers/notes/`.
 
-**Calculations** (IGCSE Physics Paper 4, A Level Physics Paper 2) have an `answer_key`: the final answers, their units and the other forms that are
+**Calculations** (IGCSE Physics Paper 4, A Level Physics Papers 2 and 4) have an `answer_key`: the final answers, their units and the other forms that are
 accepted. Students get a box for the working, the number and the unit (`components/NumericAnswer.jsx`).
 `client/src/lib/numbers.js` checks them; it is the same file as `src/numbers.js` in the backend, so change both.
 

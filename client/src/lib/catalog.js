@@ -62,9 +62,9 @@ export const COURSE_INFO = {
   9702: {
     level: 'A Level',
     eyebrow: 'Cambridge International AS & A Level · 9702',
-    heading: 'AS Level Physics',
-    blurb: 'Paper 1 and Paper 2 from Feb/March 2023 to Oct/Nov 2025. Calculations have a box for the working and the number, checked at once.',
-    icons: { 35: 'list', 36: 'layers' },
+    heading: 'AS & A Level Physics',
+    blurb: 'Papers 1, 2 and 4 from Feb/March 2023 to Oct/Nov 2025. Calculations have a box for the working and the number, checked at once.',
+    icons: { 35: 'list', 36: 'layers', 37: 'chart' },
   },
   9609: {
     level: 'A Level',
