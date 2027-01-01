@@ -22,6 +22,7 @@ export default function Meter({ earned, available, label }) {
 
 // The mark for one attempt, the same way whether the student, the AI marker or the teacher marked it.
 export function ScoreBadge({ awarded, marks, markedBy }) {
+  if (markedBy === 'waiting') return <span className="badge" title="Saved, not marked yet">waiting</span>;
   if (awarded === null || awarded === undefined) return <span className="badge">new</span>;
   const tone = awarded >= marks ? 'ok' : awarded > 0 ? 'warn' : 'bad';
   const by = markedBy === 'ai' ? ' · AI' : markedBy === 'teacher' ? ' · Teacher' : '';

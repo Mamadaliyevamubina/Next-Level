@@ -19,7 +19,7 @@ function TryNote({ awarded, marks, tryNo, first }) {
   if (!tryNo || !first) return null;
   return tryNo === 1
     ? <p className="try-note"><b>This is your score.</b> It is saved for your teacher and cannot be changed. You can try again for practice.</p>
-    : <p className="try-note"><b>Try {tryNo}: {awarded} / {marks}.</b> Your score stays {first.awarded} / {first.marks}, from your first try.</p>;
+    : <p className="try-note"><b>Try {tryNo}: {awarded} / {marks}.</b> {first.awarded === null ? 'Your first try is still waiting for its mark, and that one is your score.' : `Your score stays ${first.awarded} / ${first.marks}, from your first try.`}</p>;
 }
 
 // Result of "Check my answer": the mark the AI marker gave, and the mark-scheme points the answer missed,
