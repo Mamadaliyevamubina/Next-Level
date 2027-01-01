@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import PageBar from '../../components/PageBar.jsx';
+import Standing from '../../components/Standing.jsx';
 import { groupPapers, lastSubject, rememberSubject, shortPaper, shortSubject } from '../../lib/subjects.js';
 import { usePapers } from '../../lib/papers.js';
 
@@ -71,6 +72,7 @@ function MyClass({ user, groups }) {
 export default function SubjectHome() {
   const { user } = useAuth();
   const [params] = useSearchParams();
+  const { arena } = useOutletContext() || {};
   const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`);
   const groups = groupPapers(papers);
   const wanted = params.get('subject') || lastSubject();
@@ -87,6 +89,7 @@ export default function SubjectHome() {
     <div className="board">
       <PageBar title="Practise" label="My subjects"
         tabs={groups.map((g) => ({ to: `/?subject=${encodeURIComponent(g.name)}`, label: shortSubject(g.name), on: g === subject }))} />
+      {arena && user.settings.showRating !== false && <Standing me={arena} />}
       <ul className="plain lrows panel">
         <Continue key={subject.name} papers={subject.papers} />
         {subject.papers.map((p) => (

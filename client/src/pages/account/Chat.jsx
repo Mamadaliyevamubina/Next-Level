@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isTeacher, useAuth } from '../../lib/auth.jsx';
+import { Rated } from '../../components/Rank.jsx';
 import Icon from '../../components/Icon.jsx';
 import { initials } from '../../lib/names.js';
 import { usePicture } from '../../components/Avatar.jsx';
@@ -58,7 +59,7 @@ function Message({ m, first, last, room, mark, menu, setMenu, act, onReply, onJu
       {!m.mine && (last ? <Face id={m.author_id} name={m.author} /> : <span className="chat-face none" />)}
       <div className="bubble-wrap">
         <div className={`bubble${last ? ' tail' : ''}${m.by_teacher ? ' teacher' : ''}${flagged ? ' flagged' : ''}${m.removed ? ' gone' : ''}`}>
-          {first && !m.mine && <span className="bubble-name" style={{ '--c': colour(m.author) }}>{m.author}{m.by_teacher && <em>Teacher</em>}{tag && <Tag room={room} t={tag} />}</span>}
+          {first && !m.mine && <span className="bubble-name" style={{ '--c': colour(m.author) }}>{m.by_teacher ? m.author : <Rated id={m.author_id}>{m.author}</Rated>}{m.by_teacher && <em>Teacher</em>}{tag && <Tag room={room} t={tag} />}</span>}
           {first && m.mine && tag && <Tag room={room} t={tag} />}
           {m.reply && (
             <button type="button" className="bare bubble-quote" onClick={() => onJump(m.reply.id)}>

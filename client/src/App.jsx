@@ -50,7 +50,7 @@ const toolRoutes = () => [
 import { OLD_PAGES } from './lib/banks.js';
 const Profile = lazy(() => import('./pages/account/Profile.jsx'));
 const Online = lazy(() => import('./pages/account/Online.jsx'));
-const Competition = lazy(() => import('./pages/account/Competition.jsx'));
+const Competition = lazy(() => import('./pages/account/League.jsx'));
 const Chat = lazy(() => import('./pages/account/Chat.jsx'));
 const AiFeedback = lazy(() => import('./pages/teacher/AiFeedback.jsx'));
 const PhysicsGroup = lazy(() => import('./pages/teacher/PhysicsGroup.jsx'));

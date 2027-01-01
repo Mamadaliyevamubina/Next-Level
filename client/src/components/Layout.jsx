@@ -7,7 +7,8 @@ import { usePapers } from '../lib/papers.js';
 import { rememberSubject } from '../lib/subjects.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
-import LeaderNotice from './LeaderNotice.jsx';
+import WeekResult from './WeekResult.jsx';
+import { RatingButton } from './Standing.jsx';
 import TeacherNews from './TeacherNews.jsx';
 import ChatAlerts from './ChatAlerts.jsx';
 import Bell from './Bell.jsx';
@@ -54,6 +55,7 @@ function menuGroups(user, hasChat, hasGroup) {
         ...chat,
         { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
         { to: '/competition', icon: 'school', c: 'green', label: 'Competition', badge: 'place' },
+        { to: '/competition?tab=duels', icon: 'flame', c: 'orange', label: 'Duels', badge: 'duels' },
         { to: '/online', icon: 'users', c: 'teal', label: 'Who is online', badge: 'online' },
       ]],
       ['My work', [
@@ -93,7 +95,6 @@ function menuGroups(user, hasChat, hasGroup) {
 // or for teachers the AI feedback they have not read yet.
 function useBadges(user, pathname) {
   const [badges, setBadges] = useState({});
-  const lastBoard = useRef(0);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const again = () => setTick((t) => t + 1);
@@ -114,14 +115,18 @@ function useBadges(user, pathname) {
     api('/assignments')
       .then((d) => live && setBadges((b) => ({ ...b, assignments: d.assignments.filter((a) => !a.submitted_at).length || null })))
       .catch(() => {});
-    if (Date.now() - lastBoard.current > 60000) {
-      lastBoard.current = Date.now();
-      api('/leaderboard?period=week')
-        .then((d) => live && setBadges((b) => ({ ...b, place: d.me && d.me.solved > 0 ? d.me.place : null })))
-        .catch(() => {});
-    }
     return () => { live = false; };
   }, [user, pathname]);
+  // The competition: rating, league and place of a student. Again after each checked answer ('nl-arena'), and once a minute.
+  useEffect(() => {
+    if (!isStudent(user) || user.status !== 'approved') return undefined;
+    let live = true;
+    const load = () => api('/arena/me').then((d) => live && setBadges((b) => ({ ...b, arena: d, place: d.points > 0 ? d.place : null, duels: d.duels_waiting || null }))).catch(() => {});
+    load();
+    const timer = setInterval(() => !document.hidden && load(), 60000);
+    window.addEventListener('nl-arena', load);
+    return () => { live = false; clearInterval(timer); window.removeEventListener('nl-arena', load); };
+  }, [user.id, user.role, user.status]);
   // Class chat: the link shows when the account has a class chat. An older server without chat answers 404, so no link.
   useEffect(() => {
     if (user.status !== 'approved') return undefined;
@@ -205,8 +210,10 @@ export default function Layout({ limited = false }) {
   };
 
   const dark = effectiveTheme(user.settings.theme) === 'dark';
+  const arena = user.settings.showRating === false ? null : badges.arena;
+  const duelsOpen = new URLSearchParams(search).get('tab') === 'duels'; // the one menu line that opens a part of a page
   const badgeFor = (p) => {
-    if (p.badge === 'place') return badges.place ? ordinal(badges.place) : null;
+    if (p.badge === 'place') return arena && badges.place ? ordinal(badges.place) : null;
     return p.badge ? badges[p.badge] || null : null;
   };
 
@@ -221,6 +228,7 @@ export default function Layout({ limited = false }) {
         )}
         <Link to="/" className="sk-logo" title="Next Level"><Logo sub="Dombit International School" /></Link>
         {!limited && <FocusButton focus={focus} />}
+        {arena && <RatingButton me={arena} />}
         <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={dark ? 'Light mode' : 'Dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
           <Icon name={dark ? 'sun' : 'moon'} />
         </button>
@@ -242,7 +250,7 @@ export default function Layout({ limited = false }) {
               <div className="side-group" key={title}>
                 <h2>{title}</h2>
                 {items.map((p) => (
-                  <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>
+                  <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => ((isActive && (p.to.includes('?') === duelsOpen || !p.to.startsWith('/competition'))) || p.also?.test(pathname) ? 'on' : '')}>
                     <span className="side-tile" style={{ '--c': `var(--c-${p.c})` }}><Icon name={p.icon} size={18} /></span>
                     {p.label}
                     {badgeFor(p) && <span className={`side-badge${['place', 'online'].includes(p.badge) ? '' : ' alert'}`}>{badgeFor(p)}</span>}
@@ -253,7 +261,7 @@ export default function Layout({ limited = false }) {
           </nav>
         )}
         {!limited && !focus.on && <ChatAlerts rooms={badges.rooms} teacher={isTeacher(user)} />}
-        {!limited && !focus.on && isStudent(user) && <LeaderNotice />}
+        {!limited && !focus.on && arena && <WeekResult me={arena} />}
         {!limited && !focus.on && isTeacher(user) && <TeacherNews />}
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">

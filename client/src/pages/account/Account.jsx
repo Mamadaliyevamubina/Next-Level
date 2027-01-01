@@ -234,6 +234,8 @@ function Study() {
         options={[[null, 'None'], ...papers.map((p) => [p.number, p.label])]}
       />
       {user.role === 'student' && <Toggle label="Show others when I am online" hint="and the subject I am solving" checked={s.showOnline !== false} onChange={(showOnline) => update({ showOnline })} />}
+      {user.role === 'student' && <Toggle label="Show my rating on my pages" hint="at the top, on the start page and under each answer" checked={s.showRating !== false} onChange={(showRating) => update({ showRating })} />}
+      {user.role === 'student' && <Toggle label="Others may ask me for a duel" checked={s.duels !== false} onChange={(duels) => update({ duels })} />}
       <Toggle label="Show practice streak" checked={s.showStreak} onChange={(showStreak) => update({ showStreak })} />
       {error && <p className="error">{error}</p>}
     </div>

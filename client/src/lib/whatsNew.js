@@ -3,6 +3,15 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 16,
+    date: '1 January 2027',
+    items: [
+      ['chart', 'The competition has ratings', 'As in chess: every first answer moves a student’s rating, and hard questions move it more. A mark you correct also corrects the rating.'],
+      ['star', 'Leagues and awards every week', 'Students go up or down a league on Sunday night, and the best of the week win awards. Class of the week counts points for each student.'],
+      ['flame', 'Duels', 'Two students answer the same five new questions in ten minutes each. Every student can switch duels and their rating off in Settings.'],
+    ],
+  },
+  {
     id: 15,
     date: '1 January 2027',
     items: [
