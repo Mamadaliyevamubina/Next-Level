@@ -9,6 +9,7 @@ import { Stat } from './Teacher.jsx';
 import { TimeLimitInput } from '../../components/Clock.jsx';
 import { StudentPicker } from './TeacherAssignments.jsx';
 import { formatDate } from '../student/MyAssignments.jsx';
+import { AskCheck } from '../../components/AskCheck.jsx';
 import { leftLink, leftWords } from '../../lib/left.js';
 
 // For <input type="datetime-local">: local time as YYYY-MM-DDTHH:mm.
@@ -46,7 +47,9 @@ export default function TeacherAssignment() {
   const submitted = students.filter((s) => s.submitted_at).length;
   const started = students.filter((s) => s.answered > 0).length;
   const earned = students.reduce((t, s) => t + s.earned, 0);
-  const possible = students.filter((s) => s.answered > 0).length * a.marks;
+  // Answers without a mark yet are left out, not counted as 0.
+  const outOf = (s) => (s.answered > s.waiting ? a.marks - s.results.reduce((t, r) => t + (r.marked_by === 'waiting' ? r.marks : 0), 0) : 0);
+  const possible = students.reduce((t, s) => t + outOf(s), 0);
 
   const reopen = (s) => run(() => api(`/teacher/assignments/${id}/students/${s.id}/reopen`, { method: 'POST' }));
   const remove = (s) => window.confirm(`Remove ${s.name} from this assignment?`)
@@ -98,6 +101,8 @@ export default function TeacherAssignment() {
         <Stat icon="chart" value={possible ? `${Math.round((earned / possible) * 100)}%` : '—'} label="average score (students who started)" />
       </div>
 
+      {submitted > 0 && <WhoChecks a={a} students={students} reload={load} />}
+
       <section className="card">
         <div className="toolbar">
           <h2 className="grow">Results</h2>
@@ -127,10 +132,10 @@ export default function TeacherAssignment() {
                       </Link>
                     </td>
                     <td>{s.class_name}</td>
-                    <td className="score-cell"><Meter earned={s.earned} available={s.answered ? a.marks : 0} /></td>
+                    <td className="score-cell"><Meter earned={s.earned} available={outOf(s)} /></td>
                     {questions.map((q) => {
                       const r = s.results.find((x) => x.question_id === q.id);
-                      return <td key={q.id}>{r ? <ScoreBadge awarded={r.awarded} marks={r.marks} /> : <span className="muted">—</span>}</td>;
+                      return <td key={q.id}>{r ? <ScoreBadge awarded={r.awarded} marks={r.marks} markedBy={r.marked_by === 'waiting' ? 'waiting' : undefined} /> : <span className="muted">—</span>}</td>;
                     })}
                     <td className="small">
                       {s.disqualified_at
@@ -143,8 +148,8 @@ export default function TeacherAssignment() {
                     <td>
                       <div className="row nowrap">
                         {s.answered > 0 && (
-                          <Link to={`/teacher/assignments/${a.id}/check/${s.id}`} className={`btn sm ${s.submitted_at && s.checked < s.answered ? 'primary' : ''}`}
-                            title={`${s.checked} of ${s.answered} answers checked`}>{s.checked < s.answered ? 'Check' : 'Checked'}</Link>
+                          <Link to={`/teacher/assignments/${a.id}/check/${s.id}`} className={`btn sm ${s.submitted_at && (s.waiting > 0 || (a.review !== 'ai' && s.checked < s.answered)) ? 'primary' : ''}`}
+                            title={`${s.checked} of ${s.answered} answers checked`}>{s.waiting > 0 ? `Mark ${s.waiting}` : s.checked < s.answered ? 'Check' : 'Checked'}</Link>
                         )}
                         {s.submitted_at && <button type="button" className="btn sm" onClick={() => reopen(s)} title={a.time_limit_min ? 'Let the student continue, with a fresh clock' : 'Let the student change their answers'}>Reopen</button>}
                         <button type="button" className="btn sm ghost" onClick={() => remove(s)} title="Remove from this assignment"><Icon name="x" size={14} /></button>
@@ -172,6 +177,34 @@ export default function TeacherAssignment() {
         </ol>
       </section>
     </div>
+  );
+}
+
+// The AI has marked what was handed in. Does the teacher check it too? Asked once for the whole assignment.
+function WhoChecks({ a, students, reload }) {
+  const [asking, setAsking] = useState(false);
+  const handedIn = students.filter((s) => s.submitted_at);
+  const left = handedIn.filter((s) => s.checked < s.answered).length;
+  const waiting = handedIn.reduce((t, s) => t + s.waiting, 0);
+  const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+  return (
+    <section className="card stack" aria-live="polite">
+      {!a.review || asking ? (
+        <>
+          <h2>{n(handedIn.length, 'student')} handed this in. Will you check the answers yourself?</h2>
+          <p className="muted">The AI marks them with the mark scheme. If you check, you see each answer and can change its mark. Your choice is for the whole assignment, also for students who hand in later, and you can change it.</p>
+          <AskCheck id={a.id} stay onDone={() => { setAsking(false); reload(); }} />
+        </>
+      ) : (
+        <p>
+          {a.review === 'teacher'
+            ? <><b>You check this work yourself.</b> {left ? `${n(left, 'student')} left: press Check next to a name.` : 'Everything handed in is checked.'}</>
+            : <><b>The AI’s marks are enough.</b> You can still open any student and change a mark.</>}{' '}
+          <button type="button" className="link" onClick={() => setAsking(true)}>Change</button>
+        </p>
+      )}
+      {waiting > 0 && <p className="notice"><b>{n(waiting, 'answer')} without a mark.</b> Drawings on paper can only be marked by you. The AI tries the others again every few minutes.</p>}
+    </section>
   );
 }
 

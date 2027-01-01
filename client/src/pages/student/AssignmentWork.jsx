@@ -18,7 +18,7 @@ import { dueStatus, formatDate } from './MyAssignments.jsx';
 
 const draftKey = (assignmentId, questionId) => `nl-draft-a${assignmentId}-${questionId}`;
 
-// Student: answer and self-mark every question of one assignment, then hand it in.
+// Student: answer every question of one assignment, then hand it in. The AI marks the answers, never the student.
 export default function AssignmentWork() {
   const { id } = useParams();
   const [data, setData] = useState(null);
@@ -29,6 +29,13 @@ export default function AssignmentWork() {
 
   const load = () => api(`/assignments/${id}`).then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [id]);
+  // Answers the AI could not mark at once are marked in the background.
+  const aiLater = Boolean(data?.questions?.some((x) => x.my_attempt?.marked_by === 'waiting' && !x.on_paper));
+  useEffect(() => {
+    if (!aiLater) return undefined;
+    const t = setInterval(() => { if (!document.hidden) load(); }, 30000);
+    return () => clearInterval(t);
+  }, [aiLater, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error && !data) return <p className="error">{error}</p>;
   if (!data) return <p className="muted">Loading…</p>;
@@ -45,6 +52,7 @@ export default function AssignmentWork() {
   const answered = questions.filter((q) => q.my_attempt).length;
   const earned = questions.reduce((t, q) => t + (q.my_attempt?.awarded || 0), 0);
   const marks = questions.reduce((t, q) => t + q.marks, 0);
+  const noMark = questions.filter((x) => x.my_attempt?.marked_by === 'waiting').length;
   const due = dueStatus(a);
   const q = questions[current];
 
@@ -60,8 +68,8 @@ export default function AssignmentWork() {
     if (locked) return;
     setSubmitting(true);
     const typed = questions.filter((x) => !x.my_attempt).map((x) => [x, localStorage.getItem(draftKey(id, x.id))]).filter(([, t]) => t?.trim());
-    const sent = await Promise.allSettled(typed.map(([x, answer]) => api(`/assignments/${id}/questions/${x.id}/${x.self_marking ? 'attempts' : 'check'}`, {
-      method: 'POST', body: x.self_marking ? { answer, ticked: [], awarded: 0 } : { answer },
+    const sent = await Promise.allSettled(typed.map(([x, answer]) => api(`/assignments/${id}/questions/${x.id}/check`, {
+      method: 'POST', body: { answer },
     }).then(() => localStorage.removeItem(draftKey(id, x.id)))));
     const lost = sent.filter((s) => s.status === 'rejected').length;
     try {
@@ -113,14 +121,19 @@ export default function AssignmentWork() {
           <h1>{a.title}</h1>
           <span className={`badge ${due.tone}`}>{due.text}</span>
         </div>
-        <p className="muted small">From {a.teacher_name} · {answered} / {questions.length} answered · {earned} / {marks} marks</p>
+        <p className="muted small">From {a.teacher_name} · {answered} / {questions.length} answered · {earned} / {marks} marks{noMark > 0 && ` · ${noMark} waiting for a mark`}</p>
         {a.instructions && <Markdown>{a.instructions}</Markdown>}
         {a.teacher_comment && <TeacherComment name={a.teacher_name}>{a.teacher_comment}</TeacherComment>}
         {!locked && a.deadline && <p className="notice notice-box"><Icon name="lock" size={16} /> <span><b>Stay on this page.</b> {a.left_count > 0 ? `You left it ${a.left_count === 1 ? 'once' : `${a.left_count} times`}, and your teacher can see that.` : 'If you leave it, you get a warning and your teacher is told.'}</span></p>}
         {a.disqualified_at ? (
           <p className="error" role="alert"><b>Your homework was stopped on {formatDate(a.disqualified_at)}</b> because of leaving the page. The answers you submitted are saved. If it was an accident, talk to your teacher: they can open it again.</p>
         ) : locked
-          ? <p className="ok-text">You handed this in on {formatDate(a.submitted_at)}. Ask your teacher if you need to change something.</p>
+          ? (
+            <div>
+              <p className="ok-text">You handed this in on {formatDate(a.submitted_at)}. Ask your teacher if you need to change something.</p>
+              <p className="muted small">{a.review === 'teacher' ? 'Your teacher is checking the answers too, so a mark can still change.' : a.review === 'ai' ? 'These are your marks. Ask your teacher if one looks wrong.' : 'Your teacher decides whether to check the answers too.'}</p>
+            </div>
+          )
           : (
             <div className="row">
               <button type="button" className="btn primary" onClick={submit} disabled={submitting}>{submitting ? 'Handing in…' : 'Hand in assignment'}</button>
@@ -157,7 +170,6 @@ export default function AssignmentWork() {
             number={current + 1}
             locked={locked}
             disqualified={Boolean(a.disqualified_at)}
-            aiMarking={data.ai_marking}
             onSaved={saved}
             onNext={current < questions.length - 1 ? () => open(current + 1) : null}
           />
@@ -221,24 +233,29 @@ function TeacherComment({ name = 'Your teacher', children }) {
   return <blockquote className="teacher-comment"><Icon name="users" size={16} /> <span><b>{name}:</b> {children}</span></blockquote>;
 }
 
-function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiMarking, onSaved, onNext }) {
+function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, onSaved, onNext }) {
   const code = CODE_TYPES.has(q.answer_type);
   const previous = q.my_attempt;
   const [answer, setAnswer] = useState(() => localStorage.getItem(draftKey(assignmentId, q.id)) ?? previous?.answer ?? '');
-  // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
-  // Questions already answered (or a handed-in assignment) open on the saved result.
-  const aiChecked = previous && ['ai', 'auto', 'teacher'].includes(previous.marked_by);
-  const [phase, setPhase] = useState(aiChecked ? 'checked' : previous || locked ? 'saved' : 'answer');
+  // answer → checked. Questions already answered open on the saved result; 'saved' = handed in without an answer.
+  const [phase, setPhase] = useState(previous ? 'checked' : locked ? 'saved' : 'answer');
   const choice = isChoice(q); // marked by the server, with or without the AI
   const boxes = boxesOf(q); // a calculation: working, number and unit
-  const [correct, setCorrect] = useState(aiChecked ? previous.awarded >= previous.marks : null);
+  const [correct, setCorrect] = useState(previous ? previous.awarded >= previous.marks : null);
   const [checking, setChecking] = useState(false);
   const [ticked, setTicked] = useState(previous?.ticked || []);
   const [awarded, setAwarded] = useState(previous?.awarded || 0);
   const [hint, setHint] = useState(previous?.ai_hint || null);
-  const [tryNo, setTryNo] = useState(aiChecked ? 1 : null);
-  const [touchedScore, setTouchedScore] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [tryNo, setTryNo] = useState(previous ? 1 : null);
+  // No mark yet: drawn on paper, or the AI was busy. It appears here as soon as the answer is marked.
+  const waiting = tryNo === 1 && previous?.marked_by === 'waiting';
+  useEffect(() => {
+    if (tryNo !== 1 || phase !== 'checked' || !previous || previous.marked_by === 'waiting') return;
+    setCorrect(previous.awarded >= previous.marks);
+    setTicked(previous.ticked || []);
+    setAwarded(previous.awarded);
+    setHint(previous.ai_hint || null);
+  }, [previous?.marked_by, previous?.awarded]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -246,29 +263,6 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
     if (answer) localStorage.setItem(draftKey(assignmentId, q.id), answer);
     else localStorage.removeItem(draftKey(assignmentId, q.id));
   }, [answer, phase, assignmentId, q.id]);
-
-  const toggle = (i) => {
-    const next = ticked.includes(i) ? ticked.filter((t) => t !== i) : [...ticked, i];
-    setTicked(next);
-    if (!touchedScore) setAwarded(Math.min(next.length, q.marks));
-  };
-
-  const save = async () => {
-    setSaving(true);
-    setError('');
-    try {
-      const { attempt } = await api(`/assignments/${assignmentId}/questions/${q.id}/attempts`, {
-        method: 'POST', body: { answer, ticked, awarded },
-      });
-      localStorage.removeItem(draftKey(assignmentId, q.id));
-      onSaved(attempt);
-      setPhase('saved');
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const check = async () => {
     setChecking(true);
@@ -285,7 +279,6 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
       setPhase('checked');
     } catch (e) {
       setError(e.message);
-      if (boxes && !aiMarking && e.status === 503) setPhase('marking'); // the rules cannot settle it: the student compares the working
     } finally {
       setChecking(false);
     }
@@ -298,7 +291,6 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
     setTicked([]);
     setAwarded(0);
     setHint(null);
-    setTouchedScore(false);
   };
 
   return (
@@ -319,16 +311,16 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
         <MarksTag marks={q.marks} />
       </div>
 
-      {(phase === 'checked' || phase === 'saved') && <Locked reason={locked ? (disqualified ? 'left' : 'handed-in') : 'answered'} onRetry={retry} />}
+      {(phase === 'checked' || phase === 'saved') && <Locked reason={locked ? (disqualified ? 'left' : 'handed-in') : 'answered'} onRetry={q.on_paper ? null : retry} />}
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
       ) : (
         <label className="answer">
           {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
-          <span className="muted small">Your answer {phase === 'answer' && '(saved as a draft while you type)'}</span>
+          <span className="muted small">{q.on_paper ? 'Note for your teacher (optional)' : 'Your answer'} {phase === 'answer' && '(saved as a draft while you type)'}</span>
           <textarea
             className={code ? 'mono' : ''}
-            rows={code ? 14 : 7}
+            rows={q.on_paper ? 2 : code ? 14 : 7}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
             readOnly={phase !== 'answer'}
@@ -342,22 +334,14 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
       {phase === 'answer' && (
         <>
           <div className="row">
-            {(aiMarking || choice || boxes) && (
-              <button type="button" className="primary" onClick={check} disabled={checking || !answer.trim()}>
-                {checking ? 'Checking…' : 'Submit'}
-              </button>
-            )}
-            {q.self_marking && !(boxes && !aiMarking) && (
-              <button type="button" className={aiMarking ? undefined : 'primary'} onClick={() => setPhase('marking')} disabled={checking}>
-                {aiMarking ? 'Mark it myself' : 'Mark my answer'}
-              </button>
-            )}
+            <button type="button" className="primary" onClick={check} disabled={checking || (!q.on_paper && !answer.trim())}>
+              {checking ? 'Checking…' : q.on_paper ? 'I drew it on paper' : 'Submit'}
+            </button>
             <span className="muted small">
-              {choice ? 'Choose a letter, then press Submit. Your first try is your score.' : boxes && !aiMarking ? 'The number and the unit are checked at once.' : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.' : !q.self_marking
-                ? 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'
-                : aiMarking
-                  ? 'Submit: the AI marker gives you a mark and shows which mark-scheme points you made.'
-                  : 'You will tick the mark-scheme points your answer covers.'}
+              {q.on_paper ? 'Draw it on paper first and give the sheet to your teacher, who marks it. Then press the button: you see the answer, and your drawing counts as done.'
+                : choice ? 'Choose a letter, then press Submit. Your first try is your score.'
+                  : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.'
+                    : 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'}
             </span>
           </div>
           {error && <p className="error">{error}</p>}
@@ -368,7 +352,8 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
 
       {phase !== 'answer' && (q.scheme_hidden || choice) && (
         <section className="card scheme">
-          {phase === 'checked' && <PlainResult awarded={awarded} marks={q.marks} right={q.final_answer?.trim()} tryNo={tryNo} first={previous} />}
+          {waiting && <Waiting q={q} />}
+          {phase === 'checked' && !waiting && <PlainResult awarded={awarded} marks={q.marks} right={q.final_answer?.trim()} tryNo={tryNo} first={previous} />}
           {error && <p className="error">{error}</p>}
           {phase === 'checked' && (
             <div className="row">
@@ -388,18 +373,18 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
 
       {phase !== 'answer' && !q.scheme_hidden && !choice && (
         <section className="card scheme">
-          {phase === 'checked' && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} hint={hint} byAi={tryNo > 1 || previous?.marked_by !== 'teacher'} tryNo={tryNo} first={previous} />}
+          {waiting && <Waiting q={q} />}
+          {phase === 'checked' && !waiting && <Verdict awarded={awarded} marks={q.marks} criteria={q.criteria} ticked={ticked} hint={hint} byAi={tryNo > 1 || previous?.marked_by === 'ai'} tryNo={tryNo} first={previous} />}
           <h2>Mark scheme</h2>
           <p className="muted small">
-            {phase === 'checked' ? 'Ticked points are the ones your answer made.' : 'Tick each point your answer clearly makes.'}
+            {waiting ? 'This is what the examiners look for.' : 'Ticked points are the ones your answer made.'}
             {q.max_note && ` ${q.max_note}.`}
           </p>
-          <ul className={`plain criteria${phase === 'checked' ? ' read-only' : ''}`}>
+          <ul className="plain criteria read-only">
             {q.criteria.map((c, i) => (
               <li key={i}>
-                <label className={phase === 'checked' ? (ticked.includes(i) ? 'met' : 'missed') : ticked.includes(i) ? 'checked' : ''}>
-                  {phase === 'checked' && <Icon name={ticked.includes(i) ? 'check' : 'x'} size={16} className={ticked.includes(i) ? 'met-icon' : 'missed-icon'} />}
-                  {phase !== 'checked' && <input type="checkbox" checked={ticked.includes(i)} onChange={() => toggle(i)} disabled={phase === 'saved'} />}
+                <label className={waiting ? '' : ticked.includes(i) ? 'met' : 'missed'}>
+                  {!waiting && <Icon name={ticked.includes(i) ? 'check' : 'x'} size={16} className={ticked.includes(i) ? 'met-icon' : 'missed-icon'} />}
                   <span>
                     {c.point}
                     {c.key_terms?.length > 0 && <span className="terms">{c.key_terms.map((t) => <code key={t}>{t}</code>)}</span>}
@@ -415,7 +400,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
             </div>
           )}
           {(q.final_answer || q.answer_figures?.length > 0) && (
-            <details open={phase === 'checked'}>
+            <details open>
               <summary>Model answer</summary>
               <Figures list={q.answer_figures} alt="Mark scheme answer" />
               {q.final_answer.startsWith('Answer matches the mark scheme answer shown') ? null : code && !q.final_answer.includes('```')
@@ -424,31 +409,24 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiM
             </details>
           )}
 
-          {phase === 'checked' && (
-            <div className="row">
-              {!locked && <button type="button" onClick={retry}>Try again</button>}
-              {onNext && <button type="button" className="primary" onClick={onNext}>Next question</button>}
-            </div>
-          )}
-          {phase !== 'checked' && (
-          <div className="score row">
-            <span>Your mark</span>
-            <button type="button" onClick={() => { setTouchedScore(true); setAwarded(Math.max(0, awarded - 1)); }} disabled={phase === 'saved' || awarded <= 0}>−</button>
-            <b>{awarded} / {q.marks}</b>
-            <button type="button" onClick={() => { setTouchedScore(true); setAwarded(Math.min(q.marks, awarded + 1)); }} disabled={phase === 'saved' || awarded >= q.marks}>+</button>
-            {phase === 'marking' && <button type="button" className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save mark'}</button>}
-          </div>
-          )}
           {error && <p className="error">{error}</p>}
-          {phase === 'saved' && (
-            <div className="row">
-              {previous ? <span className="ok-text">Saved.</span> : <span className="muted">Not answered.</span>}
-              {!locked && <button type="button" onClick={retry}>{previous ? 'Try again' : 'Answer it'}</button>}
-              {onNext && <button type="button" className="primary" onClick={onNext}>Next question</button>}
-            </div>
-          )}
+          <div className="row">
+            {!locked && !q.on_paper && <button type="button" onClick={retry}>Try again</button>}
+            {onNext && <button type="button" className="primary" onClick={onNext}>Next question</button>}
+          </div>
         </section>
       )}
     </article>
+  );
+}
+
+// Saved, but there is no mark yet.
+function Waiting({ q }) {
+  return (
+    <p className="notice notice-box" role="status">
+      <Icon name="hourglass" size={16} />
+      {q.on_paper ? <span><b>Saved. Your teacher marks this one.</b> Give them the sheet with your drawing. Your mark appears here afterwards.</span>
+        : <span><b>Saved. The mark comes a little later.</b> The AI marker is busy or switched off. You do not have to do anything: your mark appears here, and this answer counts as your first try.</span>}
+    </p>
   );
 }

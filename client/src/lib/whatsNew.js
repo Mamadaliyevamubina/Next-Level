@@ -3,6 +3,14 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 11,
+    date: '1 January 2027',
+    items: [
+      ['check', 'Assignments are marked by AI', 'Students can no longer mark assignments themselves, only practice. Drawings on paper are marked by you.'],
+      ['bell', 'Will you check it?', 'When students hand in an assignment, you are asked whether you check it yourself or the AI’s marks are enough.'],
+    ],
+  },
+  {
     id: 10,
     date: '1 January 2027',
     items: [

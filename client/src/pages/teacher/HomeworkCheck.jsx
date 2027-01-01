@@ -8,6 +8,7 @@ import { CODE_TYPES, QuestionContext, ModelAnswer, QuestionPart } from '../study
 import { formatDate } from '../student/MyAssignments.jsx';
 import { OverallComment } from './MockMarking.jsx';
 
+const isWaiting = (q) => q.marked_by === 'waiting';
 const MARKED_BY = { ai: 'the AI', auto: 'the answer key', self: 'the student' };
 
 // Teacher: check one student's homework. Every answer opens with the mark it has now; the teacher agrees or changes it
@@ -26,6 +27,8 @@ export default function HomeworkCheck() {
   const { assignment: a, student, questions } = data;
   const answered = questions.filter((q) => q.attempt_id);
   const checked = answered.filter((q) => q.checked_at).length;
+  const waiting = answered.filter(isWaiting).length;
+  const agree = answered.length - checked - waiting; // answers with a mark that the teacher has not seen yet
   const total = questions.reduce((t, q) => t + q.marks, 0);
   const earned = answered.reduce((t, q) => t + q.awarded, 0);
 
@@ -67,10 +70,12 @@ export default function HomeworkCheck() {
       {!student.submitted_at && <p className="notice">{student.name} has not handed this in yet. You can already check the answers below.</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
-      {checked < answered.length && (
+      {waiting > 0 && <p className="notice"><b>{waiting} answer{waiting === 1 ? ' has' : 's have'} no mark yet.</b> Drawings are on the student’s paper: mark them below. The AI tries the others again every few minutes, or you can mark them now.</p>}
+
+      {agree > 0 && (
         <div className="row">
           <button type="button" className="btn" onClick={agreeAll} disabled={busy}>
-            {busy ? 'Saving…' : `Agree with the marks I have not checked (${answered.length - checked})`}
+            {busy ? 'Saving…' : `Agree with the marks I have not checked (${agree})`}
           </button>
           <span className="muted small">The student sees your marks and comments as soon as you save them.</span>
         </div>
@@ -131,7 +136,7 @@ function CheckQuestion({ n, q, onSave }) {
     <article className={`card mark-q ${done ? 'is-marked' : ''}`}>
       <header className="row spread">
         <h2>Question {n} <span className="muted small">· {q.exam_label} · Q{q.label}</span></h2>
-        <span className={`badge ${done ? 'ok' : ''}`}>{!q.attempt_id ? 'No answer' : touched ? 'Not saved' : done ? 'Checked' : 'Not checked'}</span>
+        <span className={`badge ${done ? 'ok' : ''}`}>{!q.attempt_id ? 'No answer' : touched ? 'Not saved' : done ? 'Checked' : isWaiting(q) ? 'No mark yet' : 'Not checked'}</span>
       </header>
 
       <details className="mark-prompt">
@@ -181,7 +186,7 @@ function CheckQuestion({ n, q, onSave }) {
               <input value={comment} maxLength={2000} onChange={(e) => change(() => setComment(e.target.value))} placeholder="Comment for the student (optional)" />
             </label>
             <button type="button" className={`btn ${done ? '' : 'primary'}`} onClick={save} disabled={saving || done}>
-              {saving ? 'Saving…' : done ? 'Saved' : touched ? 'Save' : 'Agree'}
+              {saving ? 'Saving…' : done ? 'Saved' : touched || isWaiting(q) ? 'Save mark' : 'Agree'}
             </button>
           </div>
           {error && <p className="error small" role="alert">{error}</p>}

@@ -325,3 +325,8 @@ form .grid.two > label { align-content: start; }
 ol.podium.plain { padding-left: 0; }
 .comp-period { justify-self: start; align-self: start; }
 @media (max-width: 640px) { .wide-only { display: none; } }
+
+/* Will the teacher check the homework? */
+.ask-alert { flex-wrap: wrap; max-width: min(420px, calc(100vw - 32px)); }
+.ask-alert p { flex: 1 1 100%; padding-right: 32px; }
+.ask-alert > .btn.ghost { position: absolute; top: 6px; right: 6px; }
