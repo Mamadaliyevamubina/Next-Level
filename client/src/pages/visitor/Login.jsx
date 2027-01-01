@@ -15,6 +15,7 @@ const ROUTE = [
   ['9609', 'A Level Business', '#ffa35c'],
   ['9702', 'A Level Physics', '#e0b23f'],
   ['0478', 'IGCSE Computer Science', '#7fa6ff'],
+  ['0610', 'IGCSE Biology', '#ff6b66'],
   ['0620', 'IGCSE Chemistry', '#4cc487'],
   ['0625', 'IGCSE Physics', '#e0b23f'],
 ];

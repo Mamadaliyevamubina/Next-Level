@@ -11,9 +11,9 @@ import LeaderNotice from './LeaderNotice.jsx';
 import TeacherNews from './TeacherNews.jsx';
 import ChatAlerts from './ChatAlerts.jsx';
 import Bell from './Bell.jsx';
+import Avatar from './Avatar.jsx';
+import { FocusBar, FocusButton, useFocus } from './Focus.jsx';
 import { ordinal } from '../lib/format.js';
-
-export const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
 // Course names for the header and footer, from the student's subject.
 // Students with several subjects see their level instead of one subject.
@@ -25,6 +25,7 @@ function courseInfo(course, user) {
   }
   if (/9708|Economics/.test(course)) return { short: 'A Level · Economics', full: 'Cambridge International AS & A Level Economics 9708' };
   if (/9609|Business/.test(course)) return { short: 'A Level · Business', full: 'Cambridge International AS & A Level Business 9609' };
+  if (/0610|^IGCSE Biology/.test(course)) return { short: 'IGCSE · Biology', full: 'Cambridge IGCSE Biology 0610' };
   if (/9700|Biology/.test(course)) return { short: 'A Level · Biology', full: 'Cambridge International AS & A Level Biology 9700' };
   if (/9701/.test(course)) return { short: 'A Level · Chemistry', full: 'Cambridge International AS & A Level Chemistry 9701' };
   if (/9702/.test(course)) return { short: 'A Level · Physics', full: 'Cambridge International AS & A Level Physics 9702' };
@@ -53,8 +54,10 @@ function menuGroups(user, hasChat) {
         ...chat,
         { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
         { to: '/competition', icon: 'school', c: 'green', label: 'Competition', badge: 'place' },
+        { to: '/online', icon: 'users', c: 'teal', label: 'Who is online', badge: 'online' },
       ]],
       ['My work', [
+        { to: '/profile', icon: 'user', c: 'violet', label: 'My profile', end: true },
         { to: '/progress', icon: 'chart', c: 'orange', label: 'My progress' },
         { to: '/bookmarks', icon: 'star', c: 'slate', label: 'Saved questions' },
       ]],
@@ -68,6 +71,7 @@ function menuGroups(user, hasChat) {
     ]],
     ['Students', [
       { to: '/teacher', icon: 'user', c: 'blue', label: 'Students', end: true, also: /^\/teacher\/student\// },
+      { to: '/online', icon: 'users', c: 'teal', label: 'Who is online', badge: 'online' },
       { to: '/teacher/statistics', icon: 'chart', c: 'orange', label: 'Statistics', badge: 'feedback', also: /^\/teacher\/feedback/ },
     ]],
     ['Library', [
@@ -136,6 +140,23 @@ function useBadges(user, pathname) {
     window.addEventListener('nl-chat', load);
     return () => { live = false; clearInterval(timer); window.removeEventListener('nl-chat', load); };
   }, [user, pathname]);
+  // "I am here", about once a minute while the page is in front, so that others see who is online and solving. The answer is
+  // how many other students are here. An older server answers 404, and nothing shows.
+  useEffect(() => {
+    if (user.status !== 'approved') return undefined;
+    let live = true;
+    const question = (pathname.match(/^\/question\/(.+)/) || [])[1];
+    const work = /^\/assignments\/./.test(pathname) ? 'assignment' : /^\/test\/./.test(pathname) ? 'test' : null;
+    const say = () => {
+      if (document.hidden) return;
+      api('/profiles/here', { method: 'POST', body: { question: question && decodeURIComponent(question), work } })
+        .then((d) => live && setBadges((b) => ({ ...b, online: d.online || null }))).catch(() => {});
+    };
+    say();
+    const timer = setInterval(say, 45000);
+    document.addEventListener('visibilitychange', say);
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', say); };
+  }, [user.id, user.status, pathname]);
   return badges;
 }
 
@@ -146,6 +167,7 @@ export default function Layout({ limited = false }) {
   const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`, approved);
   const badges = useBadges(user, pathname);
   const profile = useRef(null);
+  const focus = useFocus();
   const [navOpen, setNavOpen] = useState(false); // phones: the menu slides over the page
   useEffect(() => {
     const close = () => { if (profile.current) profile.current.open = false; setNavOpen(false); };
@@ -177,7 +199,8 @@ export default function Layout({ limited = false }) {
   };
 
   return (
-    <div className={`sk${limited ? ' limited' : ''}${navOpen ? ' nav-open' : ''}`}>
+    <div className={`sk${limited ? ' limited' : ''}${navOpen ? ' nav-open' : ''}${focus.on ? ' focus' : ''}`}>
+      {focus.on && <FocusBar focus={focus} />}
       <header className="sk-top">
         {!limited && (
           <button type="button" className="icon-btn sk-burger" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
@@ -185,14 +208,16 @@ export default function Layout({ limited = false }) {
           </button>
         )}
         <Link to="/" className="sk-logo" title="Next Level"><Logo sub="Dombit International School" /></Link>
+        {!limited && <FocusButton focus={focus} />}
         <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={dark ? 'Light mode' : 'Dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
           <Icon name={dark ? 'sun' : 'moon'} />
         </button>
         {!limited && <Bell />}
         <details className="sk-profile" ref={profile}>
-          <summary aria-label="Your profile"><span className="who">{user.name}</span><span className="avatar sm">{initials(user.name)}</span><Icon name="chevron" size={15} /></summary>
+          <summary aria-label="Your profile"><span className="who">{user.name}</span><Avatar id={approved ? user.id : 0} name={user.name} size="sm" /><Icon name="chevron" size={15} /></summary>
           <div className="sk-menu">
             <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
+            {approved && isStudent(user) && <Link to="/profile"><Icon name="user" size={16} /> My profile</Link>}
             <Link to="/account"><Icon name="settings" size={16} /> Settings</Link>
             <button type="button" onClick={logout}><Icon name="logout" size={16} /> Log out</button>
           </div>
@@ -208,16 +233,16 @@ export default function Layout({ limited = false }) {
                   <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>
                     <span className="side-tile" style={{ '--c': `var(--c-${p.c})` }}><Icon name={p.icon} size={18} /></span>
                     {p.label}
-                    {badgeFor(p) && <span className={`side-badge${p.badge === 'place' ? '' : ' alert'}`}>{badgeFor(p)}</span>}
+                    {badgeFor(p) && <span className={`side-badge${['place', 'online'].includes(p.badge) ? '' : ' alert'}`}>{badgeFor(p)}</span>}
                   </NavLink>
                 ))}
               </div>
             ))}
           </nav>
         )}
-        {!limited && <ChatAlerts rooms={badges.rooms} teacher={isTeacher(user)} />}
-        {!limited && isStudent(user) && <LeaderNotice />}
-        {!limited && isTeacher(user) && <TeacherNews />}
+        {!limited && !focus.on && <ChatAlerts rooms={badges.rooms} teacher={isTeacher(user)} />}
+        {!limited && !focus.on && isStudent(user) && <LeaderNotice />}
+        {!limited && !focus.on && isTeacher(user) && <TeacherNews />}
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">
           <main className="page">

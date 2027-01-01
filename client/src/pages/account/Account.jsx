@@ -8,7 +8,9 @@ import { useAuth } from '../../lib/auth.jsx';
 import { PinInput } from '../visitor/Login.jsx';
 import Icon from '../../components/Icon.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem, usesSubjectClass } from '../../components/SubjectPicker.jsx';
-import { initials, roleLabel } from '../../components/Layout.jsx';
+import { roleLabel } from '../../components/Layout.jsx';
+import Avatar from '../../components/Avatar.jsx';
+import PictureChange from '../../components/PictureChange.jsx';
 import { usePapers } from '../../lib/papers.js';
 
 const ACCENTS = [
@@ -32,7 +34,7 @@ export default function Account() {
   return (
     <div className="account">
       <section className="card account-head">
-        <span className="avatar xl">{initials(user.name)}</span>
+        <Avatar id={user.status === 'approved' ? user.id : 0} name={user.name} size="xl" />
         <div>
           <h1>{user.name}</h1>
           <p className="muted">@{user.username} · {roleLabel(user)}{user.teacher_name ? ` · Teacher: ${user.teacher_name}` : ''}</p>
@@ -92,6 +94,7 @@ function Profile() {
   return (
     <form onSubmit={save} className="stack">
       <h2>Profile</h2>
+      {user.status === 'approved' && <PictureChange />}
       <p className="muted small">{user.id_login ? 'You log in with your full name, DIS number and PIN. If your name is wrong, ask your teacher to change it.' : 'Your login name is what you type to sign in. Teachers see your full name.'}</p>
       <label>Full name<input value={f.name} onChange={set('name')} disabled={user.id_login} required /></label>
       {!user.id_login && <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>}
@@ -218,7 +221,7 @@ function Study() {
     <div className="stack">
       <h2>Study preferences</h2>
       <div className="setting">
-        <span>Daily goal <small className="muted">questions per day</small></span>
+        <span>Daily goal <small className="muted">questions learned per day</small></span>
         <div className="row">
           <input type="range" min="1" max="50" value={s.dailyGoal} onChange={(e) => update({ dailyGoal: Number(e.target.value) })} />
           <b className="goal-num">{s.dailyGoal}</b>
@@ -230,6 +233,7 @@ function Study() {
         onChange={(defaultPaper) => update({ defaultPaper })}
         options={[[null, 'None'], ...papers.map((p) => [p.number, p.label])]}
       />
+      {user.role === 'student' && <Toggle label="Show others when I am online" hint="and the subject I am solving" checked={s.showOnline !== false} onChange={(showOnline) => update({ showOnline })} />}
       <Toggle label="Show practice streak" checked={s.showStreak} onChange={(showStreak) => update({ showStreak })} />
       {error && <p className="error">{error}</p>}
     </div>

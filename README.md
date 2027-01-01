@@ -50,6 +50,7 @@ two minutes. The address of the server is set in that file (`VITE_API_URL`).
 |---|---|---|
 | IGCSE Computer Science 0478 | `igcse-paper1`, `igcse-paper2` | 1,311 |
 | IGCSE Chemistry 0620 | `chemistry-paper1` … `6` | 5,563 |
+| IGCSE Biology 0610 | `biology-paper2`, `biology-paper4` | 1,829 |
 | IGCSE Physics 0625 | `physics-paper2`, `physics-paper4` | 1,696 |
 | A Level Computer Science 9618 | `alevel-paper1` … `4` | 1,487 |
 | A Level Chemistry 9701 | `chemistry-alevel-paper1` … `5` | 4,523 |

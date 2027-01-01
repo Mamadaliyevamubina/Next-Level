@@ -10,6 +10,7 @@ import Locked from '../../components/Locked.jsx';
 import ClockBar from '../../components/Clock.jsx';
 import StayGuard from '../../components/StayGuard.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
+import Gain from '../../components/Gain.jsx';
 import AskWhy from '../../components/AskWhy.jsx';
 import { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
@@ -248,6 +249,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
   const [ticked, setTicked] = useState(previous?.ticked || []);
   const [awarded, setAwarded] = useState(previous?.awarded || 0);
   const [hint, setHint] = useState(previous?.ai_hint || null);
+  const [sentId, setSentId] = useState(null);
   const [tryNo, setTryNo] = useState(previous ? 1 : null);
   // No mark yet: drawn on paper, or the AI was busy. It appears here as soon as the answer is marked.
   const waiting = tryNo === 1 && previous?.marked_by === 'waiting';
@@ -274,6 +276,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
       localStorage.removeItem(draftKey(assignmentId, q.id));
       await onSaved(d.attempt);
       setTryNo(d.try_no);
+      setSentId(d.waiting ? null : d.attempt.id);
       setCorrect(d.correct);
       setTicked(d.attempt.ticked || []);
       setAwarded(d.attempt.awarded ?? 0);
@@ -331,6 +334,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
         </label>
       )}
 
+      {phase === 'checked' && sentId && <Gain attempt={sentId} />}
       {choice && phase === 'checked' && <WhyChoice id={q.id} letter={answer} right={correct ? answer : q.final_answer?.trim()} />}
 
       {phase === 'answer' && (

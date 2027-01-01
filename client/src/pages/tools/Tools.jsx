@@ -17,8 +17,9 @@ import TestSetup from './TestSetup.jsx';
 
 // Subjects in the order of the buttons.
 const SUBJECTS = [
+  ['0610', 'Biology IGCSE'],
   ['0620', 'Chemistry IGCSE'], ['0625', 'Physics IGCSE'], ['9701', 'Chemistry A Level'], ['9702', 'Physics A Level'], ['9609', 'Business'], ['9708', 'Economics'],
-  ['9700', 'Biology'], ['0478', 'Computer Science IGCSE'], ['9618', 'Computer Science A Level'],
+  ['9700', 'Biology A Level'], ['0478', 'Computer Science IGCSE'], ['9618', 'Computer Science A Level'],
 ];
 const NAMES = Object.fromEntries(SUBJECTS);
 const PAGES = { test: TestSetup, mock: MockSetup, scheme: SchemeView, cards: OpenCards, definitions: Definitions, guides: Guides };

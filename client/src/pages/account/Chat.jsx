@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isTeacher, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
-import { initials } from '../../components/Layout.jsx';
+import { initials } from '../../lib/names.js';
+import { usePicture } from '../../components/Avatar.jsx';
 import { alertsPossible, askForAlerts } from '../../components/ChatAlerts.jsx';
 import { lineOf, shortSubject } from '../../lib/subjects.js';
 import '../../styles/chat.css';
@@ -20,7 +21,9 @@ const shortDay = (at) => (sameDay(at, Date.now()) ? clock(at) : new Date(at).toL
 const colour = (name) => `var(--c-${COLOURS[[...name].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 9973, 7) % COLOURS.length]})`;
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-function Face({ name, big, room }) {
+function Face({ id, name, big, room }) {
+  const url = usePicture(id);
+  if (url) return <span className="chat-face" aria-hidden="true"><img src={url} alt="" /></span>;
   return <span className={`chat-face${big ? ' big' : ''}`} style={{ '--c': colour(name) }} aria-hidden="true">{room ? name.replace(/^(class|grade)\s+/i, '').slice(0, 3).trim() : initials(name)}</span>;
 }
 
@@ -52,7 +55,7 @@ function Message({ m, first, last, room, mark, menu, setMenu, act, onReply, onJu
   ].filter(Boolean);
   return (
     <li id={`m-${m.id}`} className={`bubble-row${mark ? ' my-subject' : ''}${m.mine ? ' mine' : ''}${first ? ' first' : ''}`}>
-      {!m.mine && (last ? <Face name={m.author} /> : <span className="chat-face none" />)}
+      {!m.mine && (last ? <Face id={m.author_id} name={m.author} /> : <span className="chat-face none" />)}
       <div className="bubble-wrap">
         <div className={`bubble${last ? ' tail' : ''}${m.by_teacher ? ' teacher' : ''}${flagged ? ' flagged' : ''}${m.removed ? ' gone' : ''}`}>
           {first && !m.mine && <span className="bubble-name" style={{ '--c': colour(m.author) }}>{m.author}{m.by_teacher && <em>Teacher</em>}{tag && <Tag room={room} t={tag} />}</span>}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isStudent, isTeacher, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
-import { initials } from '../../components/Layout.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import { ordinal } from '../../lib/format.js';
 
 // The competition: who has solved the most questions (full marks), or is the most accurate, this week, this month or ever.
@@ -68,7 +68,7 @@ function Podium({ leaders, mode, nameOf }) {
       {top.map((r) => (
         <li key={r.id} className={`podium-step p${r.place}${r.me ? ' me' : ''}`}>
           <span className="podium-place">{ordinal(r.place)}</span>
-          <span className="avatar">{initials(r.name)}</span>
+          <Avatar id={r.id} name={r.name} />
           <b>{nameOf(r)}</b>
           <span className="muted small">{r.class_name ? `Class ${r.class_name}` : 'Student'}</span>
           <span className="podium-score"><b>{mode.text(r)}</b> {mode.label}</span>
@@ -156,7 +156,7 @@ export default function Competition() {
   const mode = data?.by === 'accuracy' ? ACCURACY : SOLVED;
   const top = mode === ACCURACY ? 100 : Math.max(1, ...leaders.map((r) => r.solved));
   // Teachers open a student's results from the table.
-  const nameOf = (r) => (isTeacher(user) ? <Link to={`/competition/student/${r.id}?period=${data.period}`}>{r.name}</Link> : `${r.name}${r.me ? ' (you)' : ''}`);
+  const nameOf = (r) => (isTeacher(user) ? <Link to={`/competition/student/${r.id}?period=${data.period}`}>{r.name}</Link> : <Link to={r.me ? '/profile' : `/profile/${r.id}`}>{r.name}{r.me ? ' (you)' : ''}</Link>);
   const subjectName = data?.subjects.find((s) => s.id === data.subject)?.name.replace(/\s*\(.*\)$/, '') || 'All subjects';
 
   return (
@@ -234,7 +234,7 @@ export default function Competition() {
                 {leaders.map((r) => (
                   <li key={r.id} className={`race-row${r.me ? ' me' : ''}${r.place <= 3 && mode.ready(r) ? ` top p${r.place}` : ''}`}>
                     <span className="race-place">{mode.ready(r) ? r.place : '–'}</span>
-                    <span className="avatar sm">{initials(r.name)}</span>
+                    <Avatar id={r.id} name={r.name} size="sm" />
                     <span className="race-name">
                       <b>{nameOf(r)}</b>
                       <small>

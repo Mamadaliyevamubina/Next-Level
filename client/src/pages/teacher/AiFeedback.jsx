@@ -5,7 +5,7 @@ import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import { WhyChoice } from '../../components/AiNotes.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
-import { initials } from '../../components/Layout.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import { StatisticsBar } from './Statistics.jsx';
 
 // Teacher: the AI's feedback on every answer it marked. Students get a mark, short notes
@@ -85,7 +85,7 @@ export default function AiFeedback() {
           <li key={f.id} className={`card feedback-item${f.feedback_seen_at || !f.ai_feedback ? '' : ' unread'}`}>
             <header className="row spread">
               <span className="row">
-                <span className="avatar sm">{initials(f.student_name)}</span>
+                <Avatar name={f.student_name} size="sm" />
                 <span>
                   <Link to={`/teacher/student/${f.student_id}`}><b>{f.student_name}</b></Link>
                   <span className="muted small">{f.class_name ? ` · Class ${f.class_name}` : ''} · {dayTime(f.created_at)}</span>

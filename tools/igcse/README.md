@@ -33,6 +33,12 @@ cp data/chemistry-*.json ../next-level-backend/seed/                 # the backe
 cd ../next-level-backend && npm run db:setup
 ```
 
+## Biology: IGCSE 0610
+
+The same three commands build Biology with `0610` at the end (`bio-syllabus-0610.mjs`: Papers 2 and 4, 21 topics) and write `biology-paper2.json`
+and `biology-paper4.json` with pictures in `public/figures/biology`. One paper has 77 marks instead of 80 (June 2026, 43): Cambridge removed
+question 5(a) itself.
+
 ## Physics: IGCSE 0625
 
 The same three commands build Physics with `0625` at the end (`phys-syllabus-0625.mjs`: Papers 2 and 4, 6 topics) and write
