@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
+import { FirstLoginMessage } from './FirstLogins.jsx';
 
 // Super admins: give whole classes a teacher for one more subject, for example Business for 9A and 9B.
-// Every student of those classes takes the subject from then on. A new teacher gets a password, shown once.
+// Every student of those classes takes the subject from then on. A new teacher gets a first-login link, shown once.
 export default function AddTeacher({ options, onDone }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ subject_id: '', teacher_id: '', name: '', username: '' });
@@ -39,16 +40,13 @@ export default function AddTeacher({ options, onDone }) {
       <section className="card stack">
         <h2>{teacher.name} now teaches {result.subject}</h2>
         <p>Classes: {result.classes.join(', ')}. {result.students} students have the subject on their page.</p>
-        {teacher.password && (
+        {teacher.first_code && (
           <>
-            <p>Give the teacher this login. The password is shown only now, so write it down first.</p>
-            <dl className="terms-list">
-              <div><dt>Login name</dt><dd><code>{teacher.username}</code></dd></div>
-              <div><dt>Password</dt><dd><code>{teacher.password}</code></dd></div>
-            </dl>
+            <p>Send this message to the teacher. The link is shown only now; you can make a new one above at any time.</p>
+            <FirstLoginMessage teacher={{ name: teacher.name, username: teacher.username, code: teacher.first_code, until: teacher.first_until }} />
           </>
         )}
-        <div className="row"><button type="button" className="btn" onClick={() => { setResult(null); setOpen(false); setPicked([]); setF({ subject_id: '', teacher_id: '', name: '', username: '' }); }}>{teacher.password ? 'I have saved it' : 'Close'}</button></div>
+        <div className="row"><button type="button" className="btn" onClick={() => { setResult(null); setOpen(false); setPicked([]); setF({ subject_id: '', teacher_id: '', name: '', username: '' }); }}>{teacher.first_code ? 'I have sent it' : 'Close'}</button></div>
       </section>
     );
   }

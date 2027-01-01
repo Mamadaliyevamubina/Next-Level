@@ -9,6 +9,7 @@ import { Stat } from './Teacher.jsx';
 import { TimeLimitInput } from '../../components/Clock.jsx';
 import { StudentPicker } from './TeacherAssignments.jsx';
 import { formatDate } from '../student/MyAssignments.jsx';
+import { leftLink, leftWords } from '../../lib/left.js';
 
 // For <input type="datetime-local">: local time as YYYY-MM-DDTHH:mm.
 const toLocalInput = (d) => {
@@ -48,8 +49,6 @@ export default function TeacherAssignment() {
   const possible = students.filter((s) => s.answered > 0).length * a.marks;
 
   const reopen = (s) => run(() => api(`/teacher/assignments/${id}/students/${s.id}/reopen`, { method: 'POST' }));
-  const disqualify = (s) => window.confirm(`Stop this homework for ${s.name}? It is handed in as it is now, and they see that it was stopped. Reopen undoes this.`)
-    && run(() => api(`/teacher/assignments/${id}/students/${s.id}/disqualify`, { method: 'POST' }));
   const remove = (s) => window.confirm(`Remove ${s.name} from this assignment?`)
     && run(() => api(`/teacher/assignments/${id}`, { method: 'PATCH', body: { remove_student_ids: [s.id] } }));
   const destroy = async () => {
@@ -135,11 +134,11 @@ export default function TeacherAssignment() {
                     })}
                     <td className="small">
                       {s.disqualified_at
-                        ? <span className="badge bad" title={`Stopped on ${formatDate(s.disqualified_at)}`}>Disqualified</span>
+                        ? <span className="badge bad" title={`Stopped on ${formatDate(s.disqualified_at)}`}>Stopped</span>
                         : s.submitted_at
                         ? <span className={`badge ${a.due_at && new Date(s.submitted_at) > new Date(a.due_at) ? 'warn' : 'ok'}`}>{formatDate(s.submitted_at)}</span>
                         : <span className="muted">{s.answered || s.started_at ? 'In progress' : 'Not started'}</span>}
-                      {s.left_count > 0 && <><br /><span className="badge warn" title={`Last time: ${formatDate(s.left_at)}`}>Left the page {s.left_count === 1 ? 'once' : `${s.left_count} times`}</span></>}
+                      <LeftNote a={a} s={s} />
                     </td>
                     <td>
                       <div className="row nowrap">
@@ -147,7 +146,6 @@ export default function TeacherAssignment() {
                           <Link to={`/teacher/assignments/${a.id}/check/${s.id}`} className={`btn sm ${s.submitted_at && s.checked < s.answered ? 'primary' : ''}`}
                             title={`${s.checked} of ${s.answered} answers checked`}>{s.checked < s.answered ? 'Check' : 'Checked'}</Link>
                         )}
-                        {s.left_count > 0 && !s.disqualified_at && <button type="button" className="btn sm" onClick={() => disqualify(s)} title="Stop this student's homework">Disqualify</button>}
                         {s.submitted_at && <button type="button" className="btn sm" onClick={() => reopen(s)} title={a.time_limit_min ? 'Let the student continue, with a fresh clock' : 'Let the student change their answers'}>Reopen</button>}
                         <button type="button" className="btn sm ghost" onClick={() => remove(s)} title="Remove from this assignment"><Icon name="x" size={14} /></button>
                       </div>
@@ -174,6 +172,18 @@ export default function TeacherAssignment() {
         </ol>
       </section>
     </div>
+  );
+}
+
+// How often the student left, and the way to the page where the teacher decides.
+function LeftNote({ a, s }) {
+  if (!s.left_count && !s.copy_count) return null;
+  const words = leftWords(s.left_count, s.copy_count);
+  return (
+    <p className="left-note">
+      <span className={`badge ${s.left_waiting ? 'bad' : ''}`} title={`Last time: ${formatDate(s.left_at)}`}>{words[0].toUpperCase() + words.slice(1)}</span>{' '}
+      <Link to={leftLink(a.id, s.id)}>{s.left_waiting ? 'Decide' : 'See'}</Link>
+    </p>
   );
 }
 
@@ -262,7 +272,7 @@ function MockResults({ a, students, run, onReopen, onRemove }) {
               <tbody>
                 {students.map((s) => {
                   const total = questionsCount(a, s);
-                  const status = s.submitted_at ? 'Handed in' : s.started_at ? 'Writing now' : 'Not started';
+                  const status = s.disqualified_at ? 'Stopped' : s.submitted_at ? 'Handed in' : s.started_at ? 'Writing now' : 'Not started';
                   return (
                     <tr key={s.id}>
                       <td>
@@ -272,7 +282,7 @@ function MockResults({ a, students, run, onReopen, onRemove }) {
                         </Link>
                       </td>
                       <td>{s.class_name}</td>
-                      <td><span className={`badge ${s.submitted_at ? 'ok' : s.started_at ? 'warn' : ''}`}>{status}</span>{s.submitted_at && <span className="muted small"> {formatDate(s.submitted_at)}</span>}</td>
+                      <td><span className={`badge ${s.submitted_at ? 'ok' : s.started_at ? 'warn' : ''}`}>{status}</span>{s.submitted_at && <span className="muted small"> {formatDate(s.submitted_at)}</span>}<LeftNote a={a} s={s} /></td>
                       <td className="num">{s.mock_answered ?? 0} / {total}</td>
                       <td>
                         {!s.submitted_at ? <span className="muted">—</span>

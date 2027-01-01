@@ -202,11 +202,11 @@ function TimedStart({ data, reload }) {
           <p>Leaving means: opening another tab, window or app, refreshing or closing the page, or locking your phone.</p>
           <ol>
             <li>If you leave, you see a <b>warning</b>. Your answers are safe and you can go on, but the clock does not stop.</li>
-            <li><b>Your teacher is told</b> how many times you left, and when.</li>
+            <li><b>Your teacher gets a message:</b> how many times you left, and when. Also if you try to copy or paste.</li>
             <li><b>Your teacher decides</b> what happens. They can stop your homework if you keep leaving or cheat.</li>
           </ol>
           <p>An accident, such as a phone call? Go on with your work, and tell your teacher afterwards.</p>
-          <p>Right-click, copy and paste are off. Turn on “Do not disturb” and charge your device before you start.</p>
+          <p>Right-click, copy and paste do not work here. Turn on “Do not disturb” and charge your device before you start.</p>
         </div>
         {error && <p className="error">{error}</p>}
         <div className="row">

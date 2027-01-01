@@ -6,6 +6,7 @@ import Icon from '../../components/Icon.jsx';
 import { initials } from '../../components/Layout.jsx';
 import ClassesManager from '../../components/ClassesManager.jsx';
 import AddTeacher from './AddTeacher.jsx';
+import FirstLogins from './FirstLogins.jsx';
 import SchoolReset from './SchoolReset.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, LEVEL_NAMES, choicesOf, choicesProblem, levelOf } from '../../components/SubjectPicker.jsx';
 import { Stat, timeAgo } from '../teacher/Teacher.jsx';
@@ -28,6 +29,7 @@ export default function Admin() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
+  const [linkFor, setLinkFor] = useState(null); // a teacher who needs a first-login link
   const [notice, setNotice] = useState('');
 
   const load = async () => {
@@ -72,6 +74,11 @@ export default function Admin() {
     if (u.id_login) {
       if (!window.confirm(`Reset the PIN of ${u.name}? They choose a new one the next time they log in.`)) return;
       run(() => api(`/teacher/students/${u.id}/pin`, { method: 'DELETE' }), `PIN reset. Ask ${u.name} to log in now and choose a new one.`);
+      return;
+    }
+    if (u.role === 'teacher') { // they choose their own password with a link
+      setLinkFor(u);
+      document.getElementById('first-logins')?.scrollIntoView();
       return;
     }
     const password = window.prompt(`New password for ${u.name} (at least 8 characters):`);
@@ -164,6 +171,7 @@ export default function Admin() {
 
       <SubjectsManager onChange={load} />
       <ClassesManager admin teachers={options.teachers} onChange={load} />
+      <FirstLogins wanted={linkFor} onWanted={setLinkFor} />
       {superAdmin && <AddTeacher options={options} onDone={load} />}
       {superAdmin && <SchoolReset onDone={load} />}
     </div>
@@ -205,7 +213,7 @@ function UserRow({ u, me, roles, superAdmin, editing, options, onEdit, onSave, o
               {u.status !== 'approved' && <button type="button" className="btn sm primary" onClick={() => onStatus('approved')}>Approve</button>}
               {u.status === 'approved' && <button type="button" className="btn sm ghost" onClick={() => onStatus('rejected')}>Block</button>}
               <button type="button" className="btn sm" onClick={onEdit}>{editing ? 'Close' : 'Edit'}</button>
-              <button type="button" className="btn sm ghost" onClick={onPassword} title={u.id_login ? 'Reset PIN' : 'Set a new password'} aria-label={u.id_login ? 'Reset PIN' : 'Set a new password'}><Icon name="lock" size={14} /></button>
+              <button type="button" className="btn sm ghost" onClick={onPassword} title={passwordWords(u)} aria-label={passwordWords(u)}><Icon name="lock" size={14} /></button>
               {superAdmin && <button type="button" className="btn sm ghost" onClick={onDelete} title="Delete account"><Icon name="trash" size={14} /></button>}
             </div>
           ) : <span className="muted small">{me ? 'Use Account page' : 'Super admin only'}</span>}
@@ -219,6 +227,8 @@ function UserRow({ u, me, roles, superAdmin, editing, options, onEdit, onSave, o
     </>
   );
 }
+
+const passwordWords = (u) => (u.id_login ? 'Reset PIN' : u.role === 'teacher' ? 'Make a link for a new password' : 'Set a new password');
 
 function EditUser({ u, options, onSave, onCancel }) {
   const [f, setF] = useState({

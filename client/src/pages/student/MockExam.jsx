@@ -8,6 +8,7 @@ import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
 import { CODE_TYPES, QuestionContext, QuestionPart } from '../study/Question.jsx';
 import { fmtClock } from '../../components/Clock.jsx';
+import StayGuard from '../../components/StayGuard.jsx';
 import { formatDate } from './MyAssignments.jsx';
 
 // Student: a mock exam, sat like the real one. Start → the clock runs → answers save as you type →
@@ -57,6 +58,7 @@ function StartScreen({ data, reload }) {
           <li><Icon name="lock" size={18} /> <span><b>Like the real exam:</b> no mark scheme, no AI check and no self-marking while you write.</span></li>
           <li><Icon name="check" size={18} /> <span><b>Your answers save as you type.</b> When time is up they are handed in for you.</span></li>
           <li><Icon name="users" size={18} /> <span><b>Your teacher marks it</b> and you see your results when they release them.</span></li>
+          <li><Icon name="shield" size={18} /> <span><b>Stay on this page, and do not copy or paste.</b> If you leave, you see a warning and can go on, but the clock does not stop. Your teacher gets a message and decides what happens.</span></li>
         </ul>
         {error && <p className="error">{error}</p>}
         <div className="row">
@@ -90,8 +92,9 @@ function Exam({ data, reload }) {
       setStatus((s) => ({ ...s, [qid]: 'saved' }));
     } catch (e) {
       setStatus((s) => ({ ...s, [qid]: e.message }));
+      if (e.status === 409) reload(); // handed in meanwhile, or stopped by the teacher
     }
-  }, [a.id]);
+  }, [a.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flush = () => Promise.all(Object.keys(timers.current).map(saveOne));
 
@@ -141,6 +144,7 @@ function Exam({ data, reload }) {
 
   return (
     <div className="stack-lg mock">
+      <StayGuard assignmentId={a.id} run={a.started_at} what="mock exam" onCaught={reload} />
       <div className={`exam-bar ${tone}`} role="timer" aria-live="off">
         <span className="exam-title">{a.title}</span>
         <span className="exam-clock" aria-label={`Time left ${fmtClock(left)}`}><Icon name="clock" size={18} /> <b>{fmtClock(left)}</b> left</span>
@@ -200,7 +204,9 @@ function HandedIn({ data }) {
   return (
     <div className="stack-lg mock">
       <Head a={a}>
-        <p className="ok-text"><Icon name="check" size={16} /> Handed in {formatDate(a.submitted_at)}.</p>
+        {a.disqualified_at
+          ? <p className="error" role="alert"><b>Your teacher stopped this mock exam on {formatDate(a.disqualified_at)}.</b> Your answers are saved. If leaving the page was an accident, talk to your teacher: they can give it back.</p>
+          : <p className="ok-text"><Icon name="check" size={16} /> Handed in {formatDate(a.submitted_at)}.</p>}
         <p className="muted">Your teacher is marking it. Your marks, the mark scheme and your teacher's comments appear here when they release the results.</p>
       </Head>
       <section className="card">
