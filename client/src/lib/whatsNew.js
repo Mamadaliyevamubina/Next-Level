@@ -3,6 +3,15 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 12,
+    date: '1 January 2027',
+    items: [
+      ['check', 'Why is that the answer?', 'After a multiple choice question, the AI says why the correct letter is right and why the chosen one is not.'],
+      ['chat', 'Ask why', 'After answering, students can ask a small AI helper to explain the question. It does not open before they answer.'],
+      ['chart', 'AI feedback is fair now', 'It lists right multiple choice answers too. Before, it showed only the wrong ones.'],
+    ],
+  },
+  {
     id: 11,
     date: '1 January 2027',
     items: [

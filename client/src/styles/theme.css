@@ -330,3 +330,14 @@ ol.podium.plain { padding-left: 0; }
 .ask-alert { flex-wrap: wrap; max-width: min(420px, calc(100vw - 32px)); }
 .ask-alert p { flex: 1 1 100%; padding-right: 32px; }
 .ask-alert > .btn.ghost { position: absolute; top: 6px; right: 6px; }
+
+/* "Ask why" after an answer */
+.ask-why { display: grid; gap: 14px; }
+.ask-why > *, .ask-why h2 { margin: 0; }
+.ask-why form { display: flex; gap: 8px; width: 100%; justify-self: stretch; }
+.ask-why form input { flex: 1; width: 100%; max-width: none; min-width: 0; }
+.ask-lines { display: grid; gap: 10px; }
+.ask-lines:empty { display: none; }
+.ask-lines p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ask-lines b { display: block; font-size: .8rem; color: var(--muted); }
+.ask-lines .me { padding-left: 12px; border-left: 3px solid var(--line); }

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
 import { listTests, loadTest, mainNumber, markOf, recordAnswers, resultOf, saveTest } from '../../lib/tests.js';
 import { api } from '../../lib/api.js';
+import AskWhy from '../../components/AskWhy.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import NumericAnswer, { NumberResult, boxesOf } from '../../components/NumericAnswer.jsx';
@@ -135,7 +136,7 @@ function Running({ test, questions, change, user }) {
 // The explanations of the chosen letter and of the right one. They need an account.
 function Why({ q, answer, user }) {
   if (!user) return null;
-  return [...new Set([answer, q.final_answer.trim()])].filter(Boolean).map((l) => <WhyChoice key={l} id={q.id} letter={l} />);
+  return <><WhyChoice id={q.id} letter={answer} right={q.final_answer.trim()} />{answer && <AskWhy id={q.id} wrong={answer !== q.final_answer.trim()} />}</>;
 }
 // On the results page the student asks for them, so a finished test does not use up the free AI's daily limit at once.
 function Explained({ q, answer, user }) {

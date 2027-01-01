@@ -14,20 +14,25 @@ export default function AiNotes({ text }) {
   );
 }
 
-// Why the chosen letter of a multiple-choice question is right or wrong. Shows nothing when there is no explanation.
-export function WhyChoice({ id, letter }) {
+// Why the right letter of a multiple-choice question is right, and why the chosen one is not. right: the official answer.
+export function WhyChoice({ id, letter, right }) {
+  const letters = [...new Set([right, letter])].filter((l) => /^[A-D]$/.test(l || ''));
   const [why, setWhy] = useState(undefined);
+  const list = letters.join('');
   useEffect(() => {
     let live = true;
     setWhy(undefined);
-    api(`/questions/${id}/explain?letter=${letter}`).then((d) => live && setWhy(d.why)).catch(() => live && setWhy(null));
+    Promise.all([...list].map((l) => api(`/questions/${id}/explain?letter=${l}`).then((d) => d.why, () => null))).then((d) => live && setWhy(d));
     return () => { live = false; };
-  }, [id, letter]);
-  if (why === null) return null;
+  }, [id, list]);
+  if (!letters.length) return null;
+  const any = why?.some(Boolean);
   return (
     <div className="ai-notes" role="status">
-      {why === undefined ? <p className="muted">Getting the explanation…</p> : <p><b>Why {letter}?</b> {why}</p>}
-      {why && <p className="muted small">Written by AI, so it can be wrong. The mark comes from the official answer.</p>}
+      {!why ? <p className="muted">Getting the reason…</p>
+        : any ? letters.map((l, i) => why[i] && <p key={l}><b>{!right ? `Why ${l}?` : l === right ? `Why ${l} is correct:` : `Why ${l} is not correct:`}</b> {why[i]}</p>)
+          : <p className="muted">There is no written reason for this question yet. Ask your teacher if you are not sure why.</p>}
+      {any && <p className="muted small">The mark comes from the official answer. The reasons are written by AI, so they can have mistakes.</p>}
     </div>
   );
 }
