@@ -126,3 +126,19 @@
   .qs-side { grid-column: 2; }
   .hub-head { padding: 18px; }
 }
+
+.stack-sm > .own-files { width: 100%; }
+
+/* Notes from students and teachers, and the page where they are checked */
+.shared-text .md h2 { font-size: 1.12rem; margin: 1.2em 0 .4em; }
+.shared-text > h2 { margin: 0 0 4px; font-size: 1.3rem; }
+.review-q .shared-text { padding: 0; }
+.note-drawing { margin: 16px 0; display: grid; gap: 6px; }
+.note-drawing svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.shared-text details, .review-q details { margin-top: 12px; }
+.shared-text summary, .review-q summary { cursor: pointer; }
+.part-topic { flex: 1 1 260px; max-width: 460px; }
+.part-topic select { width: 100%; }
+.drawing-edit { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; display: grid; gap: 10px; justify-items: start; }
+.drawing-edit label { width: 100%; }
+.chosen-files { margin: 0; padding-left: 22px; overflow-wrap: anywhere; }

@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Markdown, { headingsOf } from '../../components/Markdown.jsx';
 import Icon from '../../components/Icon.jsx';
+import SharedNote from '../../components/SharedNote.jsx';
+import { Originals } from './MyNotes.jsx';
 
 // One revision note: contents on the side, the text, then a call to practise the topic's questions.
 export default function Note() {
@@ -21,7 +23,7 @@ export default function Note() {
 
   if (error) return <div className="stack"><p className="error">{error}</p><Link to="/notes">← All notes</Link></div>;
   if (!data) return <p className="muted">Loading…</p>;
-  const { note, prev, next, practise, can_edit: canEdit } = data;
+  const { note, prev, next, practise, can_edit: canEdit, shared = [], teacher } = data;
   const toc = headingsOf(note.body);
   const main = practise[0];
 
@@ -31,7 +33,7 @@ export default function Note() {
         <Link to="/notes">Notes</Link><span aria-hidden="true"> › </span><span>{note.subject_name}</span>
       </nav>
       <header className="note-head">
-        <p className="topic-code">{note.code === 'skills' ? 'Skills' : `Topic ${note.code}`}</p>
+        <p className="topic-code">{note.code === 'skills' ? 'Skills' : `Topic ${note.code || note.chapter}`}</p>
         <h1>{note.title}</h1>
         <div className="row">
           {main && <Link to={`/paper/${main.paper}?chapter=${note.chapter}`} className="button primary">Practise this topic <Icon name="arrow" size={16} /></Link>}
@@ -43,7 +45,7 @@ export default function Note() {
 
       {editing ? (
         <NoteEditor note={note} onSaved={(n) => { setData({ ...data, note: { ...note, ...n } }); setEditing(false); }} />
-      ) : (
+      ) : note.body && (
         <div className="note-body">
           {toc.length > 2 && (
             <aside className="toc" aria-label="On this page">
@@ -56,6 +58,21 @@ export default function Note() {
           <div className="note-text card"><Markdown ids>{note.body}</Markdown></div>
         </div>
       )}
+
+      {shared.length > 0 && !editing && (
+        <section className="stack shared-notes" aria-labelledby="shared-h">
+          <h2 id="shared-h">Notes from students and teachers</h2>
+          {shared.map((n) => (
+            <article key={n.id} className="card note-text shared-text">
+              <h2>{n.title}</h2>
+              <p className="muted small">By {n.writer}{n.by_teacher ? ', teacher' : ''}{teacher && <> · <Link to={`/my-notes/${n.upload_id}`}>Correct or delete</Link></>}</p>
+              <SharedNote upload={n.upload_id} body={n.body} drawings={n.drawings} />
+              <Originals upload={n.upload_id} pages={n.pages} />
+            </article>
+          ))}
+        </section>
+      )}
+      {!editing && <p className="muted share-line">Do you have good notes on this topic? <Link to="/my-notes">Share your notes</Link></p>}
 
       {main && !editing && (
         <section className="card cta">

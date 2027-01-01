@@ -56,6 +56,17 @@ export default function Revise() {
       )}
 
       {user && (
+        <section className="card study-row">
+          <span className="study-icon" aria-hidden="true"><Icon name="file" size={24} /></span>
+          <div className="grow">
+            <h2>Share your notes</h2>
+            <p className="muted">{isStudent(user) ? 'Photos of your notes and drawings, sorted into topics. Your teacher approves them.' : 'Add your own notes, and approve the notes students send.'}</p>
+          </div>
+          <Link to="/my-notes" className="btn">Open</Link>
+        </section>
+      )}
+
+      {user && (
         <section aria-labelledby="notes-h">
           <h2 id="notes-h">Revision notes</h2>
           {!notes ? <p className="muted">Loading…</p> : notes.length === 0 ? (

@@ -5,7 +5,7 @@ import { isTeacher, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { initials } from '../../components/Layout.jsx';
 import { alertsPossible, askForAlerts } from '../../components/ChatAlerts.jsx';
-import { shortSubject } from '../../lib/subjects.js';
+import { lineOf, shortSubject } from '../../lib/subjects.js';
 import '../../styles/chat.css';
 
 const POLL = 4000; // new messages are fetched this often while the page is visible
@@ -24,9 +24,18 @@ function Face({ name, big, room }) {
   return <span className={`chat-face${big ? ' big' : ''}`} style={{ '--c': colour(name) }} aria-hidden="true">{room ? name.replace(/^(class|grade)\s+/i, '').slice(0, 3).trim() : initials(name)}</span>;
 }
 
+// The subject a message is about. Every subject has its own colour, as everywhere on the site.
+const tagName = (room, t) => (t.subject ? shortSubject(t.subject) + (room.tags.some((x) => x !== t && x.subject === t.subject) && t.teacher ? ` (${t.teacher})` : '') : 'General');
+const tagOf = (room, id) => room.tags?.find((t) => t.id === id);
+function Tag({ room, t }) {
+  return <span className="chat-tag" style={{ '--c': `var(--line-${lineOf(t.subject || '')})` }}>{tagName(room, t)}</span>;
+}
+const tagKey = (id) => `nl-chat-tag-${id}`; // the subject written about last, on this device
+
 // One message: mine on the right, everybody else's on the left. A click opens what can be done with it.
-function Message({ m, first, last, room, menu, setMenu, act, onReply, onJump, canWrite }) {
+function Message({ m, first, last, room, mark, menu, setMenu, act, onReply, onJump, canWrite }) {
   const { supervisor } = room;
+  const tag = room.tags.length > 1 && tagOf(room, m.tag);
   const flagged = supervisor && m.reports > 0;
   const hidden = m.removed && !supervisor;
   const pop = useRef(null);
@@ -42,11 +51,12 @@ function Message({ m, first, last, room, menu, setMenu, act, onReply, onJump, ca
     !supervisor && !m.mine && !m.by_teacher && !m.removed && !m.reported && ['Report to the teacher', () => window.confirm('Report this message to your teacher? Your classmates will not be told.') && act(`/messages/${m.id}/report`, 'POST'), 'bad'],
   ].filter(Boolean);
   return (
-    <li id={`m-${m.id}`} className={`bubble-row${m.mine ? ' mine' : ''}${first ? ' first' : ''}`}>
+    <li id={`m-${m.id}`} className={`bubble-row${mark ? ' my-subject' : ''}${m.mine ? ' mine' : ''}${first ? ' first' : ''}`}>
       {!m.mine && (last ? <Face name={m.author} /> : <span className="chat-face none" />)}
       <div className="bubble-wrap">
         <div className={`bubble${last ? ' tail' : ''}${m.by_teacher ? ' teacher' : ''}${flagged ? ' flagged' : ''}${m.removed ? ' gone' : ''}`}>
-          {first && !m.mine && <span className="bubble-name" style={{ '--c': colour(m.author) }}>{m.author}{m.by_teacher && <em>Teacher</em>}</span>}
+          {first && !m.mine && <span className="bubble-name" style={{ '--c': colour(m.author) }}>{m.author}{m.by_teacher && <em>Teacher</em>}{tag && <Tag room={room} t={tag} />}</span>}
+          {first && m.mine && tag && <Tag room={room} t={tag} />}
           {m.reply && (
             <button type="button" className="bare bubble-quote" onClick={() => onJump(m.reply.id)}>
               <b>{m.reply.author}</b><span>{m.reply.body ?? 'Message deleted'}</span>
@@ -81,6 +91,8 @@ function Room({ id, title, many }) {
   const [more, setMore] = useState(false);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState(null);
+  const [tag, setTag] = useState(() => { try { return Number(localStorage.getItem(tagKey(id))) || 0; } catch { return 0; } });
+  const [only, setOnly] = useState(0); // show one subject
   const [menu, setMenu] = useState(null);
   const [people, setPeople] = useState(false); // the list of students is open
   const [below, setBelow] = useState(0); // new messages under the visible part
@@ -91,6 +103,7 @@ function Room({ id, title, many }) {
   const [closed, setClosed] = useState(''); // the student is no longer in this class
   const list = useRef(null);
   const input = useRef(null);
+  const tagRow = useRef(null);
   const atEnd = useRef(true);
   const newest = useRef(0);
   const opened = useRef(false);
@@ -142,7 +155,7 @@ function Room({ id, title, many }) {
     if (!el) return;
     if (keepFrom.current !== null) { el.scrollTop += el.scrollHeight - keepFrom.current; keepFrom.current = null; }
     else if (atEnd.current) el.scrollTop = el.scrollHeight;
-  }, [messages, replyTo]);
+  }, [messages, replyTo, only]);
   useLayoutEffect(() => { if (newFrom) list.current?.querySelector('.chat-new')?.scrollIntoView({ block: 'center' }); }, [newFrom]);
 
   useEffect(() => {
@@ -165,6 +178,12 @@ function Room({ id, title, many }) {
       return false;
     }
   };
+  const tags = data?.room.tags || [];
+  const mine = tags.filter((t) => t.mine);
+  const usable = mine.length ? mine : tags; // an admin teaches none of them and may use any
+  const chosen = usable.find((t) => t.id === tag) || (usable.length === 1 ? usable[0] : null);
+  const chosenId = chosen?.id;
+  useEffect(() => { tagRow.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [chosenId]);
   const older = async () => {
     try {
       const d = await api(`${base}/messages?before=${messages[0].id}`);
@@ -176,18 +195,21 @@ function Room({ id, title, many }) {
   const toEnd = () => { atEnd.current = true; setBelow(0); list.current.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' }); };
   const jump = (to) => {
     const el = document.getElementById(`m-${to}`);
+    if (!el && only) { setOnly(0); setTimeout(() => jump(to), 50); return; }
     if (!el) { setProblem('That message is older. Press “Show older messages” to find it.'); return; }
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     el.classList.add('found');
     setTimeout(() => el.classList.remove('found'), 1600);
   };
-  const reply = (m) => { setReplyTo(m); input.current?.focus(); };
+  const pickTag = (t) => { setTag(t); setProblem(''); try { localStorage.setItem(tagKey(id), t); } catch { /* not remembered */ } };
+  const reply = (m) => { setReplyTo(m); if (usable.some((t) => t.id === m.tag)) setTag(m.tag); input.current?.focus(); };
   const send = async (e) => {
     e?.preventDefault();
     if (busy || !text.trim()) return;
+    if (!chosen) { setProblem('Choose the subject of your message first.'); return; }
     setBusy(true);
     atEnd.current = true;
-    if (await act('/messages', 'POST', { body: text, reply_to: replyTo?.id })) { setText(''); setReplyTo(null); setNewFrom(null); setBelow(0); }
+    if (await act('/messages', 'POST', { body: text, tag: chosen.id, reply_to: replyTo?.id })) { setText(''); setReplyTo(null); setNewFrom(null); setBelow(0); if (only && only !== chosen.id) setOnly(0); }
     setBusy(false);
     input.current?.focus();
   };
@@ -199,6 +221,9 @@ function Room({ id, title, many }) {
     : !room.open ? (room.supervisor ? 'The chat is closed. Turn it on at the top to let the class write.' : 'The chat is closed. Your teacher can open it.')
       : room.muted && !room.supervisor ? 'Your teacher has muted you in this chat. You can still read it.' : '';
   const flagged = room.supervisor ? messages.filter((m) => m.reports > 0) : [];
+  const shown = only ? messages.filter((m) => m.tag === only) : messages;
+  // A teacher sees everything; messages about their own subject stand out.
+  const marks = room.supervisor && mine.length > 0 && mine.length < tags.length;
   const mutedCount = students?.filter((s) => s.muted).length;
 
   return (
@@ -208,7 +233,7 @@ function Room({ id, title, many }) {
         <Face name={title} room />
         <div className="grow">
           <b>{title}</b>
-          <small>{room.supervisor ? `${count(students.length, 'student')}${mutedCount ? ` · ${mutedCount} muted` : ''}` : room.teacher_name ? `Teacher: ${room.teacher_name}` : ''}</small>
+          <small>{room.supervisor ? `${count(students.length, 'student')}${mutedCount ? ` · ${mutedCount} muted` : ''}` : room.teacher_name ? `Teachers: ${room.teacher_name}` : ''}</small>
         </div>
         {room.supervisor && (
           <>
@@ -221,6 +246,14 @@ function Room({ id, title, many }) {
         )}
       </header>
 
+      {tags.length > 1 && (
+        <div className="chat-filter" role="group" aria-label="Show one subject">
+          <button type="button" className="bare" aria-pressed={!only} onClick={() => setOnly(0)}>All</button>
+          {[...tags].sort((a, b) => b.mine - a.mine).map((t) => (
+            <button key={t.id} type="button" className="bare" style={{ '--c': `var(--line-${lineOf(t.subject || '')})` }} aria-pressed={only === t.id} onClick={() => { atEnd.current = true; setOnly(only === t.id ? 0 : t.id); }}>{tagName(room, t)}{marks && t.mine && <small> (yours)</small>}</button>
+          ))}
+        </div>
+      )}
       {pinned && (
         <div className="chat-pin">
           <button type="button" className="bare" onClick={() => jump(pinned.id)}><b>Pinned message</b><span>{pinned.body}</span></button>
@@ -233,19 +266,20 @@ function Room({ id, title, many }) {
         <div className="chat-list" ref={list} tabIndex={0} role="log" aria-label="Class messages"
           onScroll={(e) => { const el = e.currentTarget; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; setScrolled(!atEnd.current); if (atEnd.current) setBelow(0); }}>
           {more && <button type="button" className="btn sm chat-older" onClick={older}>Show older messages</button>}
-          {!room.supervisor && !more && <p className="chat-hint">{room.teacher_name ? `Your teacher, ${room.teacher_name}, can read` : 'Teachers can read'} everything here, including deleted messages.</p>}
+          {!room.supervisor && !more && <p className="chat-hint">{room.teacher_name ? `Your teachers (${room.teacher_name}) can read` : 'Teachers can read'} everything here, including deleted messages.</p>}
+          {messages.length > 0 && !shown.length && <p className="chat-hint">No messages about this subject{more ? ' among the newest ones' : ' yet'}.</p>}
           {messages.length === 0 && <p className="chat-hint">No messages yet.{stop ? '' : room.supervisor ? ' Say hello to your class.' : ' Ask the first question.'}</p>}
           <ul className="plain">
-            {messages.map((m, i) => {
-              const before = messages[i - 1];
-              const after = messages[i + 1];
+            {shown.map((m, i) => {
+              const before = shown[i - 1];
+              const after = shown[i + 1];
               const newDay = !before || !sameDay(before.created_at, m.created_at);
-              const joined = (x, y) => x && y && x.author === y.author && x.mine === y.mine && x.by_teacher === y.by_teacher && Math.abs(new Date(y.created_at) - new Date(x.created_at)) < 5 * 60000;
+              const joined = (x, y) => x && y && x.author === y.author && x.mine === y.mine && x.by_teacher === y.by_teacher && x.tag === y.tag && Math.abs(new Date(y.created_at) - new Date(x.created_at)) < 5 * 60000;
               return (
                 <Fragment key={m.id}>
                   {newDay && <li className="chat-day"><span>{dayOf(m.created_at)}</span></li>}
                   {m.id === newFrom && <li className="chat-new"><span>New messages</span></li>}
-                  <Message m={m} room={room} act={act} menu={menu === m.id} setMenu={setMenu} onReply={reply} onJump={jump} canWrite={!stop}
+                  <Message m={m} room={room} mark={marks && tagOf(room, m.tag)?.mine} act={act} menu={menu === m.id} setMenu={setMenu} onReply={reply} onJump={jump} canWrite={!stop}
                     first={newDay || m.id === newFrom || !joined(before, m)} last={!joined(m, after) || !sameDay(m.created_at, after.created_at)} />
                 </Fragment>
               );
@@ -281,7 +315,13 @@ function Room({ id, title, many }) {
               <button type="button" className="icon-btn" aria-label="Do not reply" onClick={() => setReplyTo(null)}><Icon name="x" size={16} /></button>
             </div>
           )}
-          <textarea ref={input} rows={1} value={text} maxLength={MAX} aria-label="Your message" placeholder="Message"
+          {usable.length > 1 && (
+            <div className="chat-tags" ref={tagRow} role="group" aria-label="Subject of your message">
+              <span className="muted small">{chosen ? 'Subject:' : 'First choose the subject:'}</span>
+              {usable.map((t) => <button key={t.id} type="button" className="bare" style={{ '--c': `var(--line-${lineOf(t.subject || '')})` }} aria-pressed={chosen === t} onClick={() => { pickTag(t.id); input.current?.focus(); }}>{tagName(room, t)}</button>)}
+            </div>
+          )}
+          <textarea ref={input} rows={1} value={text} maxLength={MAX} aria-label="Your message" placeholder={chosen && tags.length > 1 ? `Message about ${tagName(room, chosen)}` : 'Message'}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setReplyTo(null); if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
           <button type="submit" className="bare chat-send" aria-label="Send" disabled={busy || !text.trim()}><Icon name="send" size={20} /></button>
@@ -292,7 +332,8 @@ function Room({ id, title, many }) {
   );
 }
 
-// Class chat: one shared room per class. Students write in it; the class's teacher reads and looks after it.
+// Class chat: one shared room per class, with a subject tag on every message. Students write in it; the class's teachers
+// read and look after it, and see at once which messages are about their own subject.
 export default function Chat() {
   const { user } = useAuth();
   const [params] = useSearchParams();
@@ -310,8 +351,9 @@ export default function Chat() {
 
   const many = rooms?.length > 1;
   // With several chats none opens by itself, because opening one marks its messages as read.
-  const room = rooms?.find((r) => r.id === Number(params.get('class'))) || (many ? null : rooms?.[0]);
-  const label = (r) => (r.subject_name && (!isTeacher(user) || rooms.some((x) => x !== r && x.name === r.name)) ? `${r.name} ${shortSubject(r.subject_name)}` : r.name);
+  const asked = Number(params.get('class'));
+  const room = rooms?.find((r) => r.class_ids.includes(asked)) || (many ? null : rooms?.[0]);
+  const label = (r) => (rooms.some((x) => x !== r && x.name === r.name) && r.grade ? `${r.name} (grade ${r.grade})` : r.name);
   const sorted = [...(rooms || [])].sort((a, b) => new Date(b.last?.created_at || 0) - new Date(a.last?.created_at || 0));
   if (!rooms) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
   if (!rooms.length) return <p className="card muted">{isTeacher(user) ? 'You have no classes yet. Make a class first, then open its chat here.' : 'You are not in a class yet. Ask your teacher to add you.'}</p>;
@@ -329,9 +371,9 @@ export default function Chat() {
               <span className="tg-line">
                 <span><b>{label(r)}</b>{r.last && <time>{shortDay(r.last.created_at)}</time>}</span>
                 <span>
-                  <small>{r.last ? <>{r.last.mine ? 'You' : r.last.author.split(' ')[0]}: {r.last.body}</> : r.open ? 'No messages yet' : 'Chat is closed'}</small>
+                  <small>{r.last ? <>{r.tags.length > 1 && tagOf(r, r.last.tag) && <Tag room={r} t={tagOf(r, r.last.tag)} />} {r.last.mine ? 'You' : r.last.author.split(' ')[0]}: {r.last.body}</> : r.open ? 'No messages yet' : 'Chat is closed'}</small>
                   {r.reports > 0 && <span className="side-badge alert" title="Reported messages">⚠ {r.reports}</span>}
-                  {r.unread > 0 && r !== room && <span className="side-badge tg-unread">{r.unread}</span>}
+                  {r.unread > 0 && r !== room && <span className={`side-badge ${r.supervisor && r.mine.length && !r.unread_mine ? 'tg-other' : 'tg-unread'}`} title={r.supervisor && r.unread_mine ? `${r.unread_mine} about your subject` : undefined}>{r.unread}</span>}
                 </span>
               </span>
             </Link>
