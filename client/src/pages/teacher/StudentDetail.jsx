@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { day, dayTime } from '../../lib/catalog.js';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import Meter, { ScoreBadge } from '../../components/Meter.jsx';
@@ -15,6 +15,11 @@ export default function StudentDetail() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+
+  // The menu in the list of students opens this page at the assignments.
+  const { hash } = useLocation();
+  const ready = Boolean(data);
+  useEffect(() => { if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [ready, hash]);
 
   const load = () => api(`/teacher/students/${id}`).then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [id]);
@@ -62,9 +67,9 @@ export default function StudentDetail() {
         <ActivitySquares activity={activity} />
       </section>
 
-      <section className="card">
+      <section className="card" id="assignments">
         <h2>Assignments</h2>
-        <AssignmentScores studentId={s.id} list={assignments} linked={(a) => isAdmin(user) || a.teacher_id === user.id} />
+        <AssignmentScores student={s} list={assignments} linked={(a) => isAdmin(user) || a.teacher_id === user.id} reload={load} />
       </section>
 
       <div className="grid two">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import ReopenButton from '../../components/ReopenButton.jsx';
 import Icon from '../../components/Icon.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
@@ -15,6 +16,7 @@ export default function MockMarking() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [done, setDone] = useState('');
 
   const load = () => api(`/teacher/assignments/${id}/students/${studentId}/mock`).then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [id, studentId]);
@@ -62,6 +64,7 @@ export default function MockMarking() {
             {student.class_name ? `Class ${student.class_name} · ` : ''}{a.title} · {a.time_limit_min} minutes
             {student.submitted_at ? ` · handed in ${formatDate(student.submitted_at)}` : ' · not handed in yet'}
           </p>
+          {student.submitted_at && !released && <ReopenButton a={a} student={student} onDone={async (words) => { await load(); setDone(words); }} />}
         </div>
         <div className="mark-total" aria-live="polite">
           <b>{current}</b><span>/ {total}</span>
@@ -69,6 +72,7 @@ export default function MockMarking() {
         </div>
       </section>
 
+      {done && <p className="ok-text" role="status">{done}</p>}
       {!student.submitted_at && <p className="notice">The student is still writing. You can mark once they hand in or their time runs out.</p>}
       {released && <p className="notice">Results are already released. Changes you save now are shown to the student straight away.</p>}
       {error && <p className="error">{error}</p>}

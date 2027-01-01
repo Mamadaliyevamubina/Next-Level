@@ -254,6 +254,7 @@ export default function Teacher() {
                       <details className="row-menu" onToggle={placeMenu}>
                         <summary className="btn sm ghost" aria-label={`More for ${s.name}`}><Icon name="more" size={18} /></summary>
                         <div className="row-menu-panel">
+                          <Link to={`/teacher/student/${s.id}#assignments`}><Icon name="list" size={16} /> Assignments and reopen</Link>
                           <button type="button" onClick={(e) => { e.target.closest('details').open = false; setEditing(s.id); }}><Icon name="settings" size={16} /> Edit details</button>
                           {!s.id_login && <button type="button" onClick={(e) => { e.target.closest('details').open = false; resetPassword(s); }}><Icon name="lock" size={16} /> New password</button>}
                           {s.id_login && s.has_pin && <button type="button" onClick={(e) => { e.target.closest('details').open = false; resetPin(s); }}><Icon name="lock" size={16} /> Reset PIN</button>}
