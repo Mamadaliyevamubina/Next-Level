@@ -11,6 +11,7 @@ import Locked from '../../components/Locked.jsx';
 import Picture from '../../components/Picture.jsx';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
+import AskWhy from '../../components/AskWhy.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
 import { lineOfCode } from '../../lib/subjects.js';
@@ -300,7 +301,7 @@ function QuestionView({ data, setData }) {
         </label>
       )}
 
-      {choice && phase === 'checked' && <WhyChoice id={q.id} letter={answer} />}
+      {choice && phase === 'checked' && <WhyChoice id={q.id} letter={answer} right={correct ? answer : q.final_answer?.trim()} />}
 
       {phase === 'answer' && (
         <>
@@ -402,6 +403,8 @@ function QuestionView({ data, setData }) {
         <ExaminerReport report={examiner} label={q.label} />
         </div>
       )}
+
+      {aiMarking && attempts.length > 0 && phase !== 'answer' && phase !== 'marking' && !q.scheme_hidden && <AskWhy id={q.id} wrong={awarded < q.marks} />}
 
       {attempts.length > 0 && (
         <section className="card">

@@ -3,6 +3,7 @@ import { dayTime } from '../../lib/catalog.js';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
+import { WhyChoice } from '../../components/AiNotes.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import { initials } from '../../components/Layout.jsx';
 import { StatisticsBar } from './Statistics.jsx';
@@ -15,6 +16,7 @@ export default function AiFeedback() {
   const [onlyNew, setOnlyNew] = useState(false);
   const [student, setStudent] = useState('');
   const [busy, setBusy] = useState(false);
+  const [why, setWhy] = useState(null); // the answer whose reasons are open
 
   const load = () => api(`/teacher/feedback?limit=150${onlyNew ? '&unseen=1' : ''}`)
     .then((d) => { setData(d); setError(''); window.dispatchEvent(new Event('nl-feedback')); })
@@ -49,6 +51,10 @@ export default function AiFeedback() {
         )}
       </div>
 
+      {data?.choice?.answered > 0 && (
+        <p className="card"><b>Multiple choice: {data.choice.correct} of {data.choice.answered} correct ({Math.round((100 * data.choice.correct) / data.choice.answered)}%) on the first try.</b> The mark always comes from the official answer key, not from the AI. The AI only explains the reason.</p>
+      )}
+
       <div className="row">
         <div className="seg" role="group" aria-label="Show">
           <button type="button" className={onlyNew ? '' : 'on'} aria-pressed={!onlyNew} onClick={() => setOnlyNew(false)}>All</button>
@@ -76,7 +82,7 @@ export default function AiFeedback() {
 
       <ul className="plain feedback-list">
         {list.map((f) => (
-          <li key={f.id} className={`card feedback-item${f.feedback_seen_at ? '' : ' unread'}`}>
+          <li key={f.id} className={`card feedback-item${f.feedback_seen_at || !f.ai_feedback ? '' : ' unread'}`}>
             <header className="row spread">
               <span className="row">
                 <span className="avatar sm">{initials(f.student_name)}</span>
@@ -91,12 +97,17 @@ export default function AiFeedback() {
               <Link to={f.question_id.startsWith('up-') ? `/teacher/uploads/${f.question_id.split('-')[1]}` : `/question/${f.question_id}`}>{f.paper_label} · {f.exam_label} · Q{f.label}</Link> · {f.subtopic}
               {f.assignment_id && <> · <Link to={`/teacher/assignments/${f.assignment_id}`}>assignment</Link></>}
             </p>
-            <p className="feedback-text">{f.ai_feedback}</p>
-            <details>
+            {f.right_letter ? (
+              <>
+                <p className="feedback-text">{f.awarded >= f.marks ? <>Chose {f.right_letter}. <b>Correct.</b></> : <>Chose {f.answer.trim() || 'nothing'}. The correct answer is <b>{f.right_letter}</b>.</>}</p>
+                {why === f.id ? <WhyChoice id={f.question_id} letter={f.answer.trim()} right={f.right_letter} /> : <div><button type="button" className="btn sm" onClick={() => setWhy(f.id)}>Why is {f.right_letter} correct?</button></div>}
+              </>
+            ) : <p className="feedback-text">{f.ai_feedback}</p>}
+            {!f.right_letter && <details>
               <summary className="small">Student's answer</summary>
               <pre className="past">{f.answer || '(no answer written)'}</pre>
-            </details>
-            {!f.feedback_seen_at && (
+            </details>}
+            {f.ai_feedback && !f.feedback_seen_at && (
               <button type="button" className="btn small-btn" disabled={busy} onClick={() => markSeen({ ids: [f.id] })}>Mark as read</button>
             )}
           </li>

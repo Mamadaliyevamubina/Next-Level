@@ -10,6 +10,7 @@ import Locked from '../../components/Locked.jsx';
 import ClockBar from '../../components/Clock.jsx';
 import StayGuard from '../../components/StayGuard.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
+import AskWhy from '../../components/AskWhy.jsx';
 import { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
 import MockExam from './MockExam.jsx';
@@ -170,6 +171,7 @@ export default function AssignmentWork() {
             number={current + 1}
             locked={locked}
             disqualified={Boolean(a.disqualified_at)}
+            aiHelp={data.ai_marking}
             onSaved={saved}
             onNext={current < questions.length - 1 ? () => open(current + 1) : null}
           />
@@ -233,7 +235,7 @@ function TeacherComment({ name = 'Your teacher', children }) {
   return <blockquote className="teacher-comment"><Icon name="users" size={16} /> <span><b>{name}:</b> {children}</span></blockquote>;
 }
 
-function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, onSaved, onNext }) {
+function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiHelp, onSaved, onNext }) {
   const code = CODE_TYPES.has(q.answer_type);
   const previous = q.my_attempt;
   const [answer, setAnswer] = useState(() => localStorage.getItem(draftKey(assignmentId, q.id)) ?? previous?.answer ?? '');
@@ -329,7 +331,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, onS
         </label>
       )}
 
-      {choice && phase === 'checked' && /^[A-D]$/.test(answer) && <WhyChoice id={q.id} letter={answer} />}
+      {choice && phase === 'checked' && <WhyChoice id={q.id} letter={answer} right={correct ? answer : q.final_answer?.trim()} />}
 
       {phase === 'answer' && (
         <>
@@ -416,6 +418,8 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, onS
           </div>
         </section>
       )}
+
+      {aiHelp && previous && phase === 'checked' && !q.scheme_hidden && <AskWhy id={q.id} wrong={!waiting && awarded < q.marks} />}
     </article>
   );
 }
