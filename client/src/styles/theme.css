@@ -250,3 +250,59 @@ form .grid.two > label { align-content: start; }
 @media (max-width: 700px) { body:has(.chat-alert) .upload-bar { bottom: 104px; } }
 .count-box { width: 96px; min-height: 40px; }
 .chips [aria-pressed="true"] .muted { color: inherit; }
+
+/* The bell: the list opens under it, and fills the screen width on a phone. */
+.bell { position: relative; flex: none; }
+.bell summary { position: relative; list-style: none; cursor: pointer; }
+.bell summary::-webkit-details-marker { display: none; }
+.bell summary .side-badge { position: absolute; top: 0; right: 0; }
+.bell-list { right: 0; top: 48px; width: 360px; max-height: min(70dvh, 560px); overflow-y: auto; }
+.bell-list h2 { margin: 0; padding: 6px 10px 8px; font-size: .95rem; }
+.bell-list ul { display: grid; gap: 2px; }
+.bell-list li { padding: 0; border: 0; }
+.bell-list a { align-items: flex-start; font-weight: 400; }
+.bell-list a > .icon { flex: none; margin-top: 3px; color: var(--ink2); }
+.bell-list a > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.bell-list a small { display: block; font-weight: 400; }
+.bell-list a.unread { font-weight: 600; }
+.bell-dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: #dc2626; }
+@media (max-width: 560px) { .bell-list { position: fixed; left: 8px; right: 8px; top: 60px; width: auto; } }
+
+/* A table row that opens a page: the link covers the whole row, other buttons stay on top of it. */
+.row-link { position: relative; }
+.row-link:hover > * { background: var(--surface2); }
+.row-link th > a::after, .row-link td > a.who-cell::after { content: ""; position: absolute; inset: 0; }
+.row-link button, .row-link td:last-child a { position: relative; z-index: 1; }
+.sk-results .num { text-align: right; }
+.sk-results .score-cell { min-width: 150px; }
+@media (max-width: 560px) { .sk-results th, .sk-results td { padding-left: 6px; padding-right: 6px; } .sk-results .score-cell { min-width: 0; } .sk-results .score-cell .meter-track { display: none; } }
+
+/* One square for each question of an assignment. */
+.squares { display: flex; flex-wrap: wrap; gap: 8px; }
+.square { --s: var(--ink2); display: inline-grid; place-items: center; align-content: center; width: 52px; height: 52px; border: 1px solid transparent; border-radius: 8px; background: var(--s); color: #fff; cursor: pointer; line-height: 1.15; }
+.square small { font-size: .75rem; }
+.square.ok { --s: #15803d; }
+.square.part { --s: #b45309; }
+.square.bad { --s: #c0262d; }
+.square.none, .square.wait { background: var(--surface); border-color: var(--line-strong); color: var(--ink2); }
+.square.wait { border-style: dashed; }
+.square[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.squares-key { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.squares-key .square { width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; cursor: default; }
+
+/* Activity: a square for each day. */
+.activity { display: grid; gap: 10px; }
+.activity-scroll { overflow-x: auto; padding: 2px; }
+.activity-days { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 14px); grid-auto-columns: 14px; gap: 4px; width: max-content; }
+.activity i { display: block; border-radius: 3px; background: color-mix(in srgb, var(--c-green) var(--on, 0%), var(--surface2)); }
+.activity i.l1 { --on: 30%; } .activity i.l2 { --on: 52%; } .activity i.l3 { --on: 76%; } .activity i.l4 { --on: 100%; }
+.activity i.none { background: none; }
+.activity i.later { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.activity i.today { outline: 1.5px solid var(--ink2); outline-offset: 1px; }
+.activity-key { display: inline-flex; align-items: center; gap: 4px; }
+.activity-key i { width: 12px; height: 12px; }
+
+.exam-kinds .lrow-card { width: 100%; text-align: left; font: inherit; cursor: pointer; justify-content: flex-start; }
+.exam-kinds .lrow-card:hover { background: var(--surface2); }
+.exam-kinds .lrow-card > .icon { transform: none; }
+.key-command { display: block; margin-top: 6px; overflow-wrap: anywhere; }

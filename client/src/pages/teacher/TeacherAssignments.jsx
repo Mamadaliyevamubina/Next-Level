@@ -33,18 +33,31 @@ export default function TeacherAssignments() {
             <p className="muted">{isAdmin(user) ? 'Every teacher\'s assignments and mock exams.' : 'Practice quizzes and timed mock exams for your students.'}</p>
           </div>
           {!creating && (
-            <div className="row">
-              <button type="button" className="btn primary" onClick={() => setCreating('mock')}><Icon name="clock" /> New mock exam</button>
-              <button type="button" className="btn" onClick={() => setCreating('practice')}><Icon name="list" /> New assignment</button>
-            </div>
+            <button type="button" className="btn primary" onClick={() => setCreating('choose')}>Add exam</button>
           )}
         </div>
       </section>
 
-      {creating && <NewAssignment kind={creating} onCancel={() => setCreating(false)} />}
+      {creating === 'choose' && (
+        <section className="card stack">
+          <h2>What do you want to add?</h2>
+          <ul className="plain lrows exam-kinds">
+            {[['practice', 'list', 'Quiz', 'Homework or a short test. Each answer is marked straight away.'],
+              ['mock', 'clock', 'Mock exam', 'Timed like the real exam. Students see the marks when you release them.']].map(([kind, icon, name, text]) => (
+              <li key={kind}>
+                <button type="button" className="bare lrow-card" onClick={() => setCreating(kind)}>
+                  <Icon name={icon} size={20} /><span className="lrow-text grow"><b>{name}</b><small>{text}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="row"><button type="button" className="btn ghost" onClick={() => setCreating(false)}>Cancel</button></div>
+        </section>
+      )}
+      {creating && creating !== 'choose' && <NewAssignment kind={creating} onCancel={() => setCreating(false)} />}
 
       <section className="card">
-        {list.length === 0 ? <p className="muted">No assignments yet. Press “New assignment” to set one.</p> : (
+        {list.length === 0 ? <p className="muted">No assignments yet. Press “Add exam” to set one.</p> : (
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -58,7 +71,7 @@ export default function TeacherAssignments() {
                     <td><Link to={`/teacher/assignments/${a.id}`}><b>{a.title}</b></Link></td>
                     <td>{a.kind === 'mock'
                       ? <span className="row nowrap"><span className="badge">Mock · {a.time_limit_min} min</span>{a.results_released_at ? <span className="badge ok">Results out</span> : a.submitted > 0 ? <span className="badge warn">To mark</span> : null}</span>
-                      : <span className="muted">Practice</span>}</td>
+                      : <span className="muted">Quiz</span>}</td>
                     {isAdmin(user) && <td>{a.teacher_name}</td>}
                     <td>{a.questions} · {a.marks} marks</td>
                     <td>{a.due_at ? formatDate(a.due_at) : <span className="muted">—</span>}</td>
@@ -139,10 +152,10 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
 
   return (
     <form className="card stack" onSubmit={submit}>
-      <h2>{kind === 'mock' ? 'New mock exam' : 'New assignment'}</h2>
+      <h2>{kind === 'mock' ? 'New mock exam' : 'New quiz'}</h2>
       <div className="seg" role="group" aria-label="Type">
+        <button type="button" aria-pressed={kind === 'practice'} className={kind === 'practice' ? 'on' : ''} onClick={() => setKind('practice')}>Quiz</button>
         <button type="button" aria-pressed={kind === 'mock'} className={kind === 'mock' ? 'on' : ''} onClick={() => setKind('mock')}>Mock exam</button>
-        <button type="button" aria-pressed={kind === 'practice'} className={kind === 'practice' ? 'on' : ''} onClick={() => setKind('practice')}>Practice</button>
       </div>
       <p className="muted small">
         {kind === 'mock'
@@ -182,7 +195,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
 
       {error && <p className="error">{error}</p>}
       <div className="row">
-        <button type="submit" className="btn primary" disabled={saving}>{saving ? 'Saving…' : `${kind === 'mock' ? 'Set mock exam' : 'Set assignment'} (${picked.length} question${picked.length === 1 ? '' : 's'}, ${totalMarks} marks, ${studentIds.length} student${studentIds.length === 1 ? '' : 's'})`}</button>
+        <button type="submit" className="btn primary" disabled={saving}>{saving ? 'Saving…' : `${kind === 'mock' ? 'Set mock exam' : 'Set quiz'} (${picked.length} question${picked.length === 1 ? '' : 's'}, ${totalMarks} marks, ${studentIds.length} student${studentIds.length === 1 ? '' : 's'})`}</button>
         <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
       </div>
     </form>

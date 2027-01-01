@@ -90,7 +90,7 @@ export default function ClassPage({ first }) {
                 <thead><tr><th scope="col">Student</th><th scope="col">Score</th><th scope="col">This week</th><th scope="col">Last seen</th></tr></thead>
                 <tbody>
                   {list.map((s) => (
-                    <tr key={s.id}>
+                    <tr key={s.id} className="row-link">
                       <th scope="row"><Link to={`/teacher/student/${s.id}`}>{s.name}</Link>{s.status === 'pending' && <small className="muted">Waiting for approval</small>}</th>
                       <td>{score(s, subject)}</td>
                       <td>{s.week_attempts} answers</td>

@@ -230,7 +230,7 @@ export default function Teacher() {
                     <StudentForm student={s} options={options} mine={mine} onSave={(body) => saveStudent(s, body)} onCancel={() => setEditing(null)} />
                   </td></tr>
                 ) : (
-                  <tr key={s.id}>
+                  <tr key={s.id} className="row-link">
                     <td>
                       <Link to={`/teacher/student/${s.id}`} className="who-cell">
                         <span className="avatar sm">{initials(s.name)}</span>

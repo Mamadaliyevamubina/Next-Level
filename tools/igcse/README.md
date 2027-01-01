@@ -41,6 +41,9 @@ its unit from the mark scheme; answers it cannot read safely are written by hand
 every build, cut the empty space under the pictures on a Mac (`swiftc -O trim-figures.swift -o /tmp/trim && /tmp/trim ../../public/figures/physics/*.jpg`),
 copy the two files to the backend's `seed/` and run `node test/numbers.mjs` there.
 
+Chemistry, Biology and IGCSE Computer Science were built without that step. Their pictures stay as they are; the website hides
+the empty end with the list that `node picture-heights.mjs` writes. Run it again after adding pictures to those folders.
+
 ### A Level Physics 9702
 
 With `9702` at the end the same commands build Papers 1, 2 and 4 (`phys-syllabus-9702.mjs`: 11 AS topics and 14 A Level topics; variant 43 is the same paper as 41, so it is left out) into

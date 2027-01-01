@@ -5,10 +5,14 @@ import { api } from '../../lib/api.js';
 import Icon from '../../components/Icon.jsx';
 import Meter, { ScoreBadge } from '../../components/Meter.jsx';
 import { initials } from '../../components/Layout.jsx';
+import ActivitySquares from '../../components/ActivitySquares.jsx';
+import { isAdmin, useAuth } from '../../lib/auth.jsx';
+import { AssignmentScores } from './Statistics.jsx';
 import { Stat, timeAgo } from './Teacher.jsx';
 
 export default function StudentDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -24,7 +28,6 @@ export default function StudentDetail() {
   if (!data) return <p className="muted">Loading…</p>;
 
   const { student: s, totals: t, papers, chapters, weakest, recent, streak, activity, assignments = [] } = data;
-  const maxDay = Math.max(1, ...activity.map((d) => d.attempts));
 
   return (
     <div className="stack-lg">
@@ -54,15 +57,13 @@ export default function StudentDetail() {
       </div>
 
       <section className="card">
-        <h2>Activity, last 4 weeks</h2>
-        <div className="bars" role="img" aria-label="Tries per day for the last 28 days">
-          {activity.map((d) => (
-            <span key={d.day} className="bar" title={`${d.day}: ${d.attempts} tries`}>
-              <span style={{ height: `${(d.attempts / maxDay) * 100}%` }} />
-            </span>
-          ))}
-        </div>
-        <div className="row spread muted small"><span>{activity[0]?.day}</span><span>today</span></div>
+        <h2>Activity</h2>
+        <ActivitySquares activity={activity} />
+      </section>
+
+      <section className="card">
+        <h2>Assignments</h2>
+        <AssignmentScores studentId={s.id} list={assignments} linked={(a) => isAdmin(user) || a.teacher_id === user.id} />
       </section>
 
       <div className="grid two">
@@ -101,25 +102,6 @@ export default function StudentDetail() {
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="card">
-        <h2>Assignments</h2>
-        {assignments.length === 0 ? <p className="muted">No assignments given to this student yet.</p> : (
-          <ul className="plain">
-            {assignments.map((a) => (
-              <li key={a.id}>
-                <Link to={`/teacher/assignments/${a.id}`} className="rail-item">
-                  <Meter earned={a.earned} available={a.answered ? a.marks : 0} label={a.title} />
-                  <span className="muted small">
-                    {a.answered} / {a.questions} answered · {a.earned} / {a.marks} marks · {a.submitted_at ? `handed in ${day(a.submitted_at)}` : 'not handed in'}
-                    {a.due_at ? ` · due ${day(a.due_at)}` : ''}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       <section className="card">

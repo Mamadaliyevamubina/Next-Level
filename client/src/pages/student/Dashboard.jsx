@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isTeacher, useAuth } from '../../lib/auth.jsx';
+import ActivitySquares from '../../components/ActivitySquares.jsx';
 import Icon from '../../components/Icon.jsx';
 import Meter, { ScoreBadge } from '../../components/Meter.jsx';
 import { Stat } from '../teacher/Teacher.jsx';
@@ -90,7 +91,6 @@ export default function Dashboard() {
   const main = papers.find((p) => p.number === s.defaultPaper);
   const ordered = main ? [main, ...papers.filter((p) => p !== main)] : papers;
   const chapterName = (paper, ch) => papers.find((p) => p.number === paper)?.chapters?.find((c) => c.number === ch)?.name;
-  const maxDay = Math.max(1, ...stats.activity.map((d) => d.attempts));
 
   return (
     <div className="stack-lg">
@@ -218,15 +218,8 @@ export default function Dashboard() {
           )}
         </section>
         <section className="card">
-          <h2>Last 2 weeks</h2>
-          <div className="bars short" role="img" aria-label="Questions answered per day over the last 14 days">
-            {stats.activity.map((d) => (
-              <span key={d.day} className="bar" title={`${d.day}: ${d.attempts}`}>
-                <span style={{ height: `${(d.attempts / maxDay) * 100}%` }} />
-              </span>
-            ))}
-          </div>
-          <p className="muted small">{stats.activity.reduce((n, d) => n + d.attempts, 0)} tries in 14 days</p>
+          <h2>Activity</h2>
+          <ActivitySquares activity={stats.activity} />
         </section>
       </div>
     </div>

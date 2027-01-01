@@ -46,6 +46,11 @@ import { OLD_PAGES } from './lib/banks.js';
 const Competition = lazy(() => import('./pages/account/Competition.jsx'));
 const Chat = lazy(() => import('./pages/account/Chat.jsx'));
 const AiFeedback = lazy(() => import('./pages/teacher/AiFeedback.jsx'));
+const Statistics = lazy(() => import('./pages/teacher/Statistics.jsx'));
+const statisticsPage = (name) => lazy(() => import('./pages/teacher/Statistics.jsx').then((m) => ({ default: m[name] })));
+const ClassStatistics = statisticsPage('ClassStatistics');
+const StudentStatistics = statisticsPage('StudentStatistics');
+const AssignmentSquares = statisticsPage('AssignmentSquares');
 
 // Any page that needs an account sends visitors to log in, then back to that page.
 function LoginFirst() {
@@ -143,6 +148,10 @@ function AppRoutes() {
         {isTeacher(user) && <Route path="teacher/student/:id" element={<StudentDetail />} />}
         {isTeacher(user) && <Route path="teacher/assignments" element={<TeacherAssignments />} />}
         {isTeacher(user) && <Route path="teacher/feedback" element={<AiFeedback />} />}
+        {isTeacher(user) && <Route path="teacher/statistics" element={<Statistics />} />}
+        {isTeacher(user) && <Route path="teacher/statistics/class" element={<ClassStatistics />} />}
+        {isTeacher(user) && <Route path="teacher/statistics/student/:id" element={<StudentStatistics />} />}
+        {isTeacher(user) && <Route path="teacher/statistics/student/:id/:kind/:assignment" element={<AssignmentSquares />} />}
         {isTeacher(user) && <Route path="teacher/uploads/:id" element={<UploadPage />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id" element={<TeacherAssignment />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id/mark/:studentId" element={<MockMarking />} />}
