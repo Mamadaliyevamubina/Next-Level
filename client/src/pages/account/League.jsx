@@ -3,6 +3,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useLive } from '../../lib/live.js';
 import { isStudent, isTeacher, useAuth } from '../../lib/auth.jsx';
 import { AWARDS, LEAGUES, TITLE_NAMES, count, signed, timeLeft } from '../../lib/arena.js';
+import { ordinal } from '../../lib/format.js';
 import Avatar from '../../components/Avatar.jsx';
 import Icon from '../../components/Icon.jsx';
 import PageBar from '../../components/PageBar.jsx';
@@ -35,7 +36,71 @@ const Row = ({ p, score, unit, side }) => (
   </li>
 );
 
+// Everybody on Next Level, or one class. Kept in the address, so the back button and a shared link work.
+const VIEWS = [['world', 'Worldwide'], ['class', 'My class'], ['classes', 'Class against class']];
+function Views({ view, onView, views = VIEWS }) {
+  const { user } = useAuth();
+  return (
+    <div className="seg" role="group" aria-label="Who is in the table">
+      {views.map(([k, label]) => <button key={k} type="button" className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => onView(k)}>{k === 'class' && !isStudent(user) ? 'One class' : label}</button>)}
+    </div>
+  );
+}
+const PickClass = ({ classes, value, mine, onPick }) => (
+  <label className="inline-field"><span className="visually-hidden">Class</span>
+    <select value={value || ''} onChange={(e) => onPick(e.target.value)}>{[...classes].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })).map((c) => <option key={c.name} value={c.name}>Class {c.name}{c.name === mine ? ' (yours)' : ''}</option>)}</select></label>
+);
+
 function League() {
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.some(([k]) => k === params.get('view')) ? params.get('view') : 'world';
+  return (
+    <>
+      <div className="row comp-filters"><Views view={view} onView={(k) => setParams(k === 'world' ? {} : { view: k })} /></div>
+      {view === 'world' ? <World /> : <ClassLeague view={view} />}
+    </>
+  );
+}
+
+// One class in order of the points of this week, or the classes against each other.
+function ClassLeague({ view }) {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('class');
+  const { data: d, error } = useLive(`/arena/league/class${asked ? `?class=${encodeURIComponent(asked)}` : ''}`);
+  if (!d) return <Wait error={error} />;
+  if (!d.class) return <p className="muted">No classes yet.</p>;
+  const open = (name) => setParams({ view: 'class', class: name });
+  if (view === 'classes') {
+    return (
+      <>
+        <p className="muted small">Points for each student this week, so big and small classes are equal. The week ends in {timeLeft(d.ends)}. Press a class to see its students.</p>
+        <ol className="plain rank-list">
+          {d.classes.map((c) => (
+            <li key={c.name} className={`rank-row${c.name === d.mine ? ' me' : ''}${c.place === 1 && c.points > 0 ? ' first' : ''}`}>
+              <span className="rank-place">{c.place}</span>
+              <span className="rank-name"><span><button type="button" className="link" onClick={() => open(c.name)}>Class {c.name}</button>{c.name === d.mine && ' (yours)'}</span><small className="muted">{c.active} of {c.students} have points</small></span>
+              <span className="rank-side">{c.points}</span>
+              <span className="rank-score"><b>{c.average}</b><small>for each</small></span>
+            </li>
+          ))}
+        </ol>
+      </>
+    );
+  }
+  const row = d.classes.find((c) => c.name === d.class);
+  return (
+    <>
+      <div className="row comp-filters"><PickClass classes={d.classes} value={d.class} mine={d.mine} onPick={open} /></div>
+      <p className="muted small">Everybody in class {d.class} by the points of this week, whatever their league. The class is {ordinal(row.place)} of {d.classes.length}. Going up and down a league is decided in the worldwide table.</p>
+      <ol className="plain rank-list">
+        {d.players.map((p) => <Row key={p.id} p={p} score={p.points} unit="points" side={<Shield league={p.league} />} />)}
+      </ol>
+    </>
+  );
+}
+
+// The six leagues, with all students of Next Level.
+function World() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('league');
   const { data: d, error } = useLive(`/arena/league${asked === null ? '' : `?league=${asked}`}`);
@@ -70,11 +135,18 @@ function League() {
 function Boards() {
   const [board, setBoard] = useState('rating');
   const [subject, setSubject] = useState('');
-  const { data: d, error } = useLive(`/arena/boards/${board}${board === 'rating' && subject ? `?subject=${subject}` : ''}`);
+  const [view, setView] = useState('world');
+  const [chosen, setChosen] = useState('');
+  const { data: all } = useLive('/arena/league/class');
+  const inClass = view === 'class' ? chosen || all?.class : '';
+  const q = new URLSearchParams({ ...(board === 'rating' && subject && { subject }), ...(inClass && { class: inClass }) }).toString();
+  const { data: d, error } = useLive(`/arena/boards/${board}${q && `?${q}`}`);
   const [, , unit] = BOARDS.find(([k]) => k === board);
   return (
     <>
       <div className="row comp-filters">
+        <Views view={view} onView={setView} views={VIEWS.slice(0, 2)} />
+        {view === 'class' && all && <PickClass classes={all.classes} value={inClass} mine={all.mine} onPick={setChosen} />}
         <label className="inline-field"><span className="visually-hidden">Table</span>
           <select value={board} onChange={(e) => setBoard(e.target.value)}>{BOARDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
         {board === 'rating' && d && <label className="inline-field"><span className="visually-hidden">Subject</span>
@@ -127,6 +199,7 @@ const Rules = ({ r }) => (
       <li><b>Rank.</b> Your place when all students are put in order of rating. You get one after ten answers.</li>
       <li><b>A mistake is not the end.</b> Put it right on another day and you get half of the lost rating back.</li>
       <li><b>League.</b> Every mark is a point, up to {r?.day ?? 100} points a day, and a won duel gives 10. Your place in the league goes by these points, not by the rating. Points start again every Monday. The top goes up, the last go down.</li>
+      <li><b>Your class.</b> “My class” shows the same points among your classmates, and “Class against class” compares the classes by points for each student.</li>
       <li><b>Duels.</b> The winner takes rating from the loser, and beating a stronger student gives more. The first {r?.count ?? 2} duels a day with the same student count; the rest are friendly.</li>
       <li><b>Titles.</b> {(r?.titles || []).map(([from, t]) => `${TITLE_NAMES[t]} (${t}) from ${from}`).join(', ')}. You need 30 rated answers, and you keep the title.</li>
       <li><b>Fair play.</b> Right answers sent within 5 seconds of each other, and marks you gave yourself, do not count.</li>

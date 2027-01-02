@@ -3,6 +3,13 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 21,
+    date: '2 January 2027',
+    items: [
+      ['users', 'The league of a class', 'In Competition you can choose between all students, one class, and class against class. Students see it too.'],
+    ],
+  },
+  {
     id: 20,
     date: '2 January 2027',
     items: [
