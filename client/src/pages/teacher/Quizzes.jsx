@@ -5,6 +5,7 @@ import { count } from '../../lib/arena.js';
 import Icon from '../../components/Icon.jsx';
 import PageBar from '../../components/PageBar.jsx';
 import Popup from '../../components/Popup.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 const when = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -50,7 +51,7 @@ export default function Quizzes() {
   useEffect(() => { load(); }, []);
   const run = async (fn) => { setError(''); try { await fn(); } catch (e) { setError(e.message); } };
   const copy = (key) => run(async () => { const q = await api('/teacher/quizzes', { method: 'POST', body: { starter: key } }); navigate(`/quiz/edit/${q.id}`); });
-  const remove = (q) => window.confirm(`Delete “${q.title}”? The results of games you played stay.`) && run(async () => { await api(`/teacher/quizzes/${q.id}`, { method: 'DELETE' }); load(); });
+  const remove = async (q) => (await askYes(`Delete “${q.title}”? The results of games you played stay.`)) && run(async () => { await api(`/teacher/quizzes/${q.id}`, { method: 'DELETE' }); load(); });
   const open = d?.games.find((g) => g.state !== 'over');
   return (
     <div className="board">

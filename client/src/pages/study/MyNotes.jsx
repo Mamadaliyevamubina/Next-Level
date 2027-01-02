@@ -6,6 +6,7 @@ import { day } from '../../lib/catalog.js';
 import { readFile } from '../../lib/readFile.js';
 import Icon from '../../components/Icon.jsx';
 import SharedNote, { NotePage, forgetPages } from '../../components/SharedNote.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 const STATUS = {
   reading: ['AI is reading', ''], review: ['Check and send', 'warn'], waiting: ['With your teacher', ''], ready: ['On the site', 'ok'], failed: ['Not read', 'bad'],
@@ -176,7 +177,7 @@ export function NotesReview() {
     setSaving(done);
     window.scrollTo(0, 0);
   });
-  const remove = () => window.confirm(`Delete “${u.title}”${u.status === 'ready' ? '? It also goes from the topic pages' : ''}?`)
+  const remove = async () => (await askYes(`Delete “${u.title}”${u.status === 'ready' ? '? It also goes from the topic pages' : ''}?`))
     && act(async () => { await api(`/note-uploads/${id}`, { method: 'DELETE' }); forgetPages(id); navigate('/my-notes'); });
 
   const crumbs = <nav className="crumbs small" aria-label="Where this page is"><Link to="/revise">Revise</Link> › <Link to="/my-notes">Shared notes</Link></nav>;

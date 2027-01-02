@@ -14,6 +14,7 @@ import MockSetup from './MockSetup.jsx';
 import OpenCards from './OpenCards.jsx';
 import SchemeView from './SchemeView.jsx';
 import TestSetup from './TestSetup.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 // Subjects in the order of the buttons.
 const SUBJECTS = [
@@ -96,7 +97,7 @@ function ToolList({ code, has, papers, user }) {
                       <td><Link to={`/test/${t.id}`}>{t.title}</Link></td>
                       <td>{day(t.started)}</td>
                       <td>{!t.ended ? 'Not finished' : t.result ? `${t.result.got} / ${t.result.total} (${Math.round((t.result.got / Math.max(1, t.result.total)) * 100)}%)` : '–'}{t.result?.unmarked > 0 && ' · still to mark'}</td>
-                      <td><button type="button" className="link small" onClick={() => { if (window.confirm(`Remove “${t.title}” from this list?`)) { deleteTest(user?.id, t.id); setTests(listTests(user?.id)); } }}>Remove</button></td>
+                      <td><button type="button" className="link small" onClick={async () => { if (await askYes(`Remove “${t.title}” from this list?`)) { deleteTest(user?.id, t.id); setTests(listTests(user?.id)); } }}>Remove</button></td>
                     </tr>
                   ))}
                 </tbody>

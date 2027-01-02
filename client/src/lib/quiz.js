@@ -6,7 +6,7 @@ export const TIMES = [10, 15, 20, 30, 45, 60, 90, 120];
 
 // The live state of a game. The server holds each request until something changes, so the page is never late and asks
 // rarely. `put` shows the answer of an action at once.
-export function useGame(path) {
+export function useGame(path, more = '') {
   const [s, setS] = useState({});
   const put = useCallback((v) => setS({ v: { ...v, at: performance.now() } }), []);
   useEffect(() => {
@@ -15,7 +15,7 @@ export function useGame(path) {
       let key = '';
       while (live) {
         try {
-          const v = await api(`${path}${key && `?key=${encodeURIComponent(key)}`}`);
+          const v = await api(`${path}?${more}&key=${encodeURIComponent(key)}`);
           if (!live) return;
           put(v);
           key = v.key;
@@ -29,7 +29,7 @@ export function useGame(path) {
       }
     })();
     return () => { live = false; };
-  }, [path, put]);
+  }, [path, more, put]);
   return { ...s, put };
 }
 

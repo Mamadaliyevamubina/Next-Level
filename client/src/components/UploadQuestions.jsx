@@ -5,6 +5,7 @@ import { day } from '../lib/catalog.js';
 import Icon from './Icon.jsx';
 import Markdown from './Markdown.jsx';
 import Picture from './Picture.jsx';
+import { askYes } from './Ask.jsx';
 
 const STATUS = { reading: ['AI is reading', ''], review: ['Check and approve', 'warn'], ready: ['Ready', 'ok'], failed: ['Not read', 'bad'] };
 const TYPES = [['text', 'Written answer'], ['multiple-choice', 'Multiple choice (A–D)'], ['calculation', 'Calculation'], ['code', 'Program code']];
@@ -144,7 +145,7 @@ export function UploadReview({ id, onUse, onBack, useLabel = 'Approve and use th
     onUse(d.questions, d.title);
   });
   const again = () => act(async () => { await api(`/teacher/uploads/${id}/read`, { method: 'POST', body: {} }); await load(); });
-  const remove = () => window.confirm(`Delete “${u.title}” and its questions?`) && act(async () => { await api(`/teacher/uploads/${id}`, { method: 'DELETE' }); onBack(); });
+  const remove = async () => (await askYes(`Delete “${u.title}” and its questions?`)) && act(async () => { await api(`/teacher/uploads/${id}`, { method: 'DELETE' }); onBack(); });
 
   const back = <button type="button" className="btn sm ghost" onClick={onBack}>← Back</button>;
   if (!u) return error ? <div className="stack-sm">{back}<p className="error">{error}</p></div> : <p className="muted">Loading…</p>;

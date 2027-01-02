@@ -10,6 +10,7 @@ import { alertsPossible, askForAlerts } from '../../components/ChatAlerts.jsx';
 import { EMOJIS, touchOn, withMine } from '../../lib/chat.js';
 import { lineOf, shortSubject } from '../../lib/subjects.js';
 import '../../styles/chat.css';
+import { askYes } from '../../components/Ask.jsx';
 
 const POLL = 3000; // new messages are fetched this often while the page is visible
 const MAX = 500;
@@ -78,8 +79,8 @@ function Message({ m, first, last, room, mark, menu, setMenu, act, onReply, onRe
     supervisor && !m.removed && ['Pin at the top', () => act(`/pin/${m.id}`, 'PUT')],
     flagged && [m.removed ? 'Mark as checked' : 'Message is fine (keep)', () => act(`/messages/${m.id}/keep`, 'POST')],
     supervisor && student && [student.muted ? `Unmute ${m.author}` : `Mute ${m.author}`, () => act(`/mutes/${student.id}`, student.muted ? 'DELETE' : 'PUT')],
-    !m.removed && (supervisor || m.mine) && ['Delete', () => window.confirm('Delete this message? Students will not see it any more.') && act(`/messages/${m.id}`, 'DELETE'), 'bad'],
-    !supervisor && !m.mine && !m.by_teacher && !m.removed && !m.reported && ['Report to the teacher', () => window.confirm('Report this message to your teacher? Your classmates will not be told.') && act(`/messages/${m.id}/report`, 'POST'), 'bad'],
+    !m.removed && (supervisor || m.mine) && ['Delete', async () => (await askYes('Delete this message? Students will not see it any more.')) && act(`/messages/${m.id}`, 'DELETE'), 'bad'],
+    !supervisor && !m.mine && !m.by_teacher && !m.removed && !m.reported && ['Report to the teacher', async () => (await askYes('Report this message to your teacher? Your classmates will not be told.')) && act(`/messages/${m.id}/report`, 'POST'), 'bad'],
   ].filter(Boolean);
   const mineNow = m.reactions?.find((r) => r.mine)?.emoji;
   const now = useRef({}); // what a finger does, always with the newest message

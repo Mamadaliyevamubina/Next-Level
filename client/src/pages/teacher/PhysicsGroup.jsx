@@ -11,6 +11,7 @@ import NoteText from '../../components/NoteText.jsx';
 import PageBar from '../../components/PageBar.jsx';
 import '../../styles/group.css';
 import { CardSession } from '../study/Flashcards.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 // The private study group of teachers who prepare for AS Physics. Everything comes from /physics-group, which answers
 // "not found" to everybody who is not a member.
@@ -195,7 +196,7 @@ function MockButton({ item, label = 'Start the clock' }) {
     try {
       const test = makeMock({ code: '9702', paper: item.paper, exam: item.exam, bank: await loadBank(item.paper) });
       if (!test.items.length) throw new Error('This paper is not on the site.');
-      if (!window.confirm(`${item.title}: ${test.minutes} minutes. The clock starts now. Ready?`)) return;
+      if (!(await askYes(`${item.title}: ${test.minutes} minutes. The clock starts now. Ready?`))) return;
       if (!saveTest(user.id, test)) throw new Error('This browser cannot save a test. Open the site in a normal window.');
       navigate(`/test/${test.id}`);
     } catch (e) { setError(e.message); }
@@ -400,7 +401,7 @@ function ChatPage() {
     try { await api(`${BASE}/messages`, { method: 'POST', body: { body: text } }); setText(''); await load(); } catch (err) { setError(err.message); }
   };
   const remove = async (m) => {
-    if (!window.confirm('Delete this message for everybody?')) return;
+    if (!(await askYes('Delete this message for everybody?'))) return;
     try { await api(`${BASE}/messages/${m.id}`, { method: 'DELETE' }); setMessages((now) => now.filter((x) => x.id !== m.id)); } catch (e) { setError(e.message); }
   };
   if (!messages) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
@@ -443,7 +444,7 @@ function MembersPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
   const act = async (path, options, question) => {
-    if (question && !window.confirm(question)) return false;
+    if (question && !(await askYes(question))) return false;
     setError('');
     try { await api(`${BASE}/${path}`, options); return true; } catch (e) { setError(e.message); return false; }
   };

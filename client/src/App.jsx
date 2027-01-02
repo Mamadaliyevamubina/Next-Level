@@ -36,13 +36,16 @@ const AiSettings = lazy(() => import('./pages/admin/AiSettings.jsx'));
 const Requests = lazy(() => import('./pages/admin/Requests.jsx'));
 const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
 const CompetitionStudent = lazy(() => import('./pages/teacher/CompetitionStudent.jsx'));
-const LeftWork = lazy(() => import('./pages/teacher/LeftWork.jsx'));
 const FirstLogin = lazy(() => import('./pages/visitor/FirstLogin.jsx'));
 const TeacherStart = lazy(() => import('./pages/teacher/TeacherStart.jsx'));
 const Quizzes = lazy(() => import('./pages/teacher/Quizzes.jsx'));
 const QuizEdit = lazy(() => import('./pages/teacher/QuizEdit.jsx'));
 const QuizHost = lazy(() => import('./pages/teacher/QuizHost.jsx'));
 const QuizPlay = lazy(() => import('./pages/student/QuizPlay.jsx'));
+const ClassTest = lazy(() => import('./pages/student/ClassTest.jsx'));
+const ClassTests = lazy(() => import('./pages/student/ClassTests.jsx'));
+const TestHost = lazy(() => import('./pages/teacher/ClassTest.jsx'));
+const TestList = lazy(() => import('./pages/teacher/ClassTests.jsx'));
 const YoungHome = lazy(() => import('./pages/student/YoungHome.jsx'));
 const SubjectHome = lazy(() => import('./pages/student/SubjectHome.jsx'));
 const PracticeBank = lazy(() => import('./pages/teacher/PracticeBank.jsx'));
@@ -137,6 +140,8 @@ function AppRoutes() {
         <Route element={<Layout />}>
           <Route index element={<YoungHome />} />
           <Route path="quiz/:id" element={<QuizPlay />} />
+          <Route path="class-tests" element={<ClassTests />} />
+          <Route path="class-test/:id" element={<ClassTest />} />
           <Route path="assignments" element={<MyAssignments />} />
           <Route path="assignments/:id" element={<AssignmentWork />} />
           <Route path="account" element={<Account />} />
@@ -179,6 +184,10 @@ function AppRoutes() {
         <Route path="competition" element={<Competition />} />
         {isTeacher(user) && <Route path="practice" element={<PracticeBank />} />}
         {isStudent(user) && <Route path="quiz/:id" element={<QuizPlay />} />}
+        {isStudent(user) && <Route path="class-tests" element={<ClassTests />} />}
+        {isStudent(user) && <Route path="class-test/:id" element={<ClassTest />} />}
+        {isTeacher(user) && <Route path="tests" element={<TestList />} />}
+        {isTeacher(user) && <Route path="tests/:id" element={<TestHost />} />}
         {isTeacher(user) && <Route path="quiz" element={<Quizzes />} />}
         {isTeacher(user) && <Route path="quiz/edit/:id" element={<QuizEdit />} />}
         {isTeacher(user) && <Route path="quiz/play/:id" element={<QuizHost />} />}
@@ -195,7 +204,6 @@ function AppRoutes() {
         {isTeacher(user) && <Route path="teacher/uploads/:id" element={<UploadPage />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id" element={<TeacherAssignment />} />}
         {isTeacher(user) && <Route path="competition/student/:id" element={<CompetitionStudent />} />}
-        {isTeacher(user) && <Route path="teacher/assignments/:id/left/:studentId" element={<LeftWork />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id/mark/:studentId" element={<MockMarking />} />}
         {isTeacher(user) && <Route path="teacher/assignments/:id/check/:studentId" element={<HomeworkCheck />} />}
         {isStudent(user) && <Route path="assignments" element={<MyAssignments />} />}

@@ -68,7 +68,6 @@ export function studentPoints(s, topics, all, now = Date.now()) {
     if (s.lost >= 5 && s.fixed / s.lost >= 0.4) good.push(`Goes back to mistakes: ${s.fixed} of ${s.lost} put right`);
     else if (s.lost >= 8 && s.fixed / s.lost < 0.1) work.push({ text: `Does not go back to mistakes: ${s.fixed} of ${s.lost} put right`, todo: 'Ask them to try the wrong questions again. They are in the list below.' });
   }
-  if (hw.left_page) work.push({ text: `Left the page ${times(hw.left_page)} during homework or a mock exam` });
   work.sort((a, b) => Boolean(b.serious) - Boolean(a.serious));
   return { good, work, enough, needsHelp: work.some((w) => w.serious), well: enough && mine >= 75 && !work.some((w) => w.serious) };
 }

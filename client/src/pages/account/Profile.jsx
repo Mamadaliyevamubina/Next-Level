@@ -12,6 +12,7 @@ import RatingGraph from '../../components/RatingGraph.jsx';
 import { Shield, Title } from '../../components/Rank.jsx';
 import { AWARDS, TITLE_NAMES } from '../../lib/arena.js';
 import { ordinal } from '../../lib/format.js';
+import { askYes, tell } from '../../components/Ask.jsx';
 
 const ICONS = { solver: 'target', streak: 'flame', fixer: 'check', topics: 'book', papers: 'file', week: 'chart', notes: 'send' };
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -32,8 +33,8 @@ function RemovePicture({ id, name }) {
   const has = usePicture(id);
   if (!has) return null;
   const remove = async () => {
-    if (!window.confirm(`Remove the profile picture of ${name}?`)) return;
-    await api(`/profiles/${id}/picture`, { method: 'DELETE' }).catch((e) => window.alert(e.message));
+    if (!(await askYes(`Remove the profile picture of ${name}?`))) return;
+    await api(`/profiles/${id}/picture`, { method: 'DELETE' }).catch((e) => tell(e.message));
     forgetPicture(id);
   };
   return <button type="button" className="link small" onClick={remove}>Remove this picture</button>;

@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Icon from './Icon.jsx';
 import { GRADES, levelForGrade, fitsGrade } from './SubjectPicker.jsx';
+import { askYes } from './Ask.jsx';
 
 // The school's class list: add, rename and remove classes. Teachers manage the classes they look after;
 // admins manage every class and can say which teacher looks after it (teachers: from /api/auth/options).
@@ -35,8 +36,8 @@ export default function ClassesManager({ admin = false, teachers = [], onChange 
   const save = (c, body) => run(() => (c
     ? api(`/classes/${c.id}`, { method: 'PATCH', body })
     : api('/classes', { method: 'POST', body })));
-  const remove = (c) => {
-    if (!window.confirm(`Remove class ${c.name}?`)) return;
+  const remove = async (c) => {
+    if (!(await askYes(`Remove class ${c.name}?`))) return;
     run(() => api(`/classes/${c.id}`, { method: 'DELETE' }));
   };
 

@@ -8,7 +8,6 @@ import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
 import Locked from '../../components/Locked.jsx';
 import ClockBar from '../../components/Clock.jsx';
-import StayGuard from '../../components/StayGuard.jsx';
 import DrawAnswer, { canDraw } from '../../components/DrawingBoard.jsx';
 import { answerBody } from '../../lib/drawing.js';
 import Choice, { isChoice } from '../../components/Choice.jsx';
@@ -19,6 +18,7 @@ import Verdict, { PlainResult } from '../../components/Verdict.jsx';
 import MockExam from './MockExam.jsx';
 import { CODE_TYPES, Figures, QuestionContext, QuestionPart, hasContext } from '../study/Question.jsx';
 import { dueStatus, formatDate } from './MyAssignments.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 const draftKey = (assignmentId, questionId) => `nl-draft-a${assignmentId}-${questionId}`;
 
@@ -99,7 +99,7 @@ export default function AssignmentWork() {
   const submit = async () => {
     const missing = questions.length - answered;
     const warning = missing ? `You have not answered ${missing} question${missing === 1 ? '' : 's'}. ` : '';
-    if (!window.confirm(`${warning}Hand in this assignment? You cannot change your answers afterwards.`)) return;
+    if (!(await askYes(`${warning}Hand in this assignment? You cannot change your answers afterwards.`))) return;
     setSubmitting(true);
     setError('');
     try {
@@ -116,7 +116,6 @@ export default function AssignmentWork() {
   return (
     <div className="stack-lg">
       <nav className="crumbs small"><Link to="/assignments">My assignments</Link> › {a.title}</nav>
-      {!locked && a.deadline && <StayGuard assignmentId={a.id} run={a.started_at} onCaught={load} />}
       {!locked && a.deadline && (
         <ClockBar title={a.title} deadline={a.deadline} serverTime={data.server_time} onTimeUp={timeUp}>
           <span className="exam-done">{answered} / {questions.length} answered</span>
@@ -130,9 +129,8 @@ export default function AssignmentWork() {
         <p className="muted small">From {a.teacher_name} · {answered} / {questions.length} answered · {earned} / {marks} marks{noMark > 0 && ` · ${noMark} waiting for a mark`}</p>
         {a.instructions && <Markdown>{a.instructions}</Markdown>}
         {a.teacher_comment && <TeacherComment name={a.teacher_name}>{a.teacher_comment}</TeacherComment>}
-        {!locked && a.deadline && <p className="notice notice-box"><Icon name="lock" size={16} /> <span><b>Stay on this page.</b> {a.left_count > 0 ? `You left it ${a.left_count === 1 ? 'once' : `${a.left_count} times`}, and your teacher can see that.` : 'If you leave it, you get a warning and your teacher is told.'}</span></p>}
         {a.disqualified_at ? (
-          <p className="error" role="alert"><b>Your homework was stopped on {formatDate(a.disqualified_at)}</b> because of leaving the page. The answers you submitted are saved. If it was an accident, talk to your teacher: they can open it again.</p>
+          <p className="error" role="alert"><b>Your homework was stopped on {formatDate(a.disqualified_at)}</b> by your teacher. The answers you submitted are saved. Talk to your teacher: they can open it again.</p>
         ) : locked
           ? (
             <div>
@@ -193,7 +191,7 @@ function TimedStart({ data, reload }) {
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
   const start = async () => {
-    if (!window.confirm(`Start now? You have ${a.time_limit_min} minutes, and the clock cannot be paused. Stay on the page: if you leave it, your teacher is told.`)) return;
+    if (!(await askYes(`Start now? You have ${a.time_limit_min} minutes, and the clock cannot be paused.`))) return;
     setStarting(true);
     try {
       await api(`/assignments/${a.id}/start`, { method: 'POST' });
@@ -216,17 +214,6 @@ function TimedStart({ data, reload }) {
           <li><Icon name="check" size={18} /> <span><b>Submit each answer when you finish it.</b> Your first try is your score.</span></li>
           <li><Icon name="lock" size={18} /> <span><b>When time is up, your homework is handed in by itself.</b> You can also hand it in earlier.</span></li>
         </ul>
-        <div className="stay-rules" role="note">
-          <b>The rules: stay on this page until you finish</b>
-          <p>Leaving means: opening another tab, window or app, refreshing or closing the page, or locking your phone.</p>
-          <ol>
-            <li>If you leave, you see a <b>warning</b>. Your answers are safe and you can go on, but the clock does not stop.</li>
-            <li><b>Your teacher gets a message:</b> how many times you left, and when. Also if you try to copy or paste.</li>
-            <li><b>Your teacher decides</b> what happens. They can stop your homework if you keep leaving or cheat.</li>
-          </ol>
-          <p>An accident, such as a phone call? Go on with your work, and tell your teacher afterwards.</p>
-          <p>Right-click, copy and paste do not work here. Turn on “Do not disturb” and charge your device before you start.</p>
-        </div>
         {error && <p className="error">{error}</p>}
         <div className="row">
           <button type="button" className="btn primary" onClick={start} disabled={starting}>{starting ? 'Starting…' : 'Start'} <Icon name="arrow" size={16} /></button>
@@ -320,7 +307,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
         <MarksTag marks={q.marks} />
       </div>
 
-      {(phase === 'checked' || phase === 'saved') && <Locked reason={locked ? (disqualified ? 'left' : 'handed-in') : 'answered'} onRetry={q.on_paper ? null : retry} />}
+      {(phase === 'checked' || phase === 'saved') && <Locked reason={locked ? (disqualified ? 'stopped' : 'handed-in') : 'answered'} onRetry={q.on_paper ? null : retry} />}
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
       ) : canDraw(q) ? (

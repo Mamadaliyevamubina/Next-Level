@@ -70,7 +70,7 @@ export default function HomeworkCheck() {
         </div>
       </section>
 
-      {student.disqualified_at && <p className="notice">Disqualified on {formatDate(student.disqualified_at)}: {student.name} left the page or broke the rules. You can still mark the answers, or reopen the homework above.</p>}
+      {student.disqualified_at && <p className="notice">Stopped on {formatDate(student.disqualified_at)}. You can still mark the answers, or reopen the homework above.</p>}
       {done && <p className="ok-text" role="status">{done}</p>}
       {!student.submitted_at && <p className="notice">{student.name} has not handed this in yet. You can already check the answers below.</p>}
       {error && <p className="error" role="alert">{error}</p>}

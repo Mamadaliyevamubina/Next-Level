@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../lib/api.js';
+import { askYes } from './Ask.jsx';
 
 // Gives handed-in work back to a student, from any page that shows it. `a` is the assignment, `student` has an id and a name.
 // onDone gets the sentence to show after the page has loaded again. Released mock exams stay closed.
@@ -7,7 +8,7 @@ export default function ReopenButton({ a, student, onDone, className = 'btn sm' 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const reopen = async () => {
-    if (!window.confirm(`Reopen “${a.title}” for ${student.name}? They keep their answers and can hand it in again.${a.time_limit_min ? ` The clock starts again: ${a.time_limit_min} minutes.` : ''}`)) return;
+    if (!(await askYes(`Reopen “${a.title}” for ${student.name}? They keep their answers and can hand it in again.${a.time_limit_min ? ` The clock starts again: ${a.time_limit_min} minutes.` : ''}`))) return;
     setBusy(true);
     setError('');
     try {

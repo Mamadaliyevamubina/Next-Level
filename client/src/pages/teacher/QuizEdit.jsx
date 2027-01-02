@@ -4,6 +4,7 @@ import { api } from '../../lib/api.js';
 import { LETTERS, TIMES, readPasted } from '../../lib/quiz.js';
 import Icon from '../../components/Icon.jsx';
 import PageBar from '../../components/PageBar.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 const EMPTY = { text: '', options: ['', '', '', ''], right: 0, seconds: 20, why: '' };
 const fourLines = (q) => ({ ...q, options: [...q.options, '', '', '', ''].slice(0, 4) });
@@ -87,7 +88,12 @@ export default function QuizEdit() {
     change({ questions: [...used, ...r.questions.map(own)] });
     setPaste(null);
   };
-  const leave = (e) => { if (dirty && !window.confirm('Leave without saving?')) e.preventDefault(); };
+  const leave = async (e) => {
+    if (!dirty) return;
+    e.preventDefault(); // the answer comes later, so the link waits
+    const to = e.currentTarget.getAttribute('href');
+    if (await askYes('Leave without saving? Your changes are lost.')) navigate(to);
+  };
   return (
     <div className="board quiz-edit">
       <PageBar title={id === 'new' ? 'New quiz' : 'Edit quiz'}>
