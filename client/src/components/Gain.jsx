@@ -7,6 +7,13 @@ import { Shield } from './Rank.jsx';
 import { LEAGUES, count, signed } from '../lib/arena.js';
 import { ordinal } from '../lib/format.js';
 
+// What the answer gave for the league, and why it gave nothing. `counted` is missing on an older server.
+function league(a) {
+  if (a.counted > 0) return `+${count(a.counted, 'league point')}. `;
+  if (a.counted < 0) return '−1 league point: three wrong choices take one back. ';
+  return { self: 'No league points: you marked this yourself. ', fast: 'No league points: less than 5 seconds after the last answer. ' }[a.why] || '';
+}
+
 // What the answer did to the rating and the place in the league.
 function Race({ a }) {
   return (
@@ -15,9 +22,9 @@ function Race({ a }) {
       <span className="grow">
         {a.change ? <><b className={a.change > 0 ? 'rise' : 'fall'}>{signed(a.change)}</b> rating: <b>{a.rating}</b>{a.new && '?'}</> : <>Rating <b>{a.rating}</b>{a.new && '?'}, not changed by this answer</>}
         {a.passed.length > 0 && <b> · You passed {a.passed.join(', ').replace(/, ([^,]*)$/, ' and $1')}!</b>}
-        <small>{ordinal(a.place)} in {a.league} with {count(a.points, 'point')} this week.{a.full_day ? ' You have all the points of today. Come back tomorrow.' : ''}{a.new && ` ${count(a.needs, 'more answer')} until your rating is settled.`}{a.change < 0 && ' Put this right on another day and half comes back.'}</small>
+        <small>{league(a)}{ordinal(a.place)} in {a.league} with {count(a.points, 'point')} this week.{a.full_day ? ' You have all the points of today. Come back tomorrow.' : ''}{a.new && ` ${count(a.needs, 'more answer')} until your rating is settled.`}{a.change < 0 && ' Put this right on another day and half comes back.'}</small>
       </span>
-      <Link to="/competition">League</Link>
+      <Link to="/competition?tab=why">Why?</Link>
     </div>
   );
 }

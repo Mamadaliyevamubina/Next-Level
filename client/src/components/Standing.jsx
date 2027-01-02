@@ -27,13 +27,13 @@ function next(me) {
 }
 
 // The same with the league, on the start page and above the tables.
-export default function Standing({ me, link = true }) {
+export default function Standing({ me, link = true, why = false }) {
   return (
     <section className={`my-standing go-${me.go}`} aria-label="My place in the competition">
       <Shield league={me.league} size={44} />
       <div className="grow">
         <p className="my-place"><b>{ordinal(me.place)}</b> of {me.of} in {me.league_name} <span className="muted">· {count(me.points, 'point')} this week</span></p>
-        <p className="muted">{next(me)}</p>
+        <p className="muted">{next(me)}{why && <> <Link to="/competition?tab=why">Why am I here?</Link></>}</p>
       </div>
       <dl>
         <div><dt>Rating</dt><dd><Title title={me.title} /> {me.rating}{me.new && '?'} <Change by={me.today_change} /></dd></div>

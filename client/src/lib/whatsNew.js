@@ -3,6 +3,14 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 22,
+    date: '2 January 2027',
+    items: [
+      ['star', 'Live quiz', 'Play a quiz with your class: the questions are on the big screen, and everybody answers on their own device. No code is needed. There are ready quizzes for grades 4 to 8, or you can write your own.'],
+      ['target', 'Clear and fairer competition rules', 'Students see where every point came from and why they have their place. Guessing in multiple choice no longer gives points, and equal points always share a place. The rules have their own page in Competition.'],
+    ],
+  },
+  {
     id: 21,
     date: '2 January 2027',
     items: [

@@ -17,6 +17,7 @@ import Bell from './Bell.jsx';
 import Tour, { TourOffer } from './Tour.jsx';
 import { CHANGES } from '../lib/whatsNew.js';
 import Avatar, { useNoPicture } from './Avatar.jsx';
+import QuizNow from './QuizNow.jsx';
 import { NoPicture } from './PictureChange.jsx';
 import { FocusBar, FocusButton, useFocus } from './Focus.jsx';
 import { ordinal } from '../lib/format.js';
@@ -81,6 +82,7 @@ function menuGroups(user, hasChat, hasGroup) {
     ['Teaching', [
       { to: '/classes', icon: 'users', c: 'violet', label: 'My classes', also: /^\/$/ },
       { to: '/teacher/assignments', icon: 'list', c: 'sky', label: 'Assignments' },
+      { to: '/quiz', icon: 'star', c: 'orange', label: 'Live quiz' },
       ...chat,
     ]],
     ['Students', [
@@ -227,12 +229,12 @@ export default function Layout({ limited = false }) {
   const arena = user.settings.showRating === false ? null : badges.arena;
   const duelsOpen = new URLSearchParams(search).get('tab') === 'duels'; // the one menu line that opens a part of a page
   const noPicture = useNoPicture(approved && isStudent(user) && !isYoung(user) ? user.id : 0);
-  const askPicture = noPicture && !focus.on && !/^\/(question|test|chat|profile|account|assignments\/.)/.test(pathname); // not while they work, or where it is asked anyway
+  const askPicture = noPicture && !focus.on && !/^\/(question|test|chat|profile|account|quiz|assignments\/.)/.test(pathname); // not while they work, or where it is asked anyway
   // The tour for new people: offered once, never over work, and always in the menu under the name.
   const [tour, setTour] = useState(''); // '', 'on' or 'done'
   const young = isYoung(user); // two pages need no tour
-  const offerTour = approved && !young && !limited && !tour && user.tour && !/^\/(question|test|assignments|flashcards)(\/|$)/.test(pathname);
-  const calm = !limited && !focus.on && !offerTour && !tour; // other pop-ups wait for the next visit then
+  const offerTour = approved && !young && !limited && !tour && user.tour && !/^\/(question|test|assignments|flashcards|quiz)(\/|$)/.test(pathname);
+  const calm = !limited && !focus.on && !/^\/quiz\/(play|\d)/.test(pathname) && !offerTour && !tour; // other pop-ups wait for the next visit then
   const endTour = () => {
     // Somebody new does not need the news of earlier weeks.
     if (user.tour === 'new') localStorage.setItem(`nl-changes-${user.id}`, String(CHANGES[0].id));
@@ -302,6 +304,7 @@ export default function Layout({ limited = false }) {
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">
           <main className="page">
+            {approved && isStudent(user) && <QuizNow often={young} />}
             {askPicture && <NoPicture />}
             {waiting && !badges.homework ? <p className="muted">Loading…</p>
               : waiting && badges.homework.length ? <HomeworkFirst list={badges.homework} /> : <Outlet context={badges} />}

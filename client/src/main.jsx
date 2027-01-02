@@ -14,6 +14,7 @@ import './styles/study.css';
 import './styles/draw.css';
 import './styles/theme.css';
 import './styles/profile.css';
+import './styles/quiz.css';
 
 // Another website must not show Next Level inside itself, under its own buttons, to catch clicks and passwords.
 if (window.top !== window.self) {

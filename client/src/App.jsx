@@ -39,6 +39,10 @@ const CompetitionStudent = lazy(() => import('./pages/teacher/CompetitionStudent
 const LeftWork = lazy(() => import('./pages/teacher/LeftWork.jsx'));
 const FirstLogin = lazy(() => import('./pages/visitor/FirstLogin.jsx'));
 const TeacherStart = lazy(() => import('./pages/teacher/TeacherStart.jsx'));
+const Quizzes = lazy(() => import('./pages/teacher/Quizzes.jsx'));
+const QuizEdit = lazy(() => import('./pages/teacher/QuizEdit.jsx'));
+const QuizHost = lazy(() => import('./pages/teacher/QuizHost.jsx'));
+const QuizPlay = lazy(() => import('./pages/student/QuizPlay.jsx'));
 const YoungHome = lazy(() => import('./pages/student/YoungHome.jsx'));
 const SubjectHome = lazy(() => import('./pages/student/SubjectHome.jsx'));
 const PracticeBank = lazy(() => import('./pages/teacher/PracticeBank.jsx'));
@@ -132,6 +136,7 @@ function AppRoutes() {
         <Route path="login" element={<AfterLogin />} />
         <Route element={<Layout />}>
           <Route index element={<YoungHome />} />
+          <Route path="quiz/:id" element={<QuizPlay />} />
           <Route path="assignments" element={<MyAssignments />} />
           <Route path="assignments/:id" element={<AssignmentWork />} />
           <Route path="account" element={<Account />} />
@@ -173,6 +178,10 @@ function AppRoutes() {
         <Route path="chat" element={<Chat />} />
         <Route path="competition" element={<Competition />} />
         {isTeacher(user) && <Route path="practice" element={<PracticeBank />} />}
+        {isStudent(user) && <Route path="quiz/:id" element={<QuizPlay />} />}
+        {isTeacher(user) && <Route path="quiz" element={<Quizzes />} />}
+        {isTeacher(user) && <Route path="quiz/edit/:id" element={<QuizEdit />} />}
+        {isTeacher(user) && <Route path="quiz/play/:id" element={<QuizHost />} />}
         {isTeacher(user) && <Route path="classes" element={<Classes />} />}
         {isTeacher(user) && <Route path="classes/view" element={<ClassPage />} />}
         {isTeacher(user) && <Route path="teacher" element={<Teacher />} />}
