@@ -3,6 +3,14 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 19,
+    date: '2 January 2027',
+    items: [
+      ['chat', 'Reply and react in the class chat', 'Double-click a message to reply, or right-click it for reactions. On a phone, tap a message, or swipe it to the left to reply.'],
+      ['user', 'Students without a profile picture', 'They see a red line on their pages until they add one. You can still take down a picture that does not belong here, on the student’s profile.'],
+    ],
+  },
+  {
     id: 18,
     date: '2 January 2027',
     items: [

@@ -14,7 +14,8 @@ import { RatingButton } from './Standing.jsx';
 import TeacherNews from './TeacherNews.jsx';
 import ChatAlerts from './ChatAlerts.jsx';
 import Bell from './Bell.jsx';
-import Avatar from './Avatar.jsx';
+import Avatar, { useNoPicture } from './Avatar.jsx';
+import { NoPicture } from './PictureChange.jsx';
 import { FocusBar, FocusButton, useFocus } from './Focus.jsx';
 import { ordinal } from '../lib/format.js';
 
@@ -61,7 +62,7 @@ function menuGroups(user, hasChat, hasGroup) {
         { to: '/online', icon: 'users', c: 'teal', label: 'Who is online', badge: 'online' },
       ]],
       ['My work', [
-        { to: '/profile', icon: 'user', c: 'violet', label: 'My profile', end: true },
+        { to: '/profile', icon: 'user', c: 'violet', label: 'My profile', end: true, badge: 'picture' },
         { to: '/progress', icon: 'chart', c: 'orange', label: 'My progress' },
         { to: '/bookmarks', icon: 'star', c: 'slate', label: 'Saved questions' },
       ]],
@@ -215,9 +216,12 @@ export default function Layout({ limited = false }) {
   const dark = effectiveTheme(user.settings.theme) === 'dark';
   const arena = user.settings.showRating === false ? null : badges.arena;
   const duelsOpen = new URLSearchParams(search).get('tab') === 'duels'; // the one menu line that opens a part of a page
+  const noPicture = useNoPicture(approved && isStudent(user) ? user.id : 0);
+  const askPicture = noPicture && !focus.on && !/^\/(question|test|chat|profile|account|assignments\/.)/.test(pathname); // not while they work, or where it is asked anyway
   const waiting = approved && isStudent(user) && waitsForHomework(pathname, search);
   const shut = (p) => badges.homework?.length > 0 && ['/', '/tools', '/past-papers', '/bookmarks'].includes(p.to);
   const badgeFor = (p) => {
+    if (p.badge === 'picture') return noPicture ? '!' : null;
     if (p.badge === 'place') return arena && badges.place ? ordinal(badges.place) : null;
     return p.badge ? badges[p.badge] || null : null;
   };
@@ -239,7 +243,7 @@ export default function Layout({ limited = false }) {
         </button>
         {!limited && <Bell />}
         <details className="sk-profile" ref={profile}>
-          <summary aria-label="Your profile"><span className="who">{user.name}</span><Avatar id={approved ? user.id : 0} name={user.name} size="sm" /><Icon name="chevron" size={15} /></summary>
+          <summary aria-label={noPicture ? 'Your profile. It has no picture' : 'Your profile'} className={noPicture ? 'no-face' : undefined}><span className="who">{user.name}</span><Avatar id={approved ? user.id : 0} name={user.name} size="sm" /><Icon name="chevron" size={15} /></summary>
           <div className="sk-menu">
             <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
             {approved && isStudent(user) && <Link to="/profile"><Icon name="user" size={16} /> My profile</Link>}
@@ -272,6 +276,7 @@ export default function Layout({ limited = false }) {
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">
           <main className="page">
+            {askPicture && <NoPicture />}
             {waiting && !badges.homework ? <p className="muted">Loading…</p>
               : waiting && badges.homework.length ? <HomeworkFirst list={badges.homework} /> : <Outlet context={badges} />}
           </main>

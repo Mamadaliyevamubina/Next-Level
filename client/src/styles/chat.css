@@ -20,7 +20,6 @@
 .chat-face { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--c) 22%, var(--surface-solid)); color: var(--c); font-size: .78rem; font-weight: 700; }
 .chat-face.big { width: 46px; height: 46px; font-size: .95rem; }
 .chat-face.none { background: none; }
-.bubble-more .icon { stroke-width: 3.5; }
 
 .chat-room { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface2); }
 .chat-top { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
@@ -45,7 +44,7 @@
 .tg button.chat-flag { padding: 9px 14px; border: 0; border-radius: 0; background: var(--warn-soft); color: var(--warn); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 
 .chat-mid { position: relative; flex: 1; min-height: 0; }
-.chat-list { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 12px max(12px, calc((100% - 760px) / 2)); }
+.chat-list { height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 12px max(12px, calc((100% - 760px) / 2)); }
 .chat-list > ul.plain { display: flex; flex-direction: column; gap: 3px; margin: 0; }
 .chat-older { display: flex; margin: 0 auto 10px; }
 .chat-hint { margin: 10px auto; max-width: 420px; color: var(--ink2); font-size: .85rem; text-align: center; }
@@ -71,16 +70,45 @@
 .bubble-meta .seen { color: var(--accent); font-weight: 600; }
 .bubble-note { display: block; clear: both; margin-top: 4px; font-size: .78rem; color: var(--ink2); }
 .bubble-note.warn { color: var(--warn); font-weight: 600; }
-.tg button.bubble-quote { display: grid; width: 100%; min-height: 0; margin: 3px 0 5px; padding: 3px 10px; border: 0; border-left: 3px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--ink); font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
-.bubble-quote b { color: var(--accent); }
+.tg button.bubble-quote { display: grid; width: 100%; min-height: 0; margin: 3px 0 5px; padding: 3px 10px; border: 0; border-left: 3px solid var(--c, var(--accent)); border-radius: 6px; background: color-mix(in srgb, var(--c, var(--accent)) 10%, transparent); color: var(--ink); font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
+.bubble-quote b { color: var(--c, var(--accent)); }
 .bubble-quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tg button.bubble-more { flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink2); opacity: 0; cursor: pointer; }
-.tg .bubble-row:hover button.bubble-more, .tg button.bubble-more:focus-visible, .tg button.bubble-more[aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { .tg button.bubble-more { opacity: .65; } }
-.bubble-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: grid; min-width: 200px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-solid); box-shadow: 0 8px 28px rgba(15, 23, 42, .22); }
+.bubble-tools { flex: none; display: flex; opacity: 0; transition: opacity .12s; }
+.mine .bubble-tools { flex-direction: row-reverse; }
+.tg .bubble-tools button { display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink2); cursor: pointer; }
+.tg .bubble-tools button:hover { background: var(--surface); color: var(--ink); }
+.bubble-row:hover .bubble-tools, .bubble-tools:focus-within, .bubble-tools.on { opacity: 1; }
+/* A finger taps and swipes the message itself; the buttons stay for screen readers and keyboards. */
+@media (pointer: coarse) {
+  .bubble-tools { position: absolute; width: 1px; overflow: hidden; }
+  .bubble-tools:focus-within:not(:has(:focus-visible)) { opacity: 0; }
+  .bubble { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .bubble-row { touch-action: pan-y; }
+}
+.bubble-row { position: relative; }
+.bubble-row.chosen { z-index: 4; }
+.bubble-wrap { transform: translateX(var(--swipe, 0)); transition: transform .18s ease-out; }
+.swiping .bubble-wrap { transition: none; }
+.bubble-row::after { content: '↩'; position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%; background: var(--surface-solid); color: var(--ink2); opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; pointer-events: none; }
+.bubble-row.swiping::after { opacity: .7; }
+.bubble-row.far::after { opacity: 1; transform: none; background: var(--accent); color: var(--accent-ink); }
+.sending .bubble { opacity: .75; }
+.bubble-reactions { clear: both; display: flex; flex-wrap: wrap; gap: 4px; padding-top: 5px; }
+.tg .bubble-reactions button { min-height: 28px; padding: 1px 9px; border: 1px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; animation: react .18s ease-out; }
+.tg .bubble-reactions button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, var(--surface-solid)); }
+.tg .bubble-reactions button:disabled { opacity: 1; cursor: default; }
+@keyframes react { from { transform: scale(.5); } }
+.bubble-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: grid; width: 302px; animation: menu .12s ease-out; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-solid); box-shadow: 0 8px 28px rgba(15, 23, 42, .22); }
 .mine .bubble-menu { left: auto; right: 0; }
+.bubble-menu.up { top: auto; bottom: calc(100% + 4px); }
+@keyframes menu { from { opacity: 0; transform: scale(.96); } }
+.bubble-pick { display: flex; justify-content: space-between; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.bubble-who { margin: 0 0 4px; padding: 2px 12px 6px; border-bottom: 1px solid var(--line); color: var(--ink2); font-size: .82rem; }
 .tg .bubble-menu button { min-height: 40px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .tg .bubble-menu button:hover { background: var(--surface2); }
+.tg .bubble-menu .bubble-pick button { width: 36px; min-height: 40px; padding: 0; font-size: 1.35rem; text-align: center; transition: transform .1s; }
+.tg .bubble-menu .bubble-pick button:hover { transform: scale(1.18); }
+.tg .bubble-menu .bubble-pick button[aria-checked="true"] { background: var(--mine); }
 .tg .bubble-menu .bad { color: var(--bad); }
 .tg button.chat-down { position: absolute; right: 16px; bottom: 14px; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-solid); color: var(--ink); cursor: pointer; }
 .chat-down .side-badge { position: absolute; top: -8px; }
@@ -98,9 +126,12 @@
 .tg button.chat-send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .tg button.chat-send:disabled { background: var(--surface2); color: var(--ink2); cursor: default; }
 .chat-replying { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
-.chat-replying > span { flex: 1; min-width: 0; display: grid; padding-left: 10px; border-left: 3px solid var(--accent); font-size: .87rem; }
+.chat-replying > .icon { flex: none; color: var(--accent); }
+.tg .chat-replying > button:not(.icon-btn) { flex: 1; min-width: 0; min-height: 0; display: grid; padding: 0 0 0 10px; border: 0; border-left: 3px solid var(--accent); border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: .87rem; text-align: left; cursor: pointer; }
+.chat-tip { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 2px 12px; border-top: 1px solid var(--line); background: var(--surface); color: var(--ink2); font-size: .85rem; }
+.chat-tip .icon-btn { border: 0; background: none; }
 .chat-replying b { color: var(--accent); }
-.chat-replying span span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-replying button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-replying .icon-btn { border: 0; background: none; }
 
 @media (max-width: 900px) {
@@ -126,3 +157,4 @@
 .my-subject .bubble.flagged { outline-color: var(--here); }
 .tg-other { background: var(--surface2); color: var(--ink2); border: 1px solid var(--line-strong); }
 @media (pointer: coarse) { .tg .chat-filter button, .tg .chat-tags button { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .bubble-menu, .tg .bubble-reactions button { animation: none; } .bubble-wrap { transition: none; } }
