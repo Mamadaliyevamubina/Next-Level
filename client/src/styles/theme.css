@@ -359,7 +359,7 @@ ol.podium.plain { padding-left: 0; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; } }
 
 /* Statistics of a class and of a student (pages/teacher/ClassStatistics.jsx). */
-.sortable thead button { font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+.sortable thead button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .up { color: var(--ok); } .down { color: var(--bad); }
 .help-list, .hard-list, .weak-topics { display: grid; }
 .help-list > li, .hard-list > li, .weak-topics > li { padding: 10px 0; border-top: 1px solid var(--line); }
@@ -392,3 +392,18 @@ ol.podium.plain { padding-left: 0; }
 .day-bars i { width: min(22px, 80%); border-radius: 4px 4px 0 0; background: #5b6ee1; }
 .day-bars p { margin: 4px 0 0; }
 @media (max-width: 560px) { .weak-topics > li { align-items: stretch; flex-direction: column; gap: 8px; } .weak-topics .btn { align-self: start; } .topic-table th { min-width: 130px; } }
+
+/* Start codes: slips to print and cut. */
+.slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0; border-top: 1px dashed var(--line); border-left: 1px dashed var(--line); }
+.slips li { display: grid; gap: 3px; align-content: start; padding: 12px 14px; border-right: 1px dashed var(--line); border-bottom: 1px dashed var(--line); break-inside: avoid; }
+.slips code { font-size: 1.15rem; font-weight: 700; letter-spacing: .06em; }
+.start-code { text-align: center; }
+.start-code code { font-size: 1.9rem; font-weight: 700; letter-spacing: .08em; }
+@media print {
+  body:has(.slips) .sk-top, body:has(.slips) .sk-rail, body:has(.slips) .foot, body:has(.slips) .pagebar, body:has(.slips) .no-print,
+  body:has(.slips) .panel > :not(.start-codes) { display: none !important; }
+  body:has(.slips) .sk-main { display: block; }
+  body:has(.slips) .sk-body, body:has(.slips) .page { margin: 0 !important; padding: 0 !important; max-width: none; }
+  body:has(.slips) .panel { border: 0; padding: 0; }
+  body:has(.slips) .chat-alert { display: none !important; }
+}

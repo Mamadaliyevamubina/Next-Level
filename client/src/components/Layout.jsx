@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { homeworkToDo, waitsForHomework } from '../lib/homework.js';
 import HomeworkFirst from './HomeworkFirst.jsx';
 import { api } from '../lib/api.js';
-import { isAdmin, isStudent, isTeacher, useAuth } from '../lib/auth.jsx';
+import { isAdmin, isStudent, isTeacher, isYoung, useAuth } from '../lib/auth.jsx';
 import { effectiveTheme } from '../lib/theme.js';
 import { usePapers } from '../lib/papers.js';
 import { rememberSubject } from '../lib/subjects.js';
@@ -24,6 +24,7 @@ import { ordinal } from '../lib/format.js';
 // Course names for the header and footer, from the student's subject.
 // Students with several subjects see their level instead of one subject.
 function courseInfo(course, user) {
+  if (isYoung(user)) return { short: `Computer Science · Grade ${user.grade}`, full: `Computer Science, grade ${user.grade}` };
   if (user?.subjects?.length > 1) {
     return user.level === 'igcse'
       ? { short: `IGCSE · ${user.subjects.length} subjects`, full: 'Cambridge IGCSE' }
@@ -48,6 +49,12 @@ function courseInfo(course, user) {
 // The menu on the left, in groups. `c` is the colour of the icon (see theme.css).
 function menuGroups(user, hasChat, hasGroup) {
   const chat = hasChat ? [{ to: '/chat', icon: 'chat', c: 'teal', label: 'Class chat', badge: 'chat' }] : [];
+  if (isYoung(user)) {
+    return [['My class', [
+      { to: '/', icon: 'school', c: 'violet', label: 'Computer Science', end: true },
+      { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
+    ]]];
+  }
   if (isStudent(user)) {
     return [
       ['Study', [
@@ -126,7 +133,7 @@ function useBadges(user, pathname) {
   }, [user, pathname, tick]);
   // The competition: rating, league and place of a student. Again after each checked answer ('nl-arena'), and once a minute.
   useEffect(() => {
-    if (!isStudent(user) || user.status !== 'approved') return undefined;
+    if (!isStudent(user) || isYoung(user) || user.status !== 'approved') return undefined;
     let live = true;
     const load = () => api('/arena/me').then((d) => live && setBadges((b) => ({ ...b, arena: d, place: d.points > 0 ? d.place : null, duels: d.duels_waiting || null }))).catch(() => {});
     load();
@@ -136,7 +143,7 @@ function useBadges(user, pathname) {
   }, [user.id, user.role, user.status]);
   // Class chat: the link shows when the account has a class chat. An older server without chat answers 404, so no link.
   useEffect(() => {
-    if (user.status !== 'approved') return undefined;
+    if (user.status !== 'approved' || isYoung(user)) return undefined;
     let live = true;
     const load = () => {
       if (document.hidden && !isTeacher(user)) return; // teachers get an alert while they work in another tab
@@ -167,7 +174,7 @@ function useBadges(user, pathname) {
   // "I am here", about once a minute while the page is in front, so that others see who is online and solving. The answer is
   // how many other students are here. An older server answers 404, and nothing shows.
   useEffect(() => {
-    if (user.status !== 'approved') return undefined;
+    if (user.status !== 'approved' || isYoung(user)) return undefined;
     let live = true;
     const question = (pathname.match(/^\/question\/(.+)/) || [])[1];
     const work = /^\/assignments\/./.test(pathname) ? 'assignment' : /^\/test\/./.test(pathname) ? 'test' : null;
@@ -219,11 +226,12 @@ export default function Layout({ limited = false }) {
   const dark = effectiveTheme(user.settings.theme) === 'dark';
   const arena = user.settings.showRating === false ? null : badges.arena;
   const duelsOpen = new URLSearchParams(search).get('tab') === 'duels'; // the one menu line that opens a part of a page
-  const noPicture = useNoPicture(approved && isStudent(user) ? user.id : 0);
+  const noPicture = useNoPicture(approved && isStudent(user) && !isYoung(user) ? user.id : 0);
   const askPicture = noPicture && !focus.on && !/^\/(question|test|chat|profile|account|assignments\/.)/.test(pathname); // not while they work, or where it is asked anyway
   // The tour for new people: offered once, never over work, and always in the menu under the name.
   const [tour, setTour] = useState(''); // '', 'on' or 'done'
-  const offerTour = approved && !limited && !tour && user.tour && !/^\/(question|test|assignments|flashcards)(\/|$)/.test(pathname);
+  const young = isYoung(user); // two pages need no tour
+  const offerTour = approved && !young && !limited && !tour && user.tour && !/^\/(question|test|assignments|flashcards)(\/|$)/.test(pathname);
   const calm = !limited && !focus.on && !offerTour && !tour; // other pop-ups wait for the next visit then
   const endTour = () => {
     // Somebody new does not need the news of earlier weeks.
@@ -233,7 +241,7 @@ export default function Layout({ limited = false }) {
     api('/account/settings', { method: 'PATCH', body: { settings: { tour: true } } }).catch(() => {}); // asked again next time then
   };
   const menu = menuGroups(user, badges.hasChat, badges.hasGroup);
-  const waiting = approved && isStudent(user) && waitsForHomework(pathname, search);
+  const waiting = approved && isStudent(user) && !young && waitsForHomework(pathname, search);
   const shut = (p) => badges.homework?.length > 0 && ['/', '/tools', '/past-papers', '/bookmarks'].includes(p.to);
   const badgeFor = (p) => {
     if (p.badge === 'picture') return noPicture ? '!' : null;
@@ -258,12 +266,12 @@ export default function Layout({ limited = false }) {
         </button>
         {!limited && <Bell />}
         <details className="sk-profile" ref={profile}>
-          <summary aria-label={noPicture ? 'Your profile. It has no picture' : 'Your profile'} className={noPicture ? 'no-face' : undefined}><span className="who">{user.name}</span><Avatar id={approved ? user.id : 0} name={user.name} size="sm" /><Icon name="chevron" size={15} /></summary>
+          <summary aria-label={noPicture ? 'Your profile. It has no picture' : 'Your profile'} className={noPicture ? 'no-face' : undefined}><span className="who">{user.name}</span><Avatar id={approved && !young ? user.id : 0} name={user.name} size="sm" /><Icon name="chevron" size={15} /></summary>
           <div className="sk-menu">
             <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
-            {approved && isStudent(user) && <Link to="/profile"><Icon name="user" size={16} /> My profile</Link>}
+            {approved && isStudent(user) && !young && <Link to="/profile"><Icon name="user" size={16} /> My profile</Link>}
             <Link to="/account"><Icon name="settings" size={16} /> Settings</Link>
-            {!limited && <button type="button" onClick={() => { profile.current.open = false; setTour('on'); }}><Icon name="target" size={16} /> Tour of the website</button>}
+            {!limited && !young && <button type="button" onClick={() => { profile.current.open = false; setTour('on'); }}><Icon name="target" size={16} /> Tour of the website</button>}
             <button type="button" onClick={logout}><Icon name="logout" size={16} /> Log out</button>
           </div>
         </details>

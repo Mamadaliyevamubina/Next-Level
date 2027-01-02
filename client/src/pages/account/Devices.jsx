@@ -4,7 +4,7 @@ import { useAuth } from '../../lib/auth.jsx';
 
 const when = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const EVENTS = {
-  login: 'Logged in', wrong: 'Wrong password, PIN or code', password: 'Password changed', pin: 'PIN changed', pin_set: 'PIN chosen', first_code: 'First-login link made', first_login: 'Password chosen with the first-login link',
+  login: 'Logged in', wrong: 'Wrong password, PIN or code', password: 'Password changed', pin: 'PIN changed', pin_set: 'PIN chosen', first_code: 'First-login link made', start_code: 'Start code made', first_login: 'Password chosen with the first-login link',
   pin_reset: 'PIN reset', password_reset: 'New password set', login_name: 'Login name or email changed', logout_all: 'Other devices logged out',
   google_on: 'Google connected', google_off: 'Google disconnected', two_step_on: 'Two-step login turned on', two_step_off: 'Two-step login turned off',
   role: 'Role changed',

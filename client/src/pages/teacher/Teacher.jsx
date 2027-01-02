@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isAdmin, useAuth } from '../../lib/auth.jsx';
+import { StartCodeBox } from '../../components/StartCodes.jsx';
 import Icon from '../../components/Icon.jsx';
 import Meter from '../../components/Meter.jsx';
 import Avatar from '../../components/Avatar.jsx';
@@ -38,6 +39,7 @@ export default function Teacher() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
+  const [start, setStart] = useState(null); // a start code to hand over
   const [actionError, setActionError] = useState('');
   const mine = user.teaches.map((t) => t.id);
 
@@ -65,7 +67,8 @@ export default function Teacher() {
   const addStudent = (body) => run(async () => {
     const d = await api('/teacher/students', { method: 'POST', body });
     setAdding(false);
-    setNotice(`Added ${d.student.name}. They log in with their full name and the ID ${d.student.student_id}, then choose a PIN.`);
+    setNotice(`Added ${d.student.name}.`);
+    setStart({ name: d.student.name, student_id: d.student.student_id, code: d.start_code });
   });
   const saveStudent = (s, body) => run(async () => {
     const d = await api(`/teacher/students/${s.id}`, { method: 'PATCH', body });
@@ -73,10 +76,11 @@ export default function Teacher() {
     setNotice(d.student ? `Saved ${s.name}.` : `${s.name} no longer takes any of your subjects.`);
   });
   const resetPin = (s) => {
-    if (!window.confirm(`Reset the PIN of ${s.name}? They choose a new one the next time they log in.`)) return;
+    if (!window.confirm(`Reset the PIN of ${s.name}? You get a start code to give them for the next login.`)) return;
     run(async () => {
-      await api(`/teacher/students/${s.id}/pin`, { method: 'DELETE' });
-      setNotice(`PIN reset. Ask ${s.name} to log in now and choose a new one.`);
+      const d = await api(`/teacher/students/${s.id}/pin`, { method: 'DELETE' });
+      setNotice(`The PIN of ${s.name} is reset.`);
+      setStart({ name: s.name, student_id: s.student_id, code: d.start_code });
     });
   };
   const resetPassword = (s) => {
@@ -129,10 +133,11 @@ export default function Teacher() {
       {adding && (
         <section className="card">
           <h2>Add a student</h2>
-          <p className="muted small">The student logs in with their full name and student ID, then chooses a PIN.</p>
+          <p className="muted small">The student logs in with their full name and student ID, the start code you get here, then chooses a PIN.</p>
           <StudentForm options={options} mine={mine} onSave={addStudent} onCancel={() => setAdding(false)} />
         </section>
       )}
+      {start?.code && <StartCodeBox start={start} onClose={() => setStart(null)} />}
       {notice && <p className="ok-text">{notice}</p>}
       {actionError && <p className="error">{actionError}</p>}
 

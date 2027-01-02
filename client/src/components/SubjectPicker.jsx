@@ -1,12 +1,13 @@
 // Grade and subject choice for students (sign-up, Account page, admin forms).
-// Grade 9 takes Cambridge IGCSE, grades 10–12 take AS & A Level: only subjects at the grade's level are offered.
+// Grades 4–8 are added by the school (SIGN_UP leaves them out). Grade 9 takes Cambridge IGCSE, grades 10–12 take AS & A Level: only subjects at the grade's level are offered.
 // A student can take several subjects, each with its own teacher.
 
-export const GRADES = [9, 10, 11, 12];
-export const LEVEL_NAMES = { igcse: 'IGCSE', alevel: 'AS & A Level' };
+export const GRADES = [4, 5, 6, 7, 8, 9, 10, 11, 12];
+const SIGN_UP = [9, 10, 11, 12];
+export const LEVEL_NAMES = { primary: 'Primary', lower: 'Lower Secondary', igcse: 'IGCSE', alevel: 'AS & A Level' };
 export const levelForGrade = (grade) => {
   const g = Number(grade);
-  return g === 9 ? 'igcse' : [10, 11, 12].includes(g) ? 'alevel' : null;
+  return [4, 5, 6].includes(g) ? 'primary' : [7, 8].includes(g) ? 'lower' : g === 9 ? 'igcse' : [10, 11, 12].includes(g) ? 'alevel' : null;
 };
 
 // A subject's level. Older API versions do not send it: Cambridge IGCSE codes start with 0 (0478, 0620),
@@ -20,7 +21,7 @@ export const choicesOf = (user) => (user.subjects || []).map((s) => ({ subject_i
 export const usesSubjectClass = (choices) => choices.some((c) => c.class_id !== undefined && c.class_id !== null);
 
 // Business and Economics are A Level subjects that grade 9 takes as well.
-export const fitsGrade = (s, grade) => !!s?.all_grades || levelOf(s) === levelForGrade(grade);
+export const fitsGrade = (s, grade) => (!!s?.all_grades && Number(grade) >= 9) || levelOf(s) === levelForGrade(grade);
 
 // Keeps only the choices that fit the new grade's level.
 function keepForGrade(choices, grade, subjects) {
@@ -41,7 +42,7 @@ export function GradeSelect({ value, onChange, subjects, choices, onChoices }) {
       Grade
       <select value={value} onChange={change} required>
         <option value="">Choose your grade</option>
-        {GRADES.map((g) => <option key={g} value={g}>Grade {g} · {LEVEL_NAMES[levelForGrade(g)]}</option>)}
+        {GRADES.filter((g) => SIGN_UP.includes(g) || g === Number(value)).map((g) => <option key={g} value={g}>Grade {g} · {LEVEL_NAMES[levelForGrade(g)]}</option>)}
       </select>
     </label>
   );

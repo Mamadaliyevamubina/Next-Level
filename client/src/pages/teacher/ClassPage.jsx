@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import StartCodes from '../../components/StartCodes.jsx';
 import PageBar from '../../components/PageBar.jsx';
 import { classLink } from './Statistics.jsx';
 import { classPath, useMyClasses } from '../../lib/myClasses.js';
@@ -56,6 +57,7 @@ export default function ClassPage({ first }) {
     }
   }
   const approved = everyone.filter((s) => s.status !== 'pending').length;
+  const noPin = everyone.filter((s) => s.status === 'approved' && s.id_login && !s.has_pin && s.class_name?.toLowerCase() === cls.name.toLowerCase()).length;
   const totals = [
     [room?.capacity && approved <= room.capacity ? `${approved} of ${room.capacity}` : approved, 'students joined'],
     [available ? `${Math.round((earned / available) * 100)}%` : '—', 'average score'],
@@ -75,6 +77,8 @@ export default function ClassPage({ first }) {
       </ul>
 
       {waiting > 0 && <p className="notice">{waiting} waiting for approval. <Link to="/teacher?status=pending">Review sign-ups</Link></p>}
+
+      {noPin > 0 && <StartCodes key={cls.name} className={cls.name} waiting={noPin} />}
 
       {cls.subjects.length === 0 && <p className="muted">This class has no subject yet. <Link to="/classes">Edit it</Link> to choose one.</p>}
 

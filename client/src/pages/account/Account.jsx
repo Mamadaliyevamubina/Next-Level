@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import { replaceToken } from '../../lib/session.js';
 import Devices from './Devices.jsx';
 import GoogleConnect from '../../components/GoogleConnect.jsx';
-import { useAuth } from '../../lib/auth.jsx';
+import { isYoung, useAuth } from '../../lib/auth.jsx';
 import { PinInput } from '../visitor/Login.jsx';
 import Icon from '../../components/Icon.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, choicesOf, choicesProblem, usesSubjectClass } from '../../components/SubjectPicker.jsx';
@@ -24,9 +24,9 @@ export default function Account() {
   const { user } = useAuth();
   const tabs = [
     ['profile', 'Profile', 'user'],
-    ...(user.role === 'student' ? [['class', 'My class', 'school']] : []),
+    ...(user.role === 'student' && !isYoung(user) ? [['class', 'My class', 'school']] : []),
     ['appearance', 'Appearance', 'palette'],
-    ['study', 'Study', 'target'],
+    ...(isYoung(user) ? [] : [['study', 'Study', 'target']]),
     ['security', 'Security', 'shield'],
   ];
   const [tab, setTab] = useState('profile');
@@ -34,7 +34,7 @@ export default function Account() {
   return (
     <div className="account">
       <section className="card account-head">
-        <Avatar id={user.status === 'approved' ? user.id : 0} name={user.name} size="xl" />
+        <Avatar id={user.status === 'approved' && !isYoung(user) ? user.id : 0} name={user.name} size="xl" />
         <div>
           <h1>{user.name}</h1>
           <p className="muted">@{user.username} · {roleLabel(user)}{user.teacher_name ? ` · Teacher: ${user.teacher_name}` : ''}</p>
@@ -94,7 +94,7 @@ function Profile() {
   return (
     <form onSubmit={save} className="stack">
       <h2>Profile</h2>
-      {user.status === 'approved' && <PictureChange />}
+      {user.status === 'approved' && !isYoung(user) && <PictureChange />}
       <p className="muted small">{user.id_login ? 'You log in with your full name, DIS number and PIN. If your name is wrong, ask your teacher to change it.' : 'Your login name is what you type to sign in. Teachers see your full name.'}</p>
       <label>Full name<input value={f.name} onChange={set('name')} disabled={user.id_login} required /></label>
       {!user.id_login && <label>Login name<input value={f.username} onChange={set('username')} pattern="[A-Za-z0-9._\-]{3,30}" title="3–30 letters, numbers, dots, dashes or underscores" required /></label>}
