@@ -8,6 +8,7 @@ import { makeMock, saveTest } from '../../lib/tests.js';
 import Avatar from '../../components/Avatar.jsx';
 import Icon from '../../components/Icon.jsx';
 import NoteText from '../../components/NoteText.jsx';
+import PhysicsFigure from '../../components/PhysicsFigure.jsx';
 import PageBar from '../../components/PageBar.jsx';
 import '../../styles/group.css';
 import { CardSession } from '../study/Flashcards.jsx';
@@ -89,15 +90,16 @@ function TodayPage() {
     <>
       {p.error && <p className="error">{p.error}</p>}
       <p className="group-date"><b>{longDay(today)}</b>{exam && <span>{exam.title}: {daysTo(today, exam.date) === 0 ? 'today' : `in ${daysTo(today, exam.date)} days`} ({say(exam.date, { day: 'numeric', month: 'long' })})</span>}</p>
-      {now.map((i) => <section className="panel" key={i.key}><ItemHead item={i} />{isWork(i) ? <Steps item={i} plan={p} /> : <p>{i.kind === 'exam' ? 'Good luck!' : 'Ask the exams officer that everybody is entered.'}</p>}</section>)}
+      {now.map((i) => <section className="panel" key={i.key}><ItemHead item={i} />{isWork(i) ? <Steps item={i} plan={p} noteHere /> : <p>{i.kind === 'exam' ? 'Good luck!' : 'Ask the exams officer that everybody is entered.'}</p>}</section>)}
       {!now.length && <section className="panel"><p>{today < items[0].date ? `The plan starts on ${longDay(items[0].date)}.` : 'Nothing is planned for today.'}</p></section>}
       {next && (!now.length || now.every(isDone)) && (
         <section className="panel">
           <div className="row spread"><div><span className="muted small">Next, on {longDay(next.date)}</span><ItemHead item={next} /></div>
             {!early && <button type="button" className="btn" onClick={() => setEarly(true)}>Start early</button>}</div>
-          {early && <Steps item={next} plan={p} />}
+          {early && <Steps item={next} plan={p} noteHere />}
         </section>
       )}
+      {[...now, ...(early && next && (!now.length || now.every(isDone)) ? [next] : [])].filter((i) => i.kind === 'day').map((i) => <DayNote key={i.key} day={i.n} />)}
       {missed.length > 0 && (
         <section className="panel" aria-labelledby="missed-h">
           <h2 id="missed-h">Not finished yet</h2>
@@ -125,11 +127,11 @@ function ItemHead({ item }) {
 }
 
 // The steps of one day. A step is ticked by hand, except the questions, which tick themselves, and the cards after a round.
-function Steps({ item, plan }) {
+function Steps({ item, plan, noteHere = false }) {
   const q = item.questions;
   const rows = {
-    video: ['Watch', <Videos key="v" list={item.videos} />],
-    note: ['Read the note', <Link key="n" className="btn sm" to={`/physics-group/notes?day=${item.n}`}>Open the note</Link>],
+    video: ['Watch', <Videos key="v" best={item.best} list={item.videos} />],
+    note: ['Read the note', noteHere && item.kind === 'day' ? <button key="n" type="button" className="btn sm" onClick={() => document.getElementById(`note-${item.n}`)?.scrollIntoView({ behavior: 'smooth' })}>Go to the note</button> : <Link key="n" className="btn sm" to={`/physics-group/notes?day=${item.n}`}>Open the note</Link>],
     cards: ['Flashcards', <Link key="c" className="btn sm" to={`/physics-group/cards?${item.n ? `day=${item.n}&` : ''}item=${item.key}`}>{item.n ? 'Learn the cards' : 'Cards that are due'}</Link>],
     questions: q && [`Questions: ${q.tried} of ${q.total} answered${q.tried ? `, ${q.earned} of ${q.marks} marks` : ''}`, <SetButton key="q" set={`d${item.n}`} label={!q.tried ? 'Start' : q.tried < q.total ? 'Go on' : 'Look again'} />],
     mistakes: item.kind === 'mock'
@@ -154,13 +156,12 @@ function Steps({ item, plan }) {
 }
 
 // The player opens in the page; YouTube is asked for nothing before that.
-function Videos({ list }) {
+// best: one short video that explains the topic, to watch first. The others go deeper and solve exam questions.
+function Videos({ best, list }) {
   const [open, setOpen] = useState(null);
-  return (
-    <div className="group-videos">
-      {list.map(([id, title, length]) => (
+  const row = ([id, title, length, channel]) => (
         <div key={id}>
-          <button type="button" className="link" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>{title}</button> <small className="muted">{length}</small>
+          <button type="button" className="link" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>{title}</button> <small className="muted">{length}{channel && `, ${channel}`}</small>
           {open === id && (
             <>
               <iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} title={title} allow="fullscreen; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
@@ -168,8 +169,30 @@ function Videos({ list }) {
             </>
           )}
         </div>
-      ))}
+  );
+  if (!best) return <div className="group-videos">{list.map(row)}</div>;
+  return (
+    <div className="group-videos">
+      <p className="group-first">Watch this first</p>
+      {row(best)}
+      <p className="muted small">For more detail and exam questions</p>
+      {list.map(row)}
     </div>
+  );
+}
+
+// The note of a day, under its steps.
+function DayNote({ day }) {
+  const [notes, error] = useNotes();
+  const n = notes?.find((x) => x.from <= day && day <= x.to);
+  if (error) return <p className="error">{error}</p>;
+  if (!n) return null;
+  return (
+    <article className="note group-note" id={`note-${day}`}>
+      <h2>{n.title}</h2>
+      <NoteText figure={PhysicsFigure}>{n.body}</NoteText>
+      <p><Link className="btn" to={`/physics-group/cards?day=${day}&item=d${day}`}>Now learn the cards</Link></p>
+    </article>
   );
 }
 
@@ -307,18 +330,24 @@ function PractisePage() {
 
 // --- Notes and flashcards ---
 let kept = null; // the notes, fetched once
+function useNotes() {
+  const [notes, setNotes] = useState(kept);
+  const [error, setError] = useState('');
+  useEffect(() => { if (!kept) api(`${BASE}/notes`).then((d) => { kept = d.notes; setNotes(kept); }).catch((e) => setError(e.message)); }, []);
+  return [notes, error];
+}
+
 function NotesPage() {
   const [params] = useSearchParams();
-  const [notes, setNotes] = useState(kept);
+  const [notes, notesError] = useNotes();
   const [decks, setDecks] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    if (!kept) api(`${BASE}/notes`).then((d) => { kept = d.notes; setNotes(kept); }).catch((e) => setError(e.message));
     api(`${BASE}/cards`).then((d) => setDecks(d.decks)).catch((e) => setError(e.message));
   }, []);
   const day = Number(params.get('day'));
   useEffect(() => { window.scrollTo(0, 0); }, [day]);
-  if (error) return <p className="error">{error}</p>;
+  if (error || notesError) return <p className="error">{error || notesError}</p>;
   if (!notes || !decks) return <p className="muted">Loading…</p>;
   const index = day ? notes.findIndex((n) => n.from <= day && day <= n.to) : -1;
   if (index >= 0) {
@@ -327,7 +356,8 @@ function NotesPage() {
     return (
       <article className="note">
         <header className="note-head"><Link to="/physics-group/notes">All notes</Link><h1>{n.title}</h1><p className="muted">{decks.find((d) => d.chapter === n.chapter).name}</p></header>
-        <NoteText>{n.body}</NoteText>
+        <NoteText figure={PhysicsFigure}>{n.body}</NoteText>
+        <p><Link className="btn primary" to={`/physics-group/cards?day=${day}`}>Learn the cards of this note</Link></p>
         <footer className="row spread note-nav">{link(notes[index - 1], '← ')}{link(notes[index + 1], '→ ')}</footer>
       </article>
     );

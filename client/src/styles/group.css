@@ -8,14 +8,21 @@
 .group-steps li:first-child { margin-top: 10px; }
 .group-steps li > b { font-weight: 600; }
 .group-steps li.done > b { color: var(--ink2); }
-.group-tick { display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; padding: 0; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: #fff; }
-button.group-tick { cursor: pointer; }
-span.group-tick { border-style: dashed; }
-.group-tick.on { border: 2px solid var(--ok); background: var(--ok); }
+.group .group-tick { box-sizing: border-box; display: grid; place-items: center; width: 24px; height: 24px; min-width: 0; min-height: 0 !important; padding: 0 !important; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: #fff; }
+.group button.group-tick { cursor: pointer; }
+.group span.group-tick { border-style: dashed; }
+.group .group-tick.on { border: 2px solid var(--ok); background: var(--ok); }
 .group-tick .icon { stroke-width: 3; }
 .group-videos { display: grid; gap: 8px; }
 .group-videos .link { text-align: left; }
 .group-videos iframe { display: block; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; margin: 8px 0 4px; border: 0; border-radius: 8px; background: #000; }
+.group .group-first { margin: 0; font-weight: 600; }
+.group .group-videos p + div .link { text-align: left; }
+.group-note { margin-top: 20px; scroll-margin-top: 70px; }
+.group-note > h2 { margin-bottom: 10px; font-size: 1.3rem; }
+.note-figure { display: block; max-width: 620px; margin: 6px 0 10px; }
+.note-figure svg { display: block; width: 100%; height: auto; font: 14px var(--f-body); overflow: visible; }
+.note-figure .caption { display: block; margin-top: 6px; color: var(--ink2); font-size: .9rem; }
 .group-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 46px; padding: 8px 0; border-top: 1px solid var(--line); }
 .group-list .grow { min-width: 0; flex: 1 1 200px; }
 .group-list .link { text-align: left; font-weight: 600; }

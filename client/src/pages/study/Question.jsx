@@ -7,6 +7,7 @@ import { MarksTag, MarksHint, MarkControl, isSchemeHeading, markPoints, setsOwnM
 import { ScoreBadge } from '../../components/Meter.jsx';
 import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
+import { CalculatorButton } from '../../components/Calculator.jsx';
 import Locked from '../../components/Locked.jsx';
 import Picture from '../../components/Picture.jsx';
 import DrawAnswer, { AnswerText, canDraw } from '../../components/DrawingBoard.jsx';
@@ -18,6 +19,7 @@ import DuelBar from '../../components/DuelBar.jsx';
 import AskWhy from '../../components/AskWhy.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
+import { tooFast } from '../../lib/pace.js';
 import { lineOfCode } from '../../lib/subjects.js';
 
 export const CODE_TYPES = new Set(['code', 'pseudocode', 'sql', 'trace']);
@@ -125,10 +127,11 @@ export default function Question() {
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="muted">Loading…</p>;
   // key resets the answer box and marking state when moving to another question.
-  return <QuestionView key={`${id} ${setKey}`} data={data} setData={setData} />;
+  return <QuestionView key={`${id} ${setKey}`} data={data} setData={setData} redo={params.get('again') === '1'} />;
 }
 
-function QuestionView({ data, setData }) {
+// redo: a mistake to do again. It opens empty, without the old answer, and then goes back to the list of mistakes.
+function QuestionView({ data, setData, redo }) {
   const { question: q, examiner, ai_marking: aiMarking, list } = data;
   const attempts = data.attempts || [];
   const strip = list ? list.questions.map((s) => (s.id === q.id && attempts[0] ? { ...s, awarded: attempts[0].awarded } : s)) : data.strip || []; // older servers do not send the strip of questions
@@ -137,12 +140,13 @@ function QuestionView({ data, setData }) {
   const nextId = list ? strip[position + 1]?.id : data.next_id;
   const to = (id) => `/question/${id}${list?.duel ? `?duel=${list.duel}` : list ? `?set=${list.key}` : ''}`;
   const back = list?.duel ? '/competition?tab=duels' : '/physics-group';
-  const nextWords = !list ? 'Next question in this chapter' : nextId ? 'Next question' : list.duel ? 'See the duel' : 'Back to the group';
+  const nextWords = redo ? 'Back to your mistakes' : !list ? 'Next question in this chapter' : nextId ? 'Next question' : list.duel ? 'See the duel' : 'Back to the group';
   const navigate = useNavigate();
   // attempts are newest first. The first try is the score; a question that was tried opens on it, unless a draft is waiting.
   const first = attempts[attempts.length - 1];
   // In a review of the study group an old question opens empty, to be done again.
-  const again = list && !list.duel && !/^[dt]/.test(list.key) && attempts[0] && new Date(attempts[0].created_at).toDateString() !== new Date().toDateString();
+  const again = redo || (list && !list.duel && !/^[dt]/.test(list.key) && attempts[0] && new Date(attempts[0].created_at).toDateString() !== new Date().toDateString());
+  const [hurry, setHurry] = useState(null); // seconds for each question, when the last ones were too fast
   const [opened] = useState(() => (!again && !localStorage.getItem(draftKey(q.id)) && ['ai', 'auto'].includes(first?.marked_by) ? (list ? attempts[0] : first) : null));
   const [answer, setAnswer] = useState(() => opened?.answer || localStorage.getItem(draftKey(q.id)) || '');
   // answer → marking → saved (marking it myself), or answer → checked (the AI marker said correct or not).
@@ -203,6 +207,7 @@ function QuestionView({ data, setData }) {
       setTicked(d.attempt.ticked || []);
       setAwarded(d.attempt.awarded ?? 0);
       setHint(d.attempt.ai_hint || null);
+      if (choice) setHurry(tooFast(d.correct));
       setPhase('checked');
     } catch (e) {
       setError(e.message);
@@ -241,6 +246,7 @@ function QuestionView({ data, setData }) {
 
   const practiseNext = async () => {
     setError('');
+    if (redo) { navigate(`/paper/${q.paper}?chapter=${q.chapter}&status=mistakes`); return; }
     if (list) { navigate(nextId ? to(nextId) : back); return; }
     try {
       const { id } = await api(`/papers/${q.paper}/next?chapter=${q.chapter}`);
@@ -289,6 +295,7 @@ function QuestionView({ data, setData }) {
         <div className="row spread">
           <h1>{position >= 0 ? `Question ${position + 1} of ${strip.length}` : `${q.exam_label} · Q${q.label}`}</h1>
           <div className="q-tools">
+            <CalculatorButton label={q.exam_label} />
             <span className="badge">{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span>
             {q.has_notes && <Link to={`/notes/${q.subject_id}/${q.chapter}`} className="button small">Topic notes</Link>}
             <button type="button" className={`star ${q.bookmarked ? 'on' : ''}`} onClick={toggleBookmark} aria-pressed={!!q.bookmarked} title={q.bookmarked ? 'Remove from saved' : 'Save for later'}>
@@ -362,6 +369,7 @@ function QuestionView({ data, setData }) {
       {phase !== 'answer' && (q.scheme_hidden || choice) && (
         <section className="card scheme">
           {phase === 'checked' && <PlainResult awarded={awarded} marks={q.marks} right={q.final_answer?.trim()} tryNo={tryNo} first={first} locked={q.answer_locked} />}
+          {phase === 'checked' && hurry && <p className="notice">Your last questions took about {hurry} seconds each. Read why this answer was wrong before you go on: one question understood is worth more than ten ticks.</p>}
           {error && <p className="error">{error}</p>}
           {phase === 'checked' && (
             <div className="row">

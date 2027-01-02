@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isStudent, useAuth } from '../../lib/auth.jsx';
 import { STUDY } from '../../lib/studyFiles.js';
+import NextSteps from '../../components/NextSteps.jsx';
 import Icon from '../../components/Icon.jsx';
 
 // Revise: flashcards, notes and the topics where marks were lost, in one place.
@@ -11,13 +12,14 @@ export default function Revise() {
   const { user } = useAuth();
   const [notes, setNotes] = useState(null);
   const [decks, setDecks] = useState([]);
-  const [weak, setWeak] = useState([]);
+  const { homework } = useOutletContext() || {};
+  const [steps, setSteps] = useState([]);
 
   useEffect(() => {
     if (!user) return;
     api('/notes').then((d) => setNotes(d.subjects || [])).catch(() => setNotes([]));
     api('/cards').then((d) => setDecks(d.decks || [])).catch(() => {});
-    if (isStudent(user)) api('/stats').then((d) => setWeak(d.weakest || [])).catch(() => {});
+    if (isStudent(user)) api('/next-steps').then((d) => setSteps(d.steps || [])).catch(() => {});
   }, [user]);
 
   const due = decks.reduce((t, d) => t + d.due, 0);
@@ -43,6 +45,13 @@ export default function Revise() {
         </ul>
       )}
       {!user && <p className="muted"><Link to="/login?role=student">Log in</Link> to see the topics you need to go over. Notes for the other subjects are not written yet.</p>}
+
+      {user && isStudent(user) && (
+        <section className="card stack" aria-labelledby="weak-h">
+          <h2 id="weak-h">Your topics to revise</h2>
+          {steps.length === 0 ? <p className="muted">After you answer some questions, the topics that need work appear here.</p> : <NextSteps steps={steps.slice(0, 5)} locked={homework?.length > 0} />}
+        </section>
+      )}
 
       {user && decks.length > 0 && (
         <section className="card study-row">
@@ -86,25 +95,6 @@ export default function Revise() {
         </section>
       )}
 
-      {user && isStudent(user) && (
-        <section aria-labelledby="weak-h">
-          <h2 id="weak-h">Go over lost marks</h2>
-          {weak.length === 0 ? (
-            <p className="muted">After you answer some questions, the topics that need work appear here.</p>
-          ) : (
-            <ul className="plain study-list">
-              {weak.map((w) => (
-                <li key={`${w.paper}-${w.subtopic}`}>
-                  <Link to={`/paper/${w.paper}?chapter=${w.chapter}&status=review`} className="card study-row">
-                    <span className="grow"><b>{w.subtopic}</b><small className="muted">{w.paper_label} · {w.earned} of {w.available} marks</small></span>
-                    <Icon name="arrow" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import NumericAnswer, { NumberResult, boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
+import { CalculatorButton } from '../../components/Calculator.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { QuestionText, Scheme } from '../../components/QuestionParts.jsx';
 import { CODE_TYPES } from '../study/Question.jsx';
@@ -109,7 +110,7 @@ function Running({ test, questions, change, user }) {
       <article className="panel stack" key={q.id}>
         <header className="row spread">
           <h1 className="q-title">{test.kind === 'mock' ? `Question ${q.q}` : `Question ${at + 1} of ${questions.length}`}</h1>
-          <span className="muted small">{q.exam_label} · Q{q.q} · {q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span>
+          <div className="q-tools"><CalculatorButton label={q.exam_label} /><span className="muted small">{q.exam_label} · Q{q.q} · {q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span></div>
         </header>
         {group && <p className="notice">Answer only one of questions {group.join(', ').replace(/, (\d+)$/, ' and $1')}. If you answer more, your best one counts.</p>}
         <QuestionText q={q} />

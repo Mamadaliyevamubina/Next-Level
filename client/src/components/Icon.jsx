@@ -1,5 +1,6 @@
 // Small line icons (24×24, stroke based) used across the app.
 const PATHS = {
+  calculator: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01',
   play: 'M7 4v16l13-8z',
   sound: 'M11 5 6 9H2v6h4l5 4zM15.5 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13',
   mute: 'M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6',

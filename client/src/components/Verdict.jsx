@@ -59,7 +59,7 @@ export function PlainResult({ awarded = 0, marks, right, tryNo, first, locked })
     <div className={`verdict ${toneOf(awarded, marks)}`} role="status">
       <Score awarded={awarded} marks={marks} />
       <TryNote awarded={awarded} marks={marks} tryNo={tryNo} first={first} />
-      {right && awarded < marks && <p>The correct answer is <b>{right}</b>.</p>}
+      {right && awarded < marks && <p>The correct answer is <b>{right}</b>.{tryNo === 1 && ' This question waits for you in “My progress”. Do it again on another day: then it counts as learned.'}</p>}
       {locked && <p>This question is in an assignment or mock exam that you still have to do, so the answer is shown after that.</p>}
     </div>
   );

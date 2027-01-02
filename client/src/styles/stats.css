@@ -1,0 +1,15 @@
+/* Statistics for teachers and the plan for students. */
+.state { display: inline-block; white-space: nowrap; font-size: .86rem; font-weight: 600; color: var(--ink2); } .state.bad { color: var(--bad); } .state.warn { color: var(--warn); } .state.ok { color: var(--ok); }
+h2 .state { margin-left: 8px; } .sk-results td.fast { color: var(--warn); font-weight: 600; } .help-list p { margin: 2px 0 0; max-width: none; }
+.topic-table th .link { display: block; padding: 0; min-height: 0; font-weight: 500; text-align: left; }
+.time-result { margin: 0; } .time-result figcaption { font-weight: 650; } .time-result figcaption .small { display: block; font-weight: 400; } .time-result svg { display: block; width: 100%; min-width: 560px; height: auto; margin-top: 8px; }
+.time-result text { fill: var(--ink2); font: 12px var(--f-body); } .time-result line { stroke: var(--line); } .time-result .limit { stroke: var(--line-strong); stroke-dasharray: 4 4; }
+.time-result .dot { fill: #5b6ee1; stroke: var(--surface); stroke-width: 2; } .time-result .hit { fill: transparent; } .time-result .name { fill: var(--ink); } .time-result a:is(:hover, :focus-visible) .dot { fill: var(--accent); stroke: var(--ink); } .time-result a { outline: none; text-decoration: none; }
+ol.plain.next-steps { display: grid; margin: 0; padding: 0; list-style: none; } .next-steps > li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); } .next-steps > li:first-child { border-top: 0; padding-top: 4px; }
+.step-no { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.next-steps h3 { margin: 2px 0 0; font-size: 1.05rem; } .next-steps h3 small { font-weight: 400; } .next-steps p { margin: 4px 0 0; } .next-steps .row { margin-top: 10px; gap: 8px; } .step-book .icon { vertical-align: -3px; }
+ul.plain.pace-rows { display: grid; gap: 10px; } .pace-rows li { display: grid; grid-template-columns: 150px minmax(60px, 1fr) 82px; gap: 12px; align-items: center; } .pace-rows small { display: block; } .pace-rows b { text-align: right; font-variant-numeric: tabular-nums; }
+.pace-bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; } .pace-bar i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #5b6ee1; }
+.panel.stack > p, .panel.stack > h2, .card.stack > p, .card.stack > h2, .panel.stack > h3 { margin: 0; }
+.class-totals { margin: 0; }
+.trend + h3, .card h3:not(:first-child) { margin-top: 18px; } .next-steps h3, .card .next-steps h3 { margin-top: 2px; }

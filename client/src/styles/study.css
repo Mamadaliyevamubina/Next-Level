@@ -71,7 +71,7 @@ a.class-card:hover { text-decoration: none; }
 /* A–D answers. */
 .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 460px; }
 .choice { min-height: 52px; font-size: 1.1rem; font-weight: 700; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer; }
-.choice:hover:not(:disabled) { background: var(--surface2); }
+.choice:hover:not(:disabled, .on) { background: var(--surface2); }
 .choice.on { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); }
 .choice:disabled { cursor: default; opacity: 1; }
 .choice.right { background: var(--ok-soft); border: 2px solid var(--ok); color: var(--ok); }
