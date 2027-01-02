@@ -160,6 +160,7 @@ function PinForm({ isNew, name, studentId, shared, onNext, onBack }) {
   const { signIn } = useAuth();
   const [pin, setPin] = useState('');
   const [again, setAgain] = useState('');
+  const [startCode, setStartCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
@@ -168,7 +169,7 @@ function PinForm({ isNew, name, studentId, shared, onNext, onBack }) {
     setBusy(true);
     setError('');
     try {
-      const next = await signIn('student', { name, student_id: studentId, shared, [isNew ? 'new_pin' : 'pin']: pin });
+      const next = await signIn('student', { name, student_id: studentId, shared, [isNew ? 'new_pin' : 'pin']: pin, ...(isNew && { start_code: startCode }) });
       if (next) onNext(next);
     } catch (err) {
       setError(err.message);
@@ -180,15 +181,16 @@ function PinForm({ isNew, name, studentId, shared, onNext, onBack }) {
     <div className="auth-box">
       <DMark size={44} className="auth-mark-small" />
       <h1 className="auth-title">{isNew ? 'Choose your PIN' : 'Type your PIN'}</h1>
-      <p className="muted auth-sub">{isNew ? 'Choose 6 digits, not a birthday. You will need them every time you log in. Do not tell your classmates.' : name.trim()}</p>
+      <p className="muted auth-sub">{isNew ? 'Type the start code from the slip of paper your teacher gave you. Then choose 6 digits, not a birthday. You need them every time you log in. Do not tell your classmates.' : name.trim()}</p>
       <form className="auth-card" onSubmit={submit}>
-        <label>{isNew ? 'New PIN' : 'PIN'}<PinInput isNew={isNew} value={pin} onChange={setPin} placeholder={isNew ? '6 digits' : ''} autoFocus /></label>
+        {isNew && <label>Start code<input value={startCode} onChange={(e) => setStartCode(e.target.value.toUpperCase())} placeholder="e.g. ABC-DEF" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={9} autoFocus required /></label>}
+        <label>{isNew ? 'New PIN' : 'PIN'}<PinInput isNew={isNew} value={pin} onChange={setPin} placeholder={isNew ? '6 digits' : ''} autoFocus={!isNew} /></label>
         {isNew && <label>Type it again<PinInput isNew value={again} onChange={setAgain} placeholder="6 digits" /></label>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Logging in…' : isNew ? 'Save PIN and log in' : 'Log in'}</button>
         <button type="button" className="btn block" onClick={onBack} disabled={busy}>Back</button>
       </form>
-      {!isNew && <p className="auth-switch small">Forgot your PIN? Ask any of your teachers to reset it.</p>}
+      <p className="auth-switch small">{isNew ? 'No start code? Ask your teacher to make one for you.' : 'Forgot your PIN? Ask any of your teachers to reset it.'}</p>
     </div>
   );
 }

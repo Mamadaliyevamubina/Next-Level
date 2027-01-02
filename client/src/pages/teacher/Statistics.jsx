@@ -11,7 +11,7 @@ import { QuestionText } from '../../components/QuestionParts.jsx';
 import { CODE_TYPES } from '../study/Question.jsx';
 
 export const STATISTICS = '/teacher/statistics';
-const classLink = (c) => `${STATISTICS}/class?name=${encodeURIComponent(c.class_name)}&subject=${c.subject_id}`;
+export const classLink = (c) => `${STATISTICS}/class?name=${encodeURIComponent(c.class_name)}&subject=${c.subject_id}`;
 // The squares of one student's assignment.
 export const squaresLink = (studentId, a) => `${STATISTICS}/student/${studentId}/${a.kind === 'mock' ? 'mock' : 'quiz'}/${a.id}`;
 
@@ -25,7 +25,7 @@ export function StatisticsBar({ on = 'classes' }) {
   );
 }
 
-function useData(path) {
+export function useData(path) {
   const [state, setState] = useState({});
   const reload = () => api(path).then((data) => setState({ data })).catch((e) => setState({ error: e.message }));
   useEffect(() => {
@@ -36,8 +36,8 @@ function useData(path) {
   }, [path]);
   return { ...state, reload };
 }
-const Waiting = ({ error }) => (error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>);
-const Crumbs = ({ links = [], here }) => (
+export const Waiting = ({ error }) => (error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>);
+export const Crumbs = ({ links = [], here }) => (
   <nav className="crumbs small" aria-label="Where you are">
     {[['Classes', STATISTICS], ...links].map(([name, to]) => <span key={to}><Link to={to}>{name}</Link> <span aria-hidden="true">›</span> </span>)}<span>{here}</span>
   </nav>
@@ -70,32 +70,8 @@ export default function Statistics() {
       <section className="panel stack">
         {!data ? <Waiting error={error} /> : data.classes.length === 0 ? <p className="muted">No students in your classes yet.</p> : (
           <>
-            <p className="muted small">Only the first try counts. Correct means full marks for the question.</p>
+            <p className="muted small">Open a class to see who needs help, which topics are weak and every detail. Only the first try counts. Correct means full marks for the question.</p>
             <Scores rows={data.classes} first="Class" nameOf={(c) => `${c.class_name || 'No class'} · ${c.subject_name}`} linkOf={classLink} />
-          </>
-        )}
-      </section>
-    </div>
-  );
-}
-
-export function ClassStatistics() {
-  const [params] = useSearchParams();
-  const { data, error } = useData(`/teacher/statistics/class?${params}`);
-  const sum = (k) => data.students.reduce((t, s) => t + s[k], 0);
-  return (
-    <div className="board">
-      <StatisticsBar />
-      <section className="panel stack">
-        <Crumbs here={data ? `${data.class_name || 'No class'} · ${data.subject_name}` : '…'} />
-        {!data ? <Waiting error={error} /> : (
-          <>
-            <ul className="plain class-totals">
-              <li><b>{sum('available') ? `${Math.round((sum('earned') / sum('available')) * 100)}%` : '—'}</b><span className="muted">class average</span></li>
-              <li><b>{sum('correct')}</b><span className="muted">questions answered correctly</span></li>
-              <li><b>{data.students.length}</b><span className="muted">student{data.students.length === 1 ? '' : 's'}</span></li>
-            </ul>
-            <Scores rows={data.students} first="Student" nameOf={(s) => s.name} linkOf={(s) => `${STATISTICS}/student/${s.id}?${params}`} />
           </>
         )}
       </section>
@@ -140,31 +116,11 @@ export function AssignmentScores({ student, list, search = '', linked = () => tr
 }
 
 // The class the teacher came from stays in the address, so the way back is right.
-function useClassCrumb() {
+export function useClassCrumb() {
   const [params] = useSearchParams();
   const name = params.get('name');
   const search = params.toString() && `?${params}`;
   return { search, links: params.get('subject') ? [[name || 'No class', `${STATISTICS}/class${search}`]] : [] };
-}
-
-export function StudentStatistics() {
-  const { id } = useParams();
-  const { search, links } = useClassCrumb();
-  const { data, error, reload } = useData(`/teacher/statistics/students/${id}`);
-  return (
-    <div className="board">
-      <StatisticsBar />
-      <section className="panel stack">
-        <Crumbs links={links} here={data?.student.name || '…'} />
-        {!data ? <Waiting error={error} /> : (
-          <>
-            <div className="row spread"><h2>{data.student.name}</h2><Link className="btn sm" to={`/teacher/student/${id}`}>Activity and topics</Link></div>
-            <AssignmentScores student={data.student} list={data.assignments} search={search} reload={reload} />
-          </>
-        )}
-      </section>
-    </div>
-  );
 }
 
 const SQUARES = { ok: 'correct', part: 'some marks', bad: 'incorrect', none: 'no answer', wait: 'not marked yet' };

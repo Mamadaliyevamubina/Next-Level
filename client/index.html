@@ -25,6 +25,8 @@
     </div>
     <script>
       (function () {
+        // Somebody else's page must not show this one inside a frame and trick people into pressing things on it.
+        if (window.top !== window.self) { document.documentElement.textContent = ''; window.stop(); throw new Error('framed'); }
         var guard = document.getElementById('boot-guard');
         var detail = document.getElementById('boot-detail');
         var shown = false;

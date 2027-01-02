@@ -345,3 +345,65 @@ ol.podium.plain { padding-left: 0; }
 .ask-lines p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .ask-lines b { display: block; font-size: .8rem; color: var(--muted); }
 .ask-lines .me { padding-left: 12px; border-left: 3px solid var(--line); }
+
+/* The tour for new people (components/Tour.jsx). The shadow of the hole darkens everything around it. */
+.tour { position: fixed; inset: 0; z-index: 200; overflow: hidden; }
+.tour.all { background: rgba(10, 9, 20, .62); }
+.tour-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(10, 9, 20, .62); outline: 2px solid #fff; transition: left .22s ease-out, top .22s ease-out, width .22s ease-out, height .22s ease-out; }
+.tour-card { position: absolute; width: min(360px, calc(100vw - 24px)); padding: 16px 18px; border-radius: 14px; background: var(--surface-solid); color: var(--ink); box-shadow: 0 12px 40px rgba(0, 0, 0, .3); transition: left .22s ease-out, top .22s ease-out; }
+.tour-card h2 { margin: 2px 0 6px; font-size: 1.15rem; }
+.tour-card p { margin: 0; line-height: 1.5; }
+.tour-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tour-buttons .link { margin-right: auto; }
+@media (max-width: 900px) { .tour-buttons .btn { min-height: 44px; min-width: 76px; } .tour-buttons .link { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; } }
+
+/* Statistics of a class and of a student (pages/teacher/ClassStatistics.jsx). */
+.sortable thead button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+.up { color: var(--ok); } .down { color: var(--bad); }
+.help-list, .hard-list, .weak-topics { display: grid; }
+.help-list > li, .hard-list > li, .weak-topics > li { padding: 10px 0; border-top: 1px solid var(--line); }
+.help-list > li:first-child, .hard-list > li:first-child, .weak-topics > li:first-child { border-top: 0; padding-top: 0; }
+.help-list ul { margin: 2px 0 0; padding-left: 20px; }
+.hard-list p { margin: 4px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.weak-topics > li { display: flex; gap: 20px; align-items: center; }
+.weak-topics > li > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.weak-topics .btn { flex: none; }
+.kinds { display: grid; gap: 12px; }
+.grid.two > .panel { align-content: start; }
+.points { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.points > li { position: relative; padding-left: 26px; line-height: 1.45; }
+.points > li::before { position: absolute; left: 2px; font-weight: 700; }
+.points.good > li::before { content: '+'; color: var(--ok); } .points.work > li::before { content: '!'; left: 5px; color: var(--bad); }
+.points small, .points .do { display: block; }
+.topic-table { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.topic-table th { font-weight: 500; text-align: left; padding: 4px 10px 4px 0; min-width: 170px; }
+.topic-table th small { display: block; font-weight: 400; }
+.topic-table thead th { vertical-align: bottom; min-width: 0; color: var(--ink2); font-size: .84rem; }
+.topic-table .who { padding: 0 4px 6px; max-height: 150px; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.topic-table .who a { color: var(--ink); }
+.topic-table td { min-width: 46px; padding: 6px 4px; border-radius: 4px; text-align: center; color: var(--ink2); }
+.topic-table td.ok { background: var(--ok-soft); color: var(--ok); } .topic-table td.warn { background: var(--warn-soft); color: var(--warn); } .topic-table td.bad { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.day-bars { margin: 0; }
+.day-bars figcaption { color: var(--ink2); font-size: .88rem; }
+.day-bars ol { display: flex; align-items: flex-end; gap: 2px; height: 92px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line-strong); }
+.day-bars li { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.day-bars li:hover { background: var(--surface2); }
+.day-bars i { width: min(22px, 80%); border-radius: 4px 4px 0 0; background: #5b6ee1; }
+.day-bars p { margin: 4px 0 0; }
+@media (max-width: 560px) { .weak-topics > li { align-items: stretch; flex-direction: column; gap: 8px; } .weak-topics .btn { align-self: start; } .topic-table th { min-width: 130px; } }
+
+/* Start codes: slips to print and cut. */
+.slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0; border-top: 1px dashed var(--line); border-left: 1px dashed var(--line); }
+.slips li { display: grid; gap: 3px; align-content: start; padding: 12px 14px; border-right: 1px dashed var(--line); border-bottom: 1px dashed var(--line); break-inside: avoid; }
+.slips code { font-size: 1.15rem; font-weight: 700; letter-spacing: .06em; }
+.start-code { text-align: center; }
+.start-code code { font-size: 1.9rem; font-weight: 700; letter-spacing: .08em; }
+@media print {
+  body:has(.slips) .sk-top, body:has(.slips) .sk-rail, body:has(.slips) .foot, body:has(.slips) .pagebar, body:has(.slips) .no-print,
+  body:has(.slips) .panel > :not(.start-codes) { display: none !important; }
+  body:has(.slips) .sk-main { display: block; }
+  body:has(.slips) .sk-body, body:has(.slips) .page { margin: 0 !important; padding: 0 !important; max-width: none; }
+  body:has(.slips) .panel { border: 0; padding: 0; }
+  body:has(.slips) .chat-alert { display: none !important; }
+}

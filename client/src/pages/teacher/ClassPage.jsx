@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import StartCodes from '../../components/StartCodes.jsx';
 import PageBar from '../../components/PageBar.jsx';
+import { classLink } from './Statistics.jsx';
 import { classPath, useMyClasses } from '../../lib/myClasses.js';
 
 // When the student last opened Next Level, in words.
@@ -55,6 +57,7 @@ export default function ClassPage({ first }) {
     }
   }
   const approved = everyone.filter((s) => s.status !== 'pending').length;
+  const noPin = everyone.filter((s) => s.status === 'approved' && s.id_login && !s.has_pin && s.class_name?.toLowerCase() === cls.name.toLowerCase()).length;
   const totals = [
     [room?.capacity && approved <= room.capacity ? `${approved} of ${room.capacity}` : approved, 'students joined'],
     [available ? `${Math.round((earned / available) * 100)}%` : '—', 'average score'],
@@ -75,6 +78,8 @@ export default function ClassPage({ first }) {
 
       {waiting > 0 && <p className="notice">{waiting} waiting for approval. <Link to="/teacher?status=pending">Review sign-ups</Link></p>}
 
+      {noPin > 0 && <StartCodes key={cls.name} className={cls.name} waiting={noPin} />}
+
       {cls.subjects.length === 0 && <p className="muted">This class has no subject yet. <Link to="/classes">Edit it</Link> to choose one.</p>}
 
       {cls.subjects.map((subject) => {
@@ -83,7 +88,8 @@ export default function ClassPage({ first }) {
           <section key={subject.id} className="stack" aria-label={subject.name}>
             <div className="row spread">
               <h2>{subject.name}</h2>
-              <span className="badge">{list.length} student{list.length === 1 ? '' : 's'}</span>
+              <div className="row"><span className="badge">{list.length} student{list.length === 1 ? '' : 's'}</span>
+                {list.length > 0 && <Link className="btn sm" to={classLink({ class_name: cls.name, subject_id: subject.id })}>Statistics<span className="visually-hidden"> of {subject.name}</span></Link>}</div>
             </div>
             {list.length === 0 ? <p className="muted">No students have joined yet.</p> : (
               <div className="table-wrap"><table className="sk-results">

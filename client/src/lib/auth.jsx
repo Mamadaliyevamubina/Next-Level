@@ -110,3 +110,5 @@ export const useAuth = () => useContext(AuthContext);
 export const isAdmin = (user) => user?.role === 'admin' || user?.role === 'super_admin';
 export const isTeacher = (user) => user?.role === 'teacher' || isAdmin(user);
 export const isStudent = (user) => user?.role === 'student';
+// Grades 4 to 8: Computer Science only, and no pages where they meet other students. The server refuses those too.
+export const isYoung = (user) => isStudent(user) && Boolean(user.grade) && user.grade < 9;

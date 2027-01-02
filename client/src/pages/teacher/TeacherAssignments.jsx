@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { day } from '../../lib/catalog.js';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isAdmin, useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
@@ -15,7 +15,12 @@ import { TimeLimitInput, suggestedMinutes } from '../../components/Clock.jsx';
 export default function TeacherAssignments() {
   const { user } = useAuth();
   const [list, setList] = useState(null);
-  const [creating, setCreating] = useState(false);
+  // ?new=practice&paper=35&topics=3,4&students=12,15 opens the form with these already chosen (from the statistics).
+  const [params, setParams] = useSearchParams();
+  const numbers = (k) => (params.get(k) || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const [start] = useState(() => params.get('new') && { paper: params.get('paper') || '', topics: numbers('topics'), students: numbers('students') });
+  const [creating, setCreating] = useState(start ? 'practice' : false);
+  const cancel = () => { setCreating(false); if (params.size) setParams({}, { replace: true }); };
   const [error, setError] = useState('');
 
   const load = () => api('/teacher/assignments').then((d) => setList(d.assignments)).catch((e) => setError(e.message));
@@ -54,7 +59,7 @@ export default function TeacherAssignments() {
           <div className="row"><button type="button" className="btn ghost" onClick={() => setCreating(false)}>Cancel</button></div>
         </section>
       )}
-      {creating && creating !== 'choose' && <NewAssignment kind={creating} onCancel={() => setCreating(false)} />}
+      {creating && creating !== 'choose' && <NewAssignment kind={creating} start={start} onCancel={cancel} />}
 
       <section className="card">
         {list.length === 0 ? <p className="muted">No assignments yet. Press “Add exam” to set one.</p> : (
@@ -89,7 +94,7 @@ export default function TeacherAssignments() {
   );
 }
 
-function NewAssignment({ kind: startKind = 'practice', onCancel }) {
+function NewAssignment({ kind: startKind = 'practice', start, onCancel }) {
   const navigate = useNavigate();
   const papers = usePapers();
   const [form, setForm] = useState({ title: '', instructions: '', due_at: '' });
@@ -100,14 +105,18 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
   const [source, setSource] = useState('topic'); // where questions come from: topic, paper, file or pick
   const [exam, setExam] = useState(null); // the whole past paper that was chosen
   const [autoTitle, setAutoTitle] = useState('');
-  const [studentIds, setStudentIds] = useState([]);
+  const [studentIds, setStudentIds] = useState(start?.students || []);
   const [students, setStudents] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     api('/teacher/students')
-      .then((d) => setStudents(d.students.filter((s) => s.status === 'approved')))
+      .then((d) => {
+        const list = d.students.filter((s) => s.status === 'approved');
+        setStudents(list);
+        setStudentIds((now) => now.filter((id) => list.some((s) => s.id === id)));
+      })
       .catch((e) => setError(e.message));
   }, []);
 
@@ -184,7 +193,7 @@ function NewAssignment({ kind: startKind = 'practice', onCancel }) {
             <button key={key} type="button" aria-pressed={source === key} className={source === key ? 'on' : ''} onClick={() => setSource(key)}>{name}</button>
           ))}
         </div>
-        {source === 'topic' && <TopicPicker papers={papers} picked={picked} onPick={(questions, name, old) => addAll(questions, name, (q) => old.includes(q.id))} />}
+        {source === 'topic' && <TopicPicker papers={papers} start={start} picked={picked} onPick={(questions, name, old) => addAll(questions, name, (q) => old.includes(q.id))} />}
         {source === 'paper' && <PastPaperPicker papers={papers} onPick={(questions, e) => { addAll(questions, e.label, (q) => exam && q.exam_code === exam.code); setExam({ ...e, count: questions.length }); }} />}
         {source === 'pick' && <QuestionPicker papers={papers} picked={picked} setPicked={setPicked} />}
         {source === 'file' && <UploadQuestions onUse={(questions, name) => addAll(questions, name)} />}

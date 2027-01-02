@@ -10,6 +10,7 @@ import Standing from '../../components/Standing.jsx';
 import { Shield, Title } from '../../components/Rank.jsx';
 import Solved from './Competition.jsx';
 import Duels from './Duels.jsx';
+import TeacherDuels from '../teacher/TeacherDuels.jsx';
 
 // The competition: the weekly leagues, the other tables, duels, awards, and who solved the most (Competition.jsx).
 const TABS = [['league', 'League'], ['rating', 'Rating'], ['duels', 'Duels'], ['awards', 'Awards'], ['solved', 'Solved and accuracy']];
@@ -138,18 +139,17 @@ export default function CompetitionHome() {
   const student = isStudent(user);
   const badges = useOutletContext() || {};
   const [params] = useSearchParams();
-  const tabs = TABS.filter(([k]) => k !== 'duels' || student);
-  const tab = tabs.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'league';
+  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'league';
   const me = badges.arena;
   return (
     <div className="board arena">
       <PageBar title="Competition" label="Competition"
-        tabs={tabs.map(([k, label]) => ({ to: k === 'league' ? '/competition' : `/competition?tab=${k}`, label, on: k === tab, badge: k === 'duels' ? me?.duels_waiting : 0 }))} />
+        tabs={TABS.map(([k, label]) => ({ to: k === 'league' ? '/competition' : `/competition?tab=${k}`, label, on: k === tab, badge: k === 'duels' ? me?.duels_waiting : 0 }))} />
       {student && me && tab !== 'solved' && <Standing me={me} link={false} />}
-      {tab !== 'solved' && <Rules r={me?.rules} />}
+      {tab !== 'solved' && (student || tab !== 'duels') && <Rules r={me?.rules} />}
       {tab === 'league' && <League />}
       {tab === 'rating' && <Boards />}
-      {tab === 'duels' && <Duels />}
+      {tab === 'duels' && (student ? <Duels /> : <TeacherDuels />)}
       {tab === 'awards' && <Awards />}
       {tab === 'solved' && <Solved />}
     </div>

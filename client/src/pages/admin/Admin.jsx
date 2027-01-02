@@ -5,6 +5,8 @@ import { useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import ClassesManager from '../../components/ClassesManager.jsx';
+import { StartCodeBox } from '../../components/StartCodes.jsx';
+import AddClasses from './AddClasses.jsx';
 import AddTeacher from './AddTeacher.jsx';
 import FirstLogins from './FirstLogins.jsx';
 import SchoolReset from './SchoolReset.jsx';
@@ -29,6 +31,7 @@ export default function Admin() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
+  const [start, setStart] = useState(null); // a start code to hand over
   const [linkFor, setLinkFor] = useState(null); // a teacher who needs a first-login link
   const [notice, setNotice] = useState('');
 
@@ -72,8 +75,8 @@ export default function Admin() {
   };
   const resetPassword = (u) => {
     if (u.id_login) {
-      if (!window.confirm(`Reset the PIN of ${u.name}? They choose a new one the next time they log in.`)) return;
-      run(() => api(`/teacher/students/${u.id}/pin`, { method: 'DELETE' }), `PIN reset. Ask ${u.name} to log in now and choose a new one.`);
+      if (!window.confirm(`Reset the PIN of ${u.name}? You get a start code to give them for the next login.`)) return;
+      run(async () => { const d = await api(`/teacher/students/${u.id}/pin`, { method: 'DELETE' }); setStart({ name: u.name, student_id: u.student_id, code: d.start_code }); }, `The PIN of ${u.name} is reset.`);
       return;
     }
     if (u.role === 'teacher') { // they choose their own password with a link
@@ -169,9 +172,11 @@ export default function Admin() {
         )}
       </section>
 
+      {start?.code && <StartCodeBox start={start} onClose={() => setStart(null)} />}
       <SubjectsManager onChange={load} />
       <ClassesManager admin teachers={options.teachers} onChange={load} />
       <FirstLogins wanted={linkFor} onWanted={setLinkFor} />
+      {superAdmin && <AddClasses options={options} onDone={load} />}
       {superAdmin && <AddTeacher options={options} onDone={load} />}
       {superAdmin && <SchoolReset onDone={load} />}
     </div>

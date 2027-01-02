@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { isAdmin, isStudent, isTeacher, useAuth } from './lib/auth.jsx';
+import { isAdmin, isStudent, isTeacher, isYoung, useAuth } from './lib/auth.jsx';
 import Layout from './components/Layout.jsx';
 import PublicLayout from './components/Site.jsx';
 import Home from './pages/study/Home.jsx';
@@ -39,6 +39,7 @@ const CompetitionStudent = lazy(() => import('./pages/teacher/CompetitionStudent
 const LeftWork = lazy(() => import('./pages/teacher/LeftWork.jsx'));
 const FirstLogin = lazy(() => import('./pages/visitor/FirstLogin.jsx'));
 const TeacherStart = lazy(() => import('./pages/teacher/TeacherStart.jsx'));
+const YoungHome = lazy(() => import('./pages/student/YoungHome.jsx'));
 const SubjectHome = lazy(() => import('./pages/student/SubjectHome.jsx'));
 const PracticeBank = lazy(() => import('./pages/teacher/PracticeBank.jsx'));
 const OpenPaper = lazy(() => import('./pages/visitor/OpenPaper.jsx'));
@@ -55,10 +56,9 @@ const Chat = lazy(() => import('./pages/account/Chat.jsx'));
 const AiFeedback = lazy(() => import('./pages/teacher/AiFeedback.jsx'));
 const PhysicsGroup = lazy(() => import('./pages/teacher/PhysicsGroup.jsx'));
 const Statistics = lazy(() => import('./pages/teacher/Statistics.jsx'));
-const statisticsPage = (name) => lazy(() => import('./pages/teacher/Statistics.jsx').then((m) => ({ default: m[name] })));
-const ClassStatistics = statisticsPage('ClassStatistics');
-const StudentStatistics = statisticsPage('StudentStatistics');
-const AssignmentSquares = statisticsPage('AssignmentSquares');
+const AssignmentSquares = lazy(() => import('./pages/teacher/Statistics.jsx').then((m) => ({ default: m.AssignmentSquares })));
+const ClassStatistics = lazy(() => import('./pages/teacher/ClassStatistics.jsx').then((m) => ({ default: m.ClassStatistics })));
+const StudentStatistics = lazy(() => import('./pages/teacher/ClassStatistics.jsx').then((m) => ({ default: m.StudentStatistics })));
 
 // Any page that needs an account sends visitors to log in, then back to that page.
 function LoginFirst() {
@@ -119,6 +119,21 @@ function AppRoutes() {
       <Routes>
         <Route element={<Layout limited />}>
           <Route index element={<Pending />} />
+          <Route path="account" element={<Account />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    );
+  }
+
+  if (isYoung(user)) {
+    return (
+      <Routes>
+        <Route path="login" element={<AfterLogin />} />
+        <Route element={<Layout />}>
+          <Route index element={<YoungHome />} />
+          <Route path="assignments" element={<MyAssignments />} />
+          <Route path="assignments/:id" element={<AssignmentWork />} />
           <Route path="account" element={<Account />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

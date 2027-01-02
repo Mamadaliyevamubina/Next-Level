@@ -91,3 +91,11 @@ ul.trophy-list { display: flex; flex-wrap: wrap; gap: 12px 26px; }
   .sk-top .sk-profile summary { padding: 0; }
   .sk-top .logo-text small, .sk-top:has(.focus-start) .logo-text, .sk-profile summary > .icon { display: none; }
 }
+
+/* Duels as teachers see them. */
+.comp-filters + section { margin-top: 18px; }
+.watch-faces { display: flex; flex: none; }
+.watch-faces .avatar + .avatar { margin-left: -8px; box-shadow: 0 0 0 2px var(--surface-solid); }
+.watch-row .rank-name > span { white-space: normal; }
+.watch-state { display: grid; flex: none; text-align: right; font-size: .9rem; }
+@media (max-width: 640px) { .watch-state { flex-basis: 100%; padding-left: 62px; text-align: left; } }

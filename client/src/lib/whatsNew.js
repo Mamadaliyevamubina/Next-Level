@@ -3,6 +3,16 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 20,
+    date: '2 January 2027',
+    items: [
+      ['chart', 'Statistics for each class and subject', 'Who needs help and why, topics to teach again, and the good and bad points of each student. You can set homework from there with one press.'],
+      ['flame', 'See the duels of your students', 'Who asked whom, in which subject, and how it ended: “Duels” in the menu. Students are not told that you see this.'],
+      ['lock', 'Start codes for the first login', 'A student who has no PIN yet needs a code from you, so nobody else can open their account first. Open the class and press “Make start codes”, then print the slips. After you reset a PIN you get a code too.'],
+      ['target', 'A tour for new people', 'It explains every part of the website at the first login. You can take it too: press your name at the top right.'],
+    ],
+  },
+  {
     id: 19,
     date: '2 January 2027',
     items: [
