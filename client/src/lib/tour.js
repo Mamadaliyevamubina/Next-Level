@@ -17,6 +17,8 @@ const STUDENT = {
 const TEACHER = {
   '/classes': 'Your classes. Open one to see its subjects and students.',
   '/teacher/assignments': 'Set homework: choose the subject, the years and the topics, and how many questions you want. The AI marks it, and you can check and change every mark.',
+  '/tests': 'Give a class an official test: the same questions in a different order for each student, one clock, and results only when you share them.',
+  '/class-tests': 'The results of your class tests. When a test is open, you see it on top of every page.',
   '/quiz': 'Play a quiz with the whole class: you show the questions on the big screen, and students answer on their own device.',
   '/chat': 'One chat for each class. Messages about your subject are marked, and you can pin, delete or mute. You can also close the chat.',
   '/teacher': 'All your students. Open one to see their answers, or to give them a new PIN.',

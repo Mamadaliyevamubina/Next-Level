@@ -11,7 +11,7 @@ import { StudentPicker } from './TeacherAssignments.jsx';
 import { formatDate } from '../student/MyAssignments.jsx';
 import ReopenButton from '../../components/ReopenButton.jsx';
 import { AskCheck } from '../../components/AskCheck.jsx';
-import { leftLink, leftWords } from '../../lib/left.js';
+import { askYes } from '../../components/Ask.jsx';
 
 // For <input type="datetime-local">: local time as YYYY-MM-DDTHH:mm.
 const toLocalInput = (d) => {
@@ -55,10 +55,10 @@ export default function TeacherAssignment() {
   const possible = students.reduce((t, s) => t + outOf(s), 0);
 
   const reopened = async (words) => { await load(); setDone(words); };
-  const remove = (s) => window.confirm(`Remove ${s.name} from this assignment?`)
+  const remove = async (s) => (await askYes(`Remove ${s.name} from this assignment?`))
     && run(() => api(`/teacher/assignments/${id}`, { method: 'PATCH', body: { remove_student_ids: [s.id] } }));
   const destroy = async () => {
-    if (!window.confirm(`Delete “${a.title}”? Students will no longer see it. Their answers stay in their practice history.`)) return;
+    if (!(await askYes(`Delete “${a.title}”? Students will no longer see it. Their answers stay in their practice history.`))) return;
     try {
       await api(`/teacher/assignments/${id}`, { method: 'DELETE' });
       navigate('/teacher/assignments');
@@ -147,7 +147,6 @@ export default function TeacherAssignment() {
                         : s.submitted_at
                         ? <span className={`badge ${a.due_at && new Date(s.submitted_at) > new Date(a.due_at) ? 'warn' : 'ok'}`}>{formatDate(s.submitted_at)}</span>
                         : <span className="muted">{s.answered || s.started_at ? 'In progress' : 'Not started'}</span>}
-                      <LeftNote a={a} s={s} />
                     </td>
                     <td>
                       <div className="row nowrap">
@@ -212,18 +211,6 @@ function WhoChecks({ a, students, reload }) {
   );
 }
 
-// How often the student left, and the way to the page where the teacher decides.
-function LeftNote({ a, s }) {
-  if (!s.left_count && !s.copy_count) return null;
-  const words = leftWords(s.left_count, s.copy_count);
-  return (
-    <p className="left-note">
-      <span className={`badge ${s.left_waiting ? 'bad' : ''}`} title={`Last time: ${formatDate(s.left_at)}`}>{words[0].toUpperCase() + words.slice(1)}</span>{' '}
-      <Link to={leftLink(a.id, s.id)}>{s.left_waiting ? 'Decide' : 'See'}</Link>
-    </p>
-  );
-}
-
 function EditDetails({ assignment: a, onSave, onCancel }) {
   const [form, setForm] = useState({ title: a.title, instructions: a.instructions, due_at: toLocalInput(a.due_at), minutes: a.time_limit_min || '' });
   const submit = (e) => {
@@ -271,12 +258,12 @@ function MockResults({ a, students, run, onReopened, onRemove }) {
   const avg = done.length ? Math.round((done.reduce((t, s) => t + s.mock_total, 0) / (done.length * a.marks)) * 100) : null;
   const released = Boolean(a.results_released_at);
 
-  const release = () => {
+  const release = async () => {
     const left = handedIn.length - marked.length;
     const msg = left
       ? `${left} handed-in exam${left === 1 ? ' is' : 's are'} not fully marked. Release the marked answers anyway? Unmarked answers will not be shown.`
       : `Release the results to ${handedIn.length} student${handedIn.length === 1 ? '' : 's'}? They will see their marks, the mark scheme and your comments.`;
-    if (!window.confirm(msg)) return;
+    if (!(await askYes(msg))) return;
     run(() => api(`/teacher/assignments/${a.id}/release`, { method: 'POST', body: { force: left > 0 } }));
   };
 

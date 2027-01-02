@@ -13,6 +13,7 @@ import Icon from '../../components/Icon.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { QuestionText, Scheme } from '../../components/QuestionParts.jsx';
 import { CODE_TYPES } from '../study/Question.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 const two = (n) => String(n).padStart(2, '0');
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
@@ -85,9 +86,9 @@ function Running({ test, questions, change, user }) {
     if (isChoice(q)) recordAnswers(user, { ...test, ...next }, [q]);
   };
   const move = (n) => { setAt(n); window.scrollTo(0, 0); };
-  const ask = () => {
+  const ask = async () => {
     const blank = questions.length - answered;
-    if (!blank || window.confirm(`${blank} ${blank === 1 ? 'question has' : 'questions have'} no answer. Finish anyway?`)) finish();
+    if (!blank || (await askYes(`${blank} ${blank === 1 ? 'question has' : 'questions have'} no answer. Finish anyway?`))) finish();
   };
 
   return (

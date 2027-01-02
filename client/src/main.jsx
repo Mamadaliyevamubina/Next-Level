@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './lib/auth.jsx';
+import AskHost from './components/Ask.jsx';
 import { applyAppearance, savedAppearance } from './lib/theme.js';
 import App from './App.jsx';
 import ConfirmPassword from './components/ConfirmPassword.jsx';
@@ -33,6 +34,7 @@ createRoot(document.getElementById('root')).render(
         <ErrorBoundary>
           <App />
           <ConfirmPassword />
+          <AskHost />
         </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>

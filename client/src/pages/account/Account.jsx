@@ -12,6 +12,7 @@ import { roleLabel } from '../../components/Layout.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import PictureChange from '../../components/PictureChange.jsx';
 import { usePapers } from '../../lib/papers.js';
+import { askYes } from '../../components/Ask.jsx';
 
 const ACCENTS = [
   ['purple', 'Next Level slate', '#334155'],
@@ -287,9 +288,9 @@ function Security() {
     }, 'Password changed. Other devices have been logged out.');
   };
 
-  const remove = (e) => {
+  const remove = async (e) => {
     e.preventDefault();
-    if (!window.confirm('Delete your account and every answer you have saved? This cannot be undone.')) return;
+    if (!(await askYes('Delete your account and every answer you have saved? This cannot be undone.'))) return;
     runDel(async () => {
       await api('/account', { method: 'DELETE', body: { password: del } });
       logout();

@@ -5,6 +5,7 @@ import { isStudent, useAuth } from '../../lib/auth.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Icon from '../../components/Icon.jsx';
 import { STATUSES } from '../../lib/papers.js';
+import { askYes } from '../../components/Ask.jsx';
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 // Circle colour of a question: grey = not tried, green = full marks, amber = some marks, red = none.
@@ -59,7 +60,7 @@ export default function Paper() {
   };
 
   const reset = async () => {
-    if (!window.confirm(`Delete all your saved answers for ${info.label}? This cannot be undone.`)) return;
+    if (!(await askYes(`Delete all your saved answers for ${info.label}? This cannot be undone.`))) return;
     try {
       await api(`/progress?paper=${paper}`, { method: 'DELETE' });
       setReload((n) => n + 1);

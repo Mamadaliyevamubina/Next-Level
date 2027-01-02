@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import PageBar from '../../components/PageBar.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 const ABOUT = {
   claude: {
@@ -72,7 +73,7 @@ function Service({ s, reload }) {
       ) : (
         <div className="row">
           <button type="button" className="btn sm" onClick={() => setChanging(true)}>Change the key</button>
-          {!s.from_host && <button type="button" className="btn sm" disabled={busy} onClick={() => { if (window.confirm(`Remove the ${about.name} key? ${s.name === 'claude' ? 'Students will mark their written answers themselves.' : s.name === 'groq' ? 'Claude will mark the short answers too. Saved explanations stay.' : 'Saved explanations stay.'}`)) send('DELETE'); }}>Remove</button>}
+          {!s.from_host && <button type="button" className="btn sm" disabled={busy} onClick={async () => { if (await askYes(`Remove the ${about.name} key? ${s.name === 'claude' ? 'Students will mark their written answers themselves.' : s.name === 'groq' ? 'Claude will mark the short answers too. Saved explanations stay.' : 'Saved explanations stay.'}`)) send('DELETE'); }}>Remove</button>}
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}

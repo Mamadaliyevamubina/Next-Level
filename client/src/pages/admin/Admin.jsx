@@ -12,6 +12,7 @@ import FirstLogins from './FirstLogins.jsx';
 import SchoolReset from './SchoolReset.jsx';
 import SubjectPicker, { ClassSelect, GradeSelect, LEVEL_NAMES, choicesOf, choicesProblem, levelOf } from '../../components/SubjectPicker.jsx';
 import { Stat, timeAgo } from '../teacher/Teacher.jsx';
+import { askYes, askText } from '../../components/Ask.jsx';
 
 const ROLE_LABELS = { student: 'Student', teacher: 'Teacher', admin: 'Admin', super_admin: 'Super admin' };
 const STATUS_LABELS = { approved: 'Active', pending: 'Pending', rejected: 'Blocked' };
@@ -68,14 +69,14 @@ export default function Admin() {
   };
 
   const setUserStatus = (u, next) => run(() => api(`/admin/users/${u.id}`, { method: 'PATCH', body: { status: next } }));
-  const changeRole = (u, next) => {
+  const changeRole = async (u, next) => {
     if (next === u.role) return;
-    if (!window.confirm(`Make ${u.name} ${ROLE_LABELS[next].toLowerCase()}?`)) return;
+    if (!(await askYes(`Make ${u.name} ${ROLE_LABELS[next].toLowerCase()}?`))) return;
     run(() => api(`/admin/users/${u.id}/role`, { method: 'POST', body: { role: next } }), `${u.name} is now ${ROLE_LABELS[next].toLowerCase()}.`);
   };
-  const resetPassword = (u) => {
+  const resetPassword = async (u) => {
     if (u.id_login) {
-      if (!window.confirm(`Reset the PIN of ${u.name}? You get a start code to give them for the next login.`)) return;
+      if (!(await askYes(`Reset the PIN of ${u.name}? You get a start code to give them for the next login.`))) return;
       run(async () => { const d = await api(`/teacher/students/${u.id}/pin`, { method: 'DELETE' }); setStart({ name: u.name, student_id: u.student_id, code: d.start_code }); }, `The PIN of ${u.name} is reset.`);
       return;
     }
@@ -84,11 +85,11 @@ export default function Admin() {
       document.getElementById('first-logins')?.scrollIntoView();
       return;
     }
-    const password = window.prompt(`New password for ${u.name} (at least 8 characters):`);
+    const password = await askText(`New password for ${u.name}`, { hint: 'At least 8 characters', min: 8, icon: 'lock' });
     if (password) run(() => api(`/admin/users/${u.id}/password`, { method: 'POST', body: { password } }), `Password changed for ${u.name}.`);
   };
-  const remove = (u) => {
-    if (!window.confirm(`Delete ${u.name} (@${u.username}) permanently, with all their answers? This cannot be undone.`)) return;
+  const remove = async (u) => {
+    if (!(await askYes(`Delete ${u.name} (@${u.username}) permanently, with all their answers? This cannot be undone.`))) return;
     run(() => api(`/admin/users/${u.id}`, { method: 'DELETE' }), `${u.name} was deleted.`);
   };
 
@@ -381,8 +382,8 @@ function SubjectsManager({ onChange }) {
   const save = (s, body) => run(() => (s
     ? api(`/admin/subjects/${s.id}`, { method: 'PATCH', body })
     : api('/admin/subjects', { method: 'POST', body })));
-  const remove = (s) => {
-    if (window.confirm(`Remove ${s.name}? Teachers who teach it stop teaching it.`)) run(() => api(`/admin/subjects/${s.id}`, { method: 'DELETE' }));
+  const remove = async (s) => {
+    if (await askYes(`Remove ${s.name}? Teachers who teach it stop teaching it.`)) run(() => api(`/admin/subjects/${s.id}`, { method: 'DELETE' }));
   };
 
   return (

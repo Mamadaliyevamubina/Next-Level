@@ -9,7 +9,7 @@ export const formatDate = dayTime;
 
 // Where a student stands on an assignment: handed in, overdue, or due soon.
 export function dueStatus(a) {
-  if (a.disqualified_at) return { tone: 'bad', text: 'Disqualified' };
+  if (a.disqualified_at) return { tone: 'bad', text: 'Stopped' };
   if (a.kind === 'mock' && a.results_released_at && a.submitted_at) return { tone: 'ok', text: 'Results out' };
   if (a.kind === 'mock' && !a.submitted_at && a.started_at) return { tone: 'warn', text: 'In progress' };
   if (a.submitted_at) {

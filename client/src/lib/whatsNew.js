@@ -3,6 +3,15 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 23,
+    date: '2 January 2027',
+    items: [
+      ['check', 'Official tests', 'Give a class a fair test: the same questions for everybody, in a different order for each student, with one clock. Nobody sees a result before you share it. Find it under Tests.'],
+      ['star', 'A new live quiz', 'The quiz is a real game now: big coloured answers, a countdown with sound, places that move after every question, and a podium at the end.'],
+      ['clock', 'No more warnings for leaving the page', 'In timed homework and mock exams students are no longer warned when they leave the page, and you get no messages about it.'],
+    ],
+  },
+  {
     id: 22,
     date: '2 January 2027',
     items: [
@@ -169,7 +178,7 @@ export const CHANGES = [
     date: '30 December 2026',
     items: [
       ['clock', 'Homework timer', 'When time is up, the homework is handed in by itself.'],
-      ['shield', 'Fair timed homework', 'You see which students left the page.'],
+      ['shield', 'Fair timed homework', 'You see who started, and when they handed in.'],
       ['check', 'Check page', 'See every homework answer, change the mark and write a comment.'],
       ['chart', 'Competition', 'Worldwide, and class against class.'],
       ['code', 'Full questions', 'Computer Science questions show the full original text.'],

@@ -4,7 +4,6 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { LEADER_SEEN } from '../lib/session.js';
 import { CHANGES } from '../lib/whatsNew.js';
-import { leftLink } from '../lib/left.js';
 import Icon from './Icon.jsx';
 import Popup from './Popup.jsx';
 
@@ -33,7 +32,6 @@ export default function TeacherNews() {
   const lines = [];
   if (news) {
     if (news.first.length) lines.push(['star', 'gold', '/competition', `${names(news.first.map((s) => s.name))} ${news.first.length === 1 ? 'is' : 'are'} first among your students this week: ${news.first[0].solved} solved.`]);
-    for (const d of (news.left || []).slice(0, 5)) lines.push(['shield', 'bad', leftLink(d.id, d.student_id), `${d.name} left “${d.title}” or tried to copy. You decide what to do.`]);
     for (const a of news.ask || []) lines.push(['check', 'ok', `/teacher/assignments/${a.id}`, `${students(a.students)} handed in “${a.title}”. Will you check ${a.students === 1 ? 'it' : 'them'} yourself?`]);
     if (news.handed_in.length > 2) lines.push(['check', 'ok', '/teacher/assignments', `Handed in since yesterday: ${names([...new Set(news.handed_in.map((a) => `“${a.title}”`))])}.`]);
     else for (const a of news.handed_in) lines.push(['check', 'ok', `/teacher/assignments/${a.id}`, `${students(a.students)} handed in “${a.title}” in the last day.`]);

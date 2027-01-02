@@ -54,6 +54,7 @@ function menuGroups(user, hasChat, hasGroup) {
     return [['My class', [
       { to: '/', icon: 'school', c: 'violet', label: 'Computer Science', end: true },
       { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
+      { to: '/class-tests', icon: 'check', c: 'green', label: 'Tests', also: /^\/class-test\// },
     ]]];
   }
   if (isStudent(user)) {
@@ -67,6 +68,7 @@ function menuGroups(user, hasChat, hasGroup) {
       ['My class', [
         ...chat,
         { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
+        { to: '/class-tests', icon: 'check', c: 'slate', label: 'Tests', also: /^\/class-test\// },
         { to: '/competition', icon: 'school', c: 'green', label: 'Competition', badge: 'place' },
         { to: '/competition?tab=duels', icon: 'flame', c: 'orange', label: 'Duels', badge: 'duels' },
         { to: '/online', icon: 'users', c: 'teal', label: 'Who is online', badge: 'online' },
@@ -83,6 +85,7 @@ function menuGroups(user, hasChat, hasGroup) {
       { to: '/classes', icon: 'users', c: 'violet', label: 'My classes', also: /^\/$/ },
       { to: '/teacher/assignments', icon: 'list', c: 'sky', label: 'Assignments' },
       { to: '/quiz', icon: 'star', c: 'orange', label: 'Live quiz' },
+      { to: '/tests', icon: 'check', c: 'green', label: 'Tests' },
       ...chat,
     ]],
     ['Students', [
@@ -229,12 +232,12 @@ export default function Layout({ limited = false }) {
   const arena = user.settings.showRating === false ? null : badges.arena;
   const duelsOpen = new URLSearchParams(search).get('tab') === 'duels'; // the one menu line that opens a part of a page
   const noPicture = useNoPicture(approved && isStudent(user) && !isYoung(user) ? user.id : 0);
-  const askPicture = noPicture && !focus.on && !/^\/(question|test|chat|profile|account|quiz|assignments\/.)/.test(pathname); // not while they work, or where it is asked anyway
+  const askPicture = noPicture && !focus.on && !/^\/(question|test|chat|profile|account|quiz|class-test|assignments\/.)/.test(pathname); // not while they work, or where it is asked anyway
   // The tour for new people: offered once, never over work, and always in the menu under the name.
   const [tour, setTour] = useState(''); // '', 'on' or 'done'
   const young = isYoung(user); // two pages need no tour
-  const offerTour = approved && !young && !limited && !tour && user.tour && !/^\/(question|test|assignments|flashcards|quiz)(\/|$)/.test(pathname);
-  const calm = !limited && !focus.on && !/^\/quiz\/(play|\d)/.test(pathname) && !offerTour && !tour; // other pop-ups wait for the next visit then
+  const offerTour = approved && !young && !limited && !tour && user.tour && !/^\/(question|test|assignments|flashcards|quiz|class-test)(\/|$)/.test(pathname);
+  const calm = !limited && !focus.on && !/^\/(quiz\/(play|\d)|class-test\/|tests\/)/.test(pathname) && !offerTour && !tour; // other pop-ups wait for the next visit then
   const endTour = () => {
     // Somebody new does not need the news of earlier weeks.
     if (user.tour === 'new') localStorage.setItem(`nl-changes-${user.id}`, String(CHANGES[0].id));

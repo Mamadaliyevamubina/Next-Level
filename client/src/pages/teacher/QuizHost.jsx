@@ -1,33 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
-import { LETTERS, useGame, useTimes } from '../../lib/quiz.js';
+import { useGame, useTimes } from '../../lib/quiz.js';
 import { ordinal } from '../../lib/format.js';
-import { count } from '../../lib/arena.js';
+import { play, setSound, soundOn } from '../../lib/sound.js';
+import Avatar from '../../components/Avatar.jsx';
 import Icon from '../../components/Icon.jsx';
+import { Confetti, Counting, Ring, Sign, Stage } from '../../components/QuizStage.jsx';
+import { askYes } from '../../components/Ask.jsx';
 
 const percent = (q) => { const n = q.chose.reduce((a, b) => a + b, 0); return n ? Math.round((100 * q.chose[q.right]) / n) : null; };
 
-// The first five, for the screen between questions. The others see their own place on their own device.
+// The first five. They stand as before the question, then run to their new places.
+const ROW = 74;
 function Leaders({ players }) {
+  const [after, setAfter] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setAfter(true), 900); return () => clearTimeout(t); }, []);
   const top = players.filter((p) => p.score > 0).slice(0, 5);
-  if (!top.length) return <p className="muted">Nobody has points yet.</p>;
-  return <ol className="plain quiz-leaders">{top.map((p) => <li key={p.id}><b>{p.place}</b><span>{p.name}</span><i style={{ width: `${(38 * p.score) / top[0].score}%` }} /><b>{p.score}</b></li>)}</ol>;
+  if (!top.length) return <p className="qz-big">Nobody has points yet. The next question is a new chance.</p>;
+  const before = [...top].sort((a, b) => (b.score - b.gained) - (a.score - a.gained));
+  return (
+    <ol className="plain qz-leaders" style={{ height: top.length * ROW }}>{top.map((p, i) => (
+      <li key={p.id} className={i === 0 && after ? 'first' : ''} style={{ transform: `translateY(${(after ? i : before.indexOf(p)) * ROW}px)` }}>
+        <b className="n">{after ? p.place : ''}</b><Avatar id={p.id} name={p.name} /><span>{p.name}</span>
+        {p.streak > 2 && <em title={`${p.streak} right answers in a row`}><Icon name="flame" size={20} />{p.streak}</em>}
+        {p.gained > 0 && !after && <small>+{p.gained}</small>}<b>{after ? <Counting from={p.score - p.gained} to={p.score} /> : p.score - p.gained}</b>
+      </li>))}
+    </ol>
+  );
 }
 
+// Third, second, first: the steps rise one after another.
 export function Podium({ top }) {
   if (!top.length) return null;
-  return <ol className="plain quiz-podium">{top.map((p, i) => <li key={`${p.name}${i}`} className={`p${p.place}`}><small>{ordinal(p.place)}</small><b>{p.name}</b><span>{p.score} points</span></li>)}</ol>;
+  const at = (n) => top.filter((p) => p.place === n);
+  return (
+    <div className="qz-podium">{[2, 1, 3].map((n) => at(n).length > 0 && (
+      <div key={n} className={`step s${n}`}>
+        <div className="who">{at(n).map((p, i) => <div key={i}>{p.id && <Avatar id={p.id} name={p.name} />}<b>{p.name}</b><small>{p.score} points</small></div>)}</div>
+        <span>{n}</span>
+      </div>))}
+    </div>
+  );
 }
 
-// After the game: the podium, each question, and every student.
+// After the game: each question, and every student.
 function Results({ v }) {
-  const top = v.players.filter((p) => p.place <= 3 && p.score > 0).slice(0, 5);
   const total = v.questions.length;
   if (!total) return <div className="quiz-body"><p>This quiz ended before a question was finished.</p></div>;
   return (
     <div className="quiz-body results">
-      <Podium top={top} />
       <h2>Questions</h2>
       <ul className="plain quiz-report">{v.questions.map((q, i) => {
         const p = percent(q);
@@ -61,7 +83,29 @@ export default function QuizHost() {
     try { put(await api(`/teacher/quizzes/games/${id}/${what}`, { method: 'POST', body })); } catch (e) { setProblem(e.message); }
     busy.current = false;
   };
-  const next = () => v && v.state !== 'over' && (v.state !== 'lobby' || v.players.length) && act('next', { key: v.key });
+  const [board, setBoard] = useState(false); // after the answer: who is in front
+  const [report, setReport] = useState(false); // after the podium: the results in detail
+  const [sound, setSoundOn] = useState(soundOn);
+  const last = v && v.current + 1 >= v.total;
+  const next = () => {
+    if (!v || v.state === 'over' || (v.state === 'lobby' && !v.players.length)) return;
+    if (v.state === 'reveal' && !board && !last) setBoard(true);
+    else act('next', { key: v.key });
+  };
+  useEffect(() => { setBoard(false); }, [v?.state, v?.current]);
+  // --- sounds ---
+  const here = v?.state === 'lobby' ? v.players.length : 0;
+  useEffect(() => { if (here) play('join'); }, [here]);
+  const going = v?.state === 'question' && opens <= 0;
+  useEffect(() => { if (going) play('open'); }, [going, v?.current]);
+  const tick = going && closes > 0 && closes <= 5000 ? Math.ceil(closes / 1000) : 0;
+  useEffect(() => { if (tick) play('tick'); }, [tick]);
+  const began = useRef(null); // old results opened from the list make no noise
+  useEffect(() => {
+    if (!v) return;
+    if (began.current && began.current !== v.state) { if (v.state === 'reveal') play('close'); if (v.state === 'over') play('win'); }
+    began.current = v.state;
+  }, [v]);
   // Space or the right arrow moves on, so a presenter's remote works too.
   const go = useRef(next);
   go.current = next;
@@ -70,47 +114,70 @@ export default function QuizHost() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-  const end = () => window.confirm('End the quiz now? The results so far are saved.') && act('end', {});
+  const end = () => askYes('End the quiz now? The results so far are saved.').then((yes) => yes && act('end', {}));
   const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
 
-  if (!v) return <div className="quiz-screen"><div className="quiz-body">{error ? <><p className="error">{error}</p><Link to="/quiz" className="btn">Back</Link></> : <p className="muted">Loading…</p>}</div></div>;
+  if (!v) return <Stage><div className="qz-main">{error ? <><p className="qz-big">{error}</p><Link to="/quiz" className="qz-btn">Back</Link></> : <p className="qz-big">Loading…</p>}</div></Stage>;
   const q = v.question;
-  const label = { lobby: 'Start', question: 'Show the answer', reveal: v.current + 1 < v.total ? 'Next question' : 'Show the winners' }[v.state];
+  const top = v.players.filter((p) => p.place <= 3 && p.score > 0).slice(0, 5);
+  const label = { lobby: 'Start', question: 'Show the answer', reveal: board ? 'Next question' : last ? 'Show the winners' : 'Next' }[v.state];
+  const most = v.state === 'reveal' ? Math.max(1, ...v.chose) : 1;
+  const buttons = (
+    <>
+      <button type="button" className="bare qz-icon" aria-label={sound ? 'Sound off' : 'Sound on'} title={sound ? 'Sound off' : 'Sound on'} onClick={() => { setSound(!sound); setSoundOn(!sound); }}><Icon name={sound ? 'sound' : 'mute'} /></button>
+      <button type="button" className="bare qz-icon" aria-label="Full screen" title="Full screen" onClick={full}><Icon name="expand" /></button>
+    </>
+  );
+  if (v.state === 'over' && (report || !top.length)) {
+    return (
+      <div className="quiz-screen">
+        <header><b>{v.title}</b><span className="muted">Class {v.class_name}</span><span className="grow" />{top.length > 0 && <button type="button" className="btn" onClick={() => setReport(false)}>Winners</button>}<Link to="/quiz?tab=results" className="btn primary">Close</Link></header>
+        <Results v={v} />
+      </div>
+    );
+  }
   return (
-    <div className="quiz-screen">
-      <header>
-        <b>{v.title}</b><span className="muted">Class {v.class_name}{v.state === 'question' || v.state === 'reveal' ? ` · Question ${v.current + 1} of ${v.total}` : ''}</span>
+    <Stage>
+      <header className="qz-top">
+        <b>{v.title}</b><span>Class {v.class_name}{(v.state === 'question' || v.state === 'reveal') && ` · ${v.current + 1} of ${v.total}`}</span>
         <span className="grow" />
-        {offline && <span className="error">No internet. Trying again…</span>}{problem && <span className="error">{problem}</span>}
-        <button type="button" className="icon-btn" aria-label="Full screen" title="Full screen" onClick={full}><Icon name="expand" /></button>
-        {v.state === 'over' ? <Link to="/quiz?tab=results" className="btn">Close</Link> : <><button type="button" className="btn" onClick={end}>End</button><button type="button" className="btn primary" disabled={v.state === 'lobby' && !v.players.length} onClick={next}>{label}</button></>}
+        {(offline || problem) && <span className="qz-problem" role="alert">{problem || 'No internet. Trying again…'}</span>}
+        {buttons}
+        {v.state === 'over' ? <><button type="button" className="bare qz-btn quiet" onClick={() => setReport(true)}>See all results</button><Link to="/quiz?tab=results" className="qz-btn">Close</Link></>
+          : <><button type="button" className="bare qz-btn quiet" onClick={end}>End</button><button type="button" className="bare qz-btn" disabled={v.state === 'lobby' && !v.players.length} onClick={next}>{label}</button></>}
       </header>
       {v.state === 'lobby' && (
-        <div className="quiz-body lobby">
-          <h1>Open {window.location.host} and press “Join”</h1>
-          <p className="quiz-count"><b>{v.players.length}</b> {v.players.length === 1 ? 'student is' : 'students are'} here</p>
-          <ul className="plain quiz-names">{[...v.players].sort((a, b) => a.name.localeCompare(b.name)).map((p) => <li key={p.id}>{p.name}</li>)}</ul>
+        <div className="qz-main lobby">
+          <div className="qz-join"><p>Open <b>{window.location.host}</b> on your device and press <b>Join</b></p></div>
+          <p className="qz-count" key={v.players.length}><b>{v.players.length}</b> {v.players.length === 1 ? 'player' : 'players'}</p>
+          {v.players.length === 0 && <p className="qz-big">Who is first?</p>}
+          <ul className={`plain qz-names${v.players.length > 18 ? ' many' : ''}`}>{v.players.map((p) => <li key={p.id}><Avatar id={p.id} name={p.name} />{p.name}</li>)}</ul>
         </div>
       )}
-      {v.state === 'question' && (
-        <div className="quiz-body">
-          <h1 className="quiz-question">{q.text}</h1>
-          {opens > 0 ? <p className="quiz-read">Read the question. Answers open in <b>{Math.ceil(opens / 1000)}</b></p> : (
-            <div className="quiz-meter"><b role="timer">{Math.ceil(closes / 1000)}</b><span className="track"><i style={{ width: `${closes / (q.seconds * 10)}%` }} /></span><span>{v.answered} of {v.players.length} answered</span></div>
-          )}
-          <ul className={`plain quiz-tiles${opens > 0 ? ' wait' : ''}`}>{q.options.map((o, i) => <li key={i} className={`t${i}`}><b>{LETTERS[i]}</b><span>{opens > 0 ? '' : o}</span></li>)}</ul>
+      {v.state === 'question' && opens > 0 && (
+        <div className="qz-main read" key={v.current}>
+          <p className="qz-number">Question {v.current + 1}</p>
+          <h1 className="qz-ask">{q.text}</h1>
+          <div className="qz-load"><i style={{ width: `${100 - opens / 40}%` }} /></div>
         </div>
       )}
-      {v.state === 'reveal' && (
-        <div className="quiz-body">
-          <h1 className="quiz-question small">{q.text}</h1>
-          <ul className="plain quiz-tiles shown">{q.options.map((o, i) => <li key={i} className={`t${i} ${i === v.right ? 'right' : 'wrong'}`}><b>{i === v.right ? <Icon name="check" size={26} /> : LETTERS[i]}</b><span>{o}</span><em>{v.chose[i]}</em></li>)}</ul>
-          {v.why && <p className="quiz-why">{v.why}</p>}
-          <Leaders players={v.players} />
+      {v.state === 'question' && opens <= 0 && (
+        <div className="qz-main">
+          <h1 className="qz-ask">{q.text}</h1>
+          <div className="qz-mid"><Ring ms={closes} seconds={q.seconds} /><span className="grow" /><p className="qz-count" key={v.answered}><b>{v.answered}</b> of {v.players.length} answered</p></div>
+          <ul className="plain qz-tiles">{q.options.map((o, i) => <li key={i} className={`t${i}`}><Sign i={i} /><span>{o}</span></li>)}</ul>
         </div>
       )}
-      {v.state === 'over' && <Results v={v} />}
-      {v.state !== 'over' && <footer className="muted small">{count(v.players.length, 'student')} · Space or → moves on</footer>}
-    </div>
+      {v.state === 'reveal' && !board && (
+        <div className="qz-main">
+          <h1 className="qz-ask small">{q.text}</h1>
+          <div className="qz-bars" aria-hidden="true">{v.chose.map((n, i) => <div key={i} className={`t${i}${i === v.right ? ' right' : ''}`}><b>{i === v.right && <Icon name="check" size={28} />}{n}</b><i style={{ height: `${Math.max(3, (100 * n) / most)}%` }} /></div>)}</div>
+          <ul className="plain qz-tiles shown">{q.options.map((o, i) => <li key={i} className={`t${i}${i === v.right ? ' right' : ' wrong'}`}><Sign i={i} size={40} /><span>{o}<span className="sr-only">: {v.chose[i]}{i === v.right && ', right'}</span></span>{i === v.right && <Icon name="check" size={34} />}</li>)}</ul>
+          {v.why && <p className="qz-why">{v.why}</p>}
+        </div>
+      )}
+      {v.state === 'reveal' && board && <div className="qz-main"><h1 className="qz-title">Who is in front?</h1><Leaders players={v.players} /></div>}
+      {v.state === 'over' && <div className="qz-main win"><Confetti /><h1 className="qz-title">{v.title}</h1><Podium top={top} /></div>}
+    </Stage>
   );
 }

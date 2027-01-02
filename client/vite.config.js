@@ -71,6 +71,7 @@ function contentPolicy(apiUrl) {
           `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com ${google}style`,
           "font-src 'self' https://fonts.gstatic.com",
           "img-src 'self' data: blob:",
+          "media-src 'self' blob:",
           `frame-src ${google} https://www.youtube-nocookie.com`,
           "manifest-src 'self'",
           "base-uri 'none'",

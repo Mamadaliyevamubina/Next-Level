@@ -14,6 +14,7 @@ import { getDraft, lastAttempt, resetProgress, saveAttempt, setDraft, useProgres
 import { CODE_TYPES } from '../study/Question.jsx';
 import { STATUSES } from '../../lib/papers.js';
 import { lineOfCode } from '../../lib/subjects.js';
+import { askYes } from '../../components/Ask.jsx';
 
 // Open practice for visitors without an account: every paper's questions from the static banks, marked by
 // ticking the mark-scheme points, with progress kept in this browser. Logging in adds AI marking, saved
@@ -131,7 +132,7 @@ export default function OpenPaper() {
           ))}
           {tried > 0 && (
             <button type="button" className="link danger small reset"
-              onClick={() => { if (window.confirm(`Clear your ${info.label} progress in this browser?`)) resetProgress(bank.items.map((it) => it.id)); }}>
+              onClick={async () => { if (await askYes(`Clear your ${info.label} progress in this browser?`)) resetProgress(bank.items.map((it) => it.id)); }}>
               Reset my {info.label} progress
             </button>
           )}

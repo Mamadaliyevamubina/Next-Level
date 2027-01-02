@@ -8,6 +8,7 @@ import Meter from '../../components/Meter.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import ClassesManager from '../../components/ClassesManager.jsx';
 import StudentForm from '../../components/StudentForm.jsx';
+import { askYes, askText } from '../../components/Ask.jsx';
 
 const pct = (e, a) => (a ? Math.round((e / a) * 100) : null);
 
@@ -75,16 +76,16 @@ export default function Teacher() {
     setEditing(null);
     setNotice(d.student ? `Saved ${s.name}.` : `${s.name} no longer takes any of your subjects.`);
   });
-  const resetPin = (s) => {
-    if (!window.confirm(`Reset the PIN of ${s.name}? You get a start code to give them for the next login.`)) return;
+  const resetPin = async (s) => {
+    if (!(await askYes(`Reset the PIN of ${s.name}? You get a start code to give them for the next login.`))) return;
     run(async () => {
       const d = await api(`/teacher/students/${s.id}/pin`, { method: 'DELETE' });
       setNotice(`The PIN of ${s.name} is reset.`);
       setStart({ name: s.name, student_id: s.student_id, code: d.start_code });
     });
   };
-  const resetPassword = (s) => {
-    const password = window.prompt(`New password for ${s.name} (at least 8 characters):`);
+  const resetPassword = async (s) => {
+    const password = await askText(`New password for ${s.name}`, { hint: 'At least 8 characters', min: 8, icon: 'lock' });
     if (password) run(async () => {
       await api(`/teacher/students/${s.id}/password`, { method: 'POST', body: { password } });
       setNotice(`New password for ${s.name}: ${password}`);
