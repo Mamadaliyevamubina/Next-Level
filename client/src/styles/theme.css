@@ -4,18 +4,18 @@
    Loaded last, so it sets the colours, type and shapes for the whole site. */
 :root, :root[data-theme="light"], :root[data-theme="system"] { --ink:#0f172a; --ink2:#55637a; --bg:#f8fafc; --bg2:#f8fafc; --surface:#ffffff; --surface-solid:#ffffff; --surface2:#f1f5f9;
   --line:#e2e8f0; --line-strong:#94a3b8; --accent:#6d28d9; --accent-ink:#ffffff; --accent-soft:#ede9fe; --btn:#7c3aed; --btn-ink:#ffffff; --here:#d99a1b; --deep:#1e293b;
-  --line-cs:#1d4ed8; --line-chem:#0b6e66; --line-bio:#be123c; --line-math:#94470a; --line-phys:#7a5600; --line-biz:#94470a; --line-econ:#5b4bb0;
+  --line-cs:#1d4ed8; --line-chem:#0b6e66; --line-bio:#be123c; --line-math:#94470a; --line-phys:#3f6212; --line-biz:#a21caf; --line-econ:#5b4bb0;
   --c-violet:#6d28d9; --c-blue:#2563eb; --c-sky:#0369a1; --c-teal:#0f766e; --c-rose:#be123c; --c-green:#15803d; --c-orange:#c2410c; --c-slate:#475569; --c-pink:#be185d; --c-amber:#b45309;
   --shadow:none;
   --top:48px; --below:0px; --radius:8px; --radius-sm:7px; --f-body:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-head:var(--f-body); }
 :root[data-theme="dark"] { --ink:#f1f5f9; --ink2:#a3b0c2; --bg:#1a2133; --bg2:#1a2133; --surface:#1e293b; --surface-solid:#1e293b; --surface2:#27354a;
   --line:#334155; --line-strong:#64748b; --accent:#c4b5fd; --accent-ink:#22103a; --accent-soft:#3a2f63; --btn:#7c3aed; --btn-ink:#ffffff; --here:#e8b04a; --deep:#0f172a;
-  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-phys:#e5c266; --line-biz:#f0a868; --line-econ:#b3a7f5;
+  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-phys:#b5d96b; --line-biz:#e8a0f0; --line-econ:#b3a7f5;
   --c-violet:#b79bf5; --c-blue:#8ab0ff; --c-sky:#6cc3f2; --c-teal:#5ccfc0; --c-rose:#ff8fa6; --c-green:#6fd394; --c-orange:#ffa873; --c-slate:#b3bfce; --c-pink:#f9a8d4; --c-amber:#fcd34d;
   --shadow:none; }
 @media (prefers-color-scheme: dark) { :root[data-theme="system"] { --ink:#f1f5f9; --ink2:#a3b0c2; --bg:#1a2133; --bg2:#1a2133; --surface:#1e293b; --surface-solid:#1e293b; --surface2:#27354a;
   --line:#334155; --line-strong:#64748b; --accent:#c4b5fd; --accent-ink:#22103a; --accent-soft:#3a2f63; --btn:#7c3aed; --btn-ink:#ffffff; --here:#e8b04a; --deep:#0f172a;
-  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-phys:#e5c266; --line-biz:#f0a868; --line-econ:#b3a7f5;
+  --line-cs:#8fb0f5; --line-chem:#5cc9bd; --line-bio:#f08aac; --line-math:#f0a868; --line-phys:#b5d96b; --line-biz:#e8a0f0; --line-econ:#b3a7f5;
   --c-violet:#b79bf5; --c-blue:#8ab0ff; --c-sky:#6cc3f2; --c-teal:#5ccfc0; --c-rose:#ff8fa6; --c-green:#6fd394; --c-orange:#ffa873; --c-slate:#b3bfce; --c-pink:#f9a8d4; --c-amber:#fcd34d;
   --shadow:none; } }
 :root[data-font="readable"] { --f-body:"Atkinson Hyperlegible", system-ui, sans-serif; }
@@ -423,3 +423,23 @@ ol.podium.plain { padding-left: 0; }
 }
 
 .request-video { display: block; width: min(560px, 100%); max-height: 70vh; margin: 8px 0; border-radius: var(--radius); background: #000; }
+
+/* A subject's colour as the theme of a form or a list: its buttons, links and chosen things. The names are in lib/subjects.js. */
+.line-cs { --subject: var(--line-cs); } .line-chem { --subject: var(--line-chem); } .line-bio { --subject: var(--line-bio); } .line-math { --subject: var(--line-math); }
+.line-phys { --subject: var(--line-phys); } .line-biz { --subject: var(--line-biz); } .line-econ { --subject: var(--line-econ); } .subject-theme.mixed { --subject: var(--c-slate); }
+.subject-theme { --accent: var(--subject); --btn: var(--subject); --btn-ink: #fff; --accent-soft: color-mix(in srgb, var(--subject) 12%, var(--surface-solid)); --accent-line: color-mix(in srgb, var(--subject) 40%, var(--line)); }
+:root[data-theme="dark"] .subject-theme { --btn-ink: #10182a; }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .subject-theme { --btn-ink: #10182a; } }
+.subject-theme .subject-dot, .subject-dot.subject-theme { background: var(--subject); } .chips .subject-theme[aria-pressed="true"] .subject-dot { background: currentColor; }
+.chips .subject-theme:not([aria-pressed="true"]) { color: var(--ink); }
+.exam-form.subject-theme, .subject-list { overflow: clip; }
+.exam-form.exam-form.subject-theme > h2, .subject-list.subject-list > h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; padding: 12px var(--pad); justify-self: stretch; align-self: stretch; width: auto; background: var(--accent-soft); color: var(--subject); font-size: 1.1rem; }
+.exam-form > h2 > span { font-weight: 500; font-size: .95rem; }
+.subject-list .table td a { color: var(--subject); }
+.sources { gap: 18px 20px; } .sources .check-row { margin-top: 8px; font-weight: 400; } .sources input[type="file"] { max-width: 100%; }
+.source-no { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); font-size: .82rem; }
+.examiner-note { margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface2); } .examiner-note p { margin: 4px 0 0; }
+@media (max-width: 640px) {
+  .subject-filter { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; min-width: 0; padding: 2px; scrollbar-width: none; } .subject-filter > .btn { flex: none; }
+  .subject-list .table :is(th, td):first-child { white-space: normal; width: 44vw; min-width: 44vw; max-width: 44vw; }
+}

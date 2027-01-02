@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
+import { ExaminerNote } from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import { CalculatorButton } from '../../components/Calculator.jsx';
 import DrawAnswer, { AnswerText, canDraw } from '../../components/DrawingBoard.jsx';
@@ -289,6 +290,7 @@ function MockResults({ data }) {
                     </li>
                   ))}
                 </ul>
+                <ExaminerNote text={q.examiner_note} />
               </div>
             </li>
           );

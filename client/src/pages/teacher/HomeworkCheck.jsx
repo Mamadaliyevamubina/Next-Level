@@ -2,6 +2,7 @@ import { AnswerText } from '../../components/DrawingBoard.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import { ExaminerNote } from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import ReopenButton from '../../components/ReopenButton.jsx';
@@ -176,6 +177,7 @@ function CheckQuestion({ n, q, onSave }) {
                   ))}
               </ul>
               <ModelAnswer item={q} code={CODE_TYPES.has(q.answer_type)} />
+              <ExaminerNote text={q.examiner_note} />
             </section>
           </div>
 

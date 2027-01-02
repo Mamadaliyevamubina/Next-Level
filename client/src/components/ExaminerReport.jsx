@@ -57,3 +57,6 @@ export default function ExaminerReport({ report, label }) {
     </aside>
   );
 }
+
+// What the report says about one question of a teacher's own paper.
+export const ExaminerNote = ({ text }) => (text ? <div className="examiner-note small"><b>Examiner report</b><p>{text}</p></div> : null);

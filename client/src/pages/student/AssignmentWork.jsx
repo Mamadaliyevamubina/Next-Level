@@ -5,6 +5,7 @@ import Markdown from '../../components/Markdown.jsx';
 import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
+import { ExaminerNote } from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import { CalculatorButton } from '../../components/Calculator.jsx';
 import Locked from '../../components/Locked.jsx';
@@ -416,6 +417,8 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
           </div>
         </section>
       )}
+
+      {phase !== 'answer' && !q.scheme_hidden && <ExaminerNote text={q.examiner_note} />}
 
       {aiHelp && previous && phase === 'checked' && !q.scheme_hidden && <AskWhy id={q.id} wrong={!waiting && awarded < q.marks} />}
     </article>
