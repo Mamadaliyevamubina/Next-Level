@@ -22,11 +22,13 @@ const WITH_IDS = { h2: ({ children }) => <h2 id={slug(text(children))}>{children
 // Question text uses GitHub-style markdown (tables, code blocks). Raw HTML is shown as text, never run.
 // ids=true gives every "##" heading an id, so a table of contents can link to it.
 // plain=true is for notes that students wrote: links and pictures from other websites are left out.
-export default function Markdown({ children, ids = false, plain = false }) {
+// figure: draws the pictures whose address starts with "figure-" (the physics notes have them).
+export default function Markdown({ children, ids = false, plain = false, figure: Figure }) {
   if (!children) return null;
+  const components = { ...(ids && WITH_IDS), ...(Figure && { img: ({ src, alt }) => (src?.startsWith('figure-') ? <Figure name={src.slice(7)} caption={alt} /> : <img src={src} alt={alt} />) }) };
   return (
     <div className="md">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={ids ? WITH_IDS : undefined}
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}
         disallowedElements={plain ? ['a', 'img'] : undefined} unwrapDisallowed>{children}</ReactMarkdown>
     </div>
   );

@@ -30,7 +30,7 @@ export default function AskHost() {
   const [text, setText] = useState('');
   const dialog = useRef(null);
   const answer = useRef(null);
-  useEffect(() => { show = (next) => { setText(''); setQ((old) => { old?.done(old.field ? null : false); return next; }); }; return () => { show = null; }; }, []);
+  useEffect(() => { show = (next) => { setText(next.value || ''); setQ((old) => { old?.done(old.field ? null : false); return next; }); }; return () => { show = null; }; }, []);
   useEffect(() => { answer.current = null; if (q && !dialog.current.open) dialog.current.showModal(); }, [q]);
   if (!q) return null;
   const { title, text: more, ok, icon, danger } = parts(q);
@@ -42,7 +42,7 @@ export default function AskHost() {
         <span className="ask-icon"><Icon name={icon} size={30} /></span>
         <h2 id="ask-title">{title}</h2>
         {more && <p id="ask-text">{more}</p>}
-        {q.field && <label><span className="muted small">{q.hint}</span><input autoFocus required minLength={q.min} value={text} autoComplete="off" onChange={(e) => setText(e.target.value)} aria-label={title} /></label>}
+        {q.field && <label><span className="muted small">{q.hint}</span><input autoFocus required={!q.optional} minLength={q.min} value={text} autoComplete="off" onChange={(e) => setText(e.target.value)} aria-label={title} /></label>}
         <footer>
           {!q.only && <button type="button" className="btn" autoFocus={danger} onClick={() => close(null)}>Cancel</button>}
           <button type="submit" className="btn primary" autoFocus={!danger && !q.field}>{q.only ? 'OK' : q.field && !q.ok ? 'Save' : ok}</button>

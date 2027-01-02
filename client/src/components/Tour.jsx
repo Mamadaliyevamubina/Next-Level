@@ -4,15 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import Popup from './Popup.jsx';
 import { tourSteps } from '../lib/tour.js';
 
-// Before the tour. Somebody at their first login is welcomed; when the server is not sure (user.tour is 'ask'), we ask.
+// Before the tour, which everybody gets once: user.tour is 'new' at the first login and 'all' for people who were here before.
+// "Later" asks again on another day.
 export function TourOffer({ user, onStart, onSkip }) {
-  const sure = user.tour === 'new';
+  const first = user.tour === 'new';
   return (
-    <Popup onClose={onSkip} ok={sure ? 'Not now' : 'No, I know it'} art={<span className="popup-logo"><img src="/favicon.svg" alt="" /></span>}
-      title={sure ? `Welcome, ${user.name}!` : 'Is this your first time here?'}
-      actions={<button type="button" className="btn primary" autoFocus onClick={onStart}>{sure ? 'Show me around' : 'Yes, show me around'}</button>}>
-      <p>{sure ? 'A short tour shows you every part of the website.' : 'If you are new, a short tour shows you every part of the website.'} It takes about two minutes, and you can stop at any time.</p>
-      <p className="muted">You can also take it later: press your name at the top right.</p>
+    <Popup onClose={onSkip} ok="Later" art={<span className="popup-logo"><img src="/favicon.svg" alt="" /></span>}
+      title={first ? `Welcome, ${user.name}!` : 'See everything on the website'}
+      actions={<button type="button" className="btn primary" autoFocus onClick={onStart}>Show me around</button>}>
+      <p>{first ? 'A short tour shows you every part of the website.' : 'Many things are new. A short tour shows you every part of the website once, also if you have been here for a long time.'} You can stop at any time.</p>
+      <p className="muted">You can take it again at any time: press your name at the top right.</p>
     </Popup>
   );
 }
@@ -22,9 +23,9 @@ const GAP = 14;
 
 // The tour: the page goes dark except for one part, with a card that explains it. On a computer the page of each part
 // opens behind it. On a phone the menu stays open.
-export default function Tour({ menu, student, setNavOpen, onEnd }) {
+export default function Tour({ menu, student, young, setNavOpen, onEnd }) {
   const navigate = useNavigate();
-  const [steps] = useState(() => tourSteps(menu, student).filter((s) => !s.at || s.menu || document.querySelector(s.at)?.offsetParent));
+  const [steps] = useState(() => tourSteps(menu, student, young).filter((s) => !s.at || s.menu || document.querySelector(s.at)?.offsetParent));
   const [i, setI] = useState(0);
   const [hole, setHole] = useState(null); // where the explained part is
   const [place, setPlace] = useState(null); // where the card is

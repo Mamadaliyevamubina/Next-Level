@@ -39,6 +39,7 @@ export function usePapers(refreshKey = '', enabled = true) {
 export const STATUSES = [
   ['', 'All'],
   ['new', 'Not tried'],
+  ['mistakes', 'To do again'],
   ['review', 'Lost marks'],
   ['done', 'Full marks'],
 ];

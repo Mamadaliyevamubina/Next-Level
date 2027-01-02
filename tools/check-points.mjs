@@ -28,7 +28,16 @@ p = say({ homework: { set: 3, finished: 1, overdue: 1, late: 0, overdue_titles: 
 p = say({ homework: { set: 3, finished: 1, overdue: 2, late: 0, overdue_titles: ['a', 'b'] } }); check('two pieces are serious', p.needsHelp && /2 pieces/.test(p.w), p);
 p = say({ homework: { set: 3, finished: 3, overdue: 0, late: 0, overdue_titles: [] } }); check('all homework on time', p.g === 'Finished all homework on time (3)', p);
 p = say({ kinds: { written: n(10, 5, 20), choice: n(10, 9, 10) } }); check('kinds of question', /written answers: 25%/.test(p.w) && /Multiple choice is a strong side: 90%/.test(p.g), p);
+p = say({ ...n(20, 20, 40), quick: n(18, 5, 18), steady: n(22, 16, 22) }); check('fast answers that cost marks', /Answers very fast: 45%/.test(p.w) && /slow down|cross out/.test(JSON.stringify(p)), p);
 p = say({ lost: 10, fixed: 5 }); check('goes back to mistakes', /5 of 10 put right/.test(p.g), p);
 p = say({ lost: 10, fixed: 0, blank: 5 }); check('does not, and leaves answers empty', /Does not go back/.test(p.w) && /empty: 5 of 40/.test(p.w), p);
+
+// The tip after fast answers: four in a row under 15 seconds, the last one wrong, said once.
+const kept = {}; globalThis.sessionStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+const { tooFast } = await import('../client/src/lib/pace.js');
+const run = (list) => { delete kept['nl-pace']; let t = 0; return list.map(([secs, right]) => { t += secs * 1000; return tooFast(right, 1e6 + t); }); };
+check('fast and wrong gets the tip, once', JSON.stringify(run([[60, false], [5, true], [7, false], [6, true], [6, false], [5, false]])) === '[null,null,null,null,6,null]', run([[60, false], [5, true], [7, false], [6, true], [6, false], [5, false]]));
+check('fast and right is left in peace', run([[60, true], [5, true], [5, true], [5, true], [5, true]]).every((x) => x === null));
+check('slow and wrong too', run([[60, false], [40, false], [30, false], [50, false], [20, false]]).every((x) => x === null));
 console.log(fails ? `${fails} FAILED` : 'All passed');
 process.exit(fails ? 1 : 0);

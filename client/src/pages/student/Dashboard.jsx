@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { isTeacher, useAuth } from '../../lib/auth.jsx';
 import ActivitySquares from '../../components/ActivitySquares.jsx';
 import Icon from '../../components/Icon.jsx';
-import Meter, { ScoreBadge } from '../../components/Meter.jsx';
+import NextSteps, { Pace } from '../../components/NextSteps.jsx';
+import { ScoreBadge } from '../../components/Meter.jsx';
 import { Stat } from '../teacher/Teacher.jsx';
 import { lineOf } from '../../lib/subjects.js';
 
@@ -51,10 +52,13 @@ export default function Dashboard() {
   const [papers, setPapers] = useState(null);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
+  const { homework } = useOutletContext() || {};
+  const [next, setNext] = useState({ steps: [], pace: null });
   const [due, setDue] = useState(0); // flashcards waiting to be studied
 
   // Flashcards are optional: an older server without them simply shows no number.
   useEffect(() => {
+    api('/next-steps').then(setNext).catch(() => {});
     api('/cards').then((d) => setDue((d.decks || []).reduce((t, x) => t + x.due, 0))).catch(() => {});
   }, []);
 
@@ -90,7 +94,6 @@ export default function Dashboard() {
   const goalPct = Math.min(100, Math.round((t.today / goal) * 100));
   const main = papers.find((p) => p.number === s.defaultPaper);
   const ordered = main ? [main, ...papers.filter((p) => p !== main)] : papers;
-  const chapterName = (paper, ch) => papers.find((p) => p.number === paper)?.chapters?.find((c) => c.number === ch)?.name;
 
   return (
     <div className="stack-lg">
@@ -111,6 +114,16 @@ export default function Dashboard() {
         <div className="goal-ring" style={{ '--p': goalPct }} title={`${t.today} / ${goal} today`}>
           <span><b>{t.today}</b>/{goal}<small>today</small></span>
         </div>
+      </section>
+
+      <section className="card stack" aria-labelledby="next-h">
+        <h2 id="next-h">What to revise next</h2>
+        {next.steps.length === 0 ? <p className="muted">{t.answered < 10 ? 'Answer some questions first. Then you see here which topics to revise, and with what.' : 'No weak topic at the moment. Try a topic you have not started yet.'}</p> : (
+          <>
+            <p className="muted">These topics give you back the most marks. Revise one first, then do your mistakes again.{homework?.length > 0 && ' Questions open again when your homework is handed in.'}</p>
+            <NextSteps steps={next.steps.slice(0, 5)} locked={homework?.length > 0} />
+          </>
+        )}
       </section>
 
       {due > 0 && <p className="notice">{due} flashcards are ready for you today. <Link to="/flashcards">Open flashcards</Link></p>}
@@ -162,6 +175,7 @@ export default function Dashboard() {
         <section className="card">
           <h2>How you are going</h2>
           <Trend weeks={stats.weekly || []} />
+          {next.pace && <><h3>Your time for each question</h3><Pace pace={next.pace} /></>}
         </section>
         <section className="card">
           <h2>Mock exam results</h2>
@@ -182,26 +196,7 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <div className="grid three">
-        <section className="card">
-          <h2>Topics to work on</h2>
-          {stats.weakest.length === 0 ? (
-            <p className="muted">Answer a few questions and your weakest topics will show up here.</p>
-          ) : (
-            <ul className="plain">
-              {stats.weakest.map((w) => (
-                <li key={`${w.paper}-${w.subtopic}`}>
-                  <Link to={`/paper/${w.paper}?chapter=${w.chapter}&status=review`}>
-                    <Meter earned={w.earned} available={w.available} label={w.subtopic} />
-                  </Link>
-                  <span className="muted small">{w.paper_label} · {chapterName(w.paper, w.chapter)}
-                    {papers.find((p) => p.number === w.paper)?.subject_id && <> · <Link to={`/notes/${papers.find((p) => p.number === w.paper).subject_id}/${w.chapter}`}>read the notes</Link></>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      <div className="grid two">
         <section className="card">
           <h2>Recent answers</h2>
           {stats.recent.length === 0 ? (

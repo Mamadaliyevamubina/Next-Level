@@ -157,9 +157,9 @@ export default function Paper() {
 
           <div className="chips" role="group" aria-label="Show">
             {STATUSES.map(([value, label]) => (
-              <button type="button" key={value} className={`chip${(params.get('status') || '') === value ? ' on' : ''}`} aria-pressed={(params.get('status') || '') === value} onClick={() => filter('status', value)}>{label}</button>
+              <button type="button" key={value} className={`btn chip${(params.get('status') || '') === value ? ' on' : ''}`} aria-pressed={(params.get('status') || '') === value} onClick={() => filter('status', value)}>{label}</button>
             ))}
-            <button type="button" className={`chip${params.get('bookmarked') ? ' on' : ''}`} aria-pressed={!!params.get('bookmarked')} onClick={() => filter('bookmarked', params.get('bookmarked') ? '' : '1')}>
+            <button type="button" className={`btn chip${params.get('bookmarked') ? ' on' : ''}`} aria-pressed={!!params.get('bookmarked')} onClick={() => filter('bookmarked', params.get('bookmarked') ? '' : '1')}>
               <Icon name="star" size={14} /> Saved
             </button>
             <select aria-label="Exam sitting" value={params.get('exam') || ''} onChange={(e) => filter('exam', e.target.value)}>
@@ -182,7 +182,7 @@ export default function Paper() {
               <ul className="plain qs">
                 {questions.map((q, n) => (
                   <li key={q.id}>
-                    <Link to={`/question/${q.id}`} className="qs-row">
+                    <Link to={`/question/${q.id}${params.get('status') === 'mistakes' ? '?again=1' : ''}`} className="qs-row">
                       <span className={`qs-num ${dot(q.awarded, q.marks)}`} aria-hidden="true">{n + 1}</span>
                       <span className="qs-main">
                         <b>{q.exam_label} · Q{q.label}</b>

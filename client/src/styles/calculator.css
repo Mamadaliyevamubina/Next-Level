@@ -1,0 +1,18 @@
+
+/* The scientific calculator: a real object on the page, the same in light and dark. */
+.calc { position: fixed; right: 20px; bottom: 20px; z-index: 65; width: 372px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 0 12px 14px; border-radius: 16px; background: #262b34; color: #fff; box-shadow: 0 14px 40px rgba(10, 12, 20, .42); user-select: none; -webkit-user-select: none; }
+.calc:focus { outline: none; }
+.calc header { display: flex; align-items: center; height: 42px; padding-left: 4px; cursor: move; touch-action: none; color: #cfd6e2; font-size: .9rem; } .calc header button { display: grid; place-items: center; width: 42px; height: 42px; margin-right: -8px; color: #fff; background: none; border: 0; }
+.calc-screen { height: 104px; padding: 6px 12px 8px; border-radius: 8px; background: #cfdcc9; color: #17211a; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .28); display: flex; flex-direction: column; }
+.calc-screen p { margin: 0; max-width: none; color: inherit; } .calc-state { display: flex; gap: 10px; height: 16px; font-size: .68rem; font-weight: 700; letter-spacing: .03em; }
+.calc-sum { overflow-x: auto; white-space: nowrap; font-size: 1.12rem; line-height: 1.5; min-height: 1.5em; scrollbar-width: none; } .calc-sum::-webkit-scrollbar { display: none; }
+.calc-at { display: inline-block; width: 2px; height: 1.1em; margin: 0 1px; vertical-align: -.18em; background: #17211a; animation: calc-blink 1.1s steps(2, jump-none) infinite; } @keyframes calc-blink { to { opacity: 0; } }
+.calc output { margin-top: auto; text-align: right; font-size: 1.75rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; } .calc output.wrong { font-size: 1.25rem; }
+.calc-top, .calc-pad { display: grid; gap: 6px; margin-top: 10px; } .calc-top { grid-template-columns: repeat(6, minmax(0, 1fr)); } .calc-pad { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.calc-top button, .calc-pad button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; border-bottom: 2px solid rgba(0, 0, 0, .38); border-radius: 7px; color: #fff; font: 600 .92rem/1.1 var(--f-body); cursor: pointer; touch-action: manipulation; }
+.calc .fn { height: 42px; background: #3d4553; } .calc .fn small, .calc-pad small { height: 12px; font-size: .66rem; font-weight: 600; line-height: 12px; color: #ffcf66; }
+.calc .num { height: 46px; background: #e9edf3; color: #1b2230; font-size: 1.25rem; } .calc .num small { color: #8a5a00; } .calc .op { height: 46px; background: #59647a; font-size: 1.05rem; }
+.calc .shift { background: #8a5a00; } .calc .shift[aria-pressed="true"] { background: #ffc94a; color: #2c1d00; } .calc .fn[aria-pressed="true"]:not(.shift) { outline: 2px solid #ffc94a; } .calc .clear { background: #b23a48; } .calc .equals { background: #2f6fde; font-size: 1.4rem; }
+.calc :is(.calc-top, .calc-pad) button:hover { filter: brightness(1.1); } .calc :is(.calc-top, .calc-pad) button:active { transform: translateY(1px); border-bottom-width: 1px; filter: brightness(.9); } .calc button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@media (max-width: 560px) { .calc { right: 0; bottom: 0; left: 0; width: auto; max-width: none; border-radius: 16px 16px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } .calc .fn { height: 40px; } .calc .num, .calc .op { height: 44px; } .calc-screen { height: 92px; } }
+@media (prefers-reduced-motion: reduce) { .calc-at { animation: none; } }

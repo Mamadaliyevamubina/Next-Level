@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { markNumbers } from '../../lib/numbers.js';
 import NumericAnswer, { NumberResult, boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
+import { CalculatorButton } from '../../components/Calculator.jsx';
 import { MarkControl, MarksHint, setsOwnMark } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import Verdict from '../../components/Verdict.jsx';
@@ -250,6 +251,7 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
       <header className="row spread">
         <h1>{it.exam_label} · Q{it.q}</h1>
         <div className="row">
+          <CalculatorButton label={info.code} />
           {position >= 0 && <span className="muted small">{position + 1} of {total}</span>}
           <span className="badge">{it.marks} {it.marks === 1 ? 'mark' : 'marks'}</span>
           {last && <ScoreBadge awarded={last.awarded} marks={it.marks} />}

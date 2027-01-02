@@ -7,6 +7,8 @@ import HomeworkFirst from '../../components/HomeworkFirst.jsx';
 import PageBar from '../../components/PageBar.jsx';
 import Standing from '../../components/Standing.jsx';
 import { groupPapers, lastSubject, rememberSubject, shortPaper, shortSubject } from '../../lib/subjects.js';
+import { pct } from '../../lib/studentPoints.js';
+import { waysToRevise } from '../../components/NextSteps.jsx';
 import { usePapers } from '../../lib/papers.js';
 
 // How much of a paper has been tried; a first answer already counts as something.
@@ -40,6 +42,24 @@ function Continue({ papers }) {
           <small role={problem ? 'alert' : undefined}>{problem || 'You stopped here last time'}</small>
         </span>
         <button type="button" className="btn primary" onClick={go}>Continue</button>
+      </div>
+    </li>
+  );
+}
+
+// The most urgent topic of this subject, with the first thing to do about it.
+function ReviseFirst({ subjectId }) {
+  const [steps, setSteps] = useState([]);
+  useEffect(() => { api('/next-steps').then((d) => setSteps(d.steps || [])).catch(() => {}); }, []);
+  const s = steps.find((x) => x.subject_id === subjectId);
+  if (!s) return null;
+  const [way] = waysToRevise(s);
+  return (
+    <li className="lrow">
+      <span className="lrow-side"><b>Revise</b></span>
+      <div className="lrow-card now">
+        <span className="lrow-text"><b>{s.name}</b><small>{pct(s)}% of the marks so far{s.parts.length > 0 && ` · look at: ${s.parts.join(', ')}`}{s.book && ` · book: ${s.book}`} · <Link to="/progress">all your topics</Link></small></span>
+        <Link to={way.to} className="btn">{way.text}</Link>
       </div>
     </li>
   );
@@ -104,6 +124,7 @@ export default function SubjectHome() {
       {arena && user.settings.showRating !== false && <Standing me={arena} />}
       <ul className="plain lrows panel">
         <Continue key={subject.name} papers={subject.papers} />
+        <ReviseFirst subjectId={subject.papers[0].subject_id} />
         {subject.papers.map((p) => (
           <li key={p.number} className="lrow">
             <span className="lrow-side"><b>{tried(p)}</b><small>tried</small></span>

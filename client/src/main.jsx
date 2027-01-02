@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './lib/auth.jsx';
 import AskHost from './components/Ask.jsx';
+import CalculatorHost from './components/Calculator.jsx';
 import { applyAppearance, savedAppearance } from './lib/theme.js';
 import App from './App.jsx';
 import ConfirmPassword from './components/ConfirmPassword.jsx';
@@ -16,6 +17,8 @@ import './styles/draw.css';
 import './styles/theme.css';
 import './styles/profile.css';
 import './styles/quiz.css';
+import './styles/calculator.css';
+import './styles/stats.css';
 
 // Another website must not show Next Level inside itself, under its own buttons, to catch clicks and passwords.
 if (window.top !== window.self) {
@@ -35,6 +38,7 @@ createRoot(document.getElementById('root')).render(
           <App />
           <ConfirmPassword />
           <AskHost />
+          <CalculatorHost />
         </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>

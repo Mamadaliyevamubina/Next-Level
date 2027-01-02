@@ -3,6 +3,16 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 24,
+    date: '2 January 2027',
+    items: [
+      ['calculator', 'A scientific calculator', 'Next to each question of Physics, Chemistry, Biology, Business and Economics: sin, log, powers, roots, fractions, memory and more. Computer Science has none, because its exam does not allow one.'],
+      ['chart', 'What to revise next', '“My progress” now shows your weakest topics, with the notes, flashcards, book pages and your own mistakes to do again. A mistake counts as learned when you get it right on another day.'],
+      ['users', 'Clearer statistics for teachers', 'Who needs you, who answers too fast to read the question, and the time and result of every student. Add the pages of your book to a topic once, and students see them in their plan.'],
+      ['target', 'A tour for everybody', 'Every student and teacher is offered the tour of the website once, also those who have been here for a long time. “Later” asks again on another day.'],
+    ],
+  },
+  {
     id: 23,
     date: '2 January 2027',
     items: [

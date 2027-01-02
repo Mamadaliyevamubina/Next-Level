@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
+import { CalculatorButton } from '../../components/Calculator.jsx';
 import DrawAnswer, { AnswerText, canDraw } from '../../components/DrawingBoard.jsx';
 import { answerBody, splitAnswer } from '../../lib/drawing.js';
 import Choice, { isChoice } from '../../components/Choice.jsx';
@@ -177,7 +178,7 @@ function Exam({ data, reload }) {
             <li key={q.id} id={`q${i + 1}`} className="card exam-q">
               <header className="row spread">
                 <h2>Question {i + 1}</h2>
-                <span className="muted small">{q.exam_label} · Q{q.label}</span>
+                <div className="q-tools"><CalculatorButton label={q.exam_label} /><span className="muted small">{q.exam_label} · Q{q.label}</span></div>
               </header>
               <QuestionContext q={q} />
               <QuestionPart q={q} />

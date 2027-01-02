@@ -233,18 +233,20 @@ export default function Layout({ limited = false }) {
   const duelsOpen = new URLSearchParams(search).get('tab') === 'duels'; // the one menu line that opens a part of a page
   const noPicture = useNoPicture(approved && isStudent(user) && !isYoung(user) ? user.id : 0);
   const askPicture = noPicture && !focus.on && !/^\/(question|test|chat|profile|account|quiz|class-test|assignments\/.)/.test(pathname); // not while they work, or where it is asked anyway
-  // The tour for new people: offered once, never over work, and always in the menu under the name.
+  // The tour: everybody gets it once, never over work, and it is always in the menu under the name.
   const [tour, setTour] = useState(''); // '', 'on' or 'done'
-  const young = isYoung(user); // two pages need no tour
-  const offerTour = approved && !young && !limited && !tour && user.tour && !/^\/(question|test|assignments|flashcards|quiz|class-test)(\/|$)/.test(pathname);
+  const young = isYoung(user);
+  const day = new Date().toDateString();
+  const offerTour = approved && !limited && !tour && user.tour && localStorage.getItem(`nl-tour-${user.id}`) !== day && !/^\/(question|test|assignments|flashcards|quiz|class-test)(\/|$)/.test(pathname);
   const calm = !limited && !focus.on && !/^\/(quiz\/(play|\d)|class-test\/|tests\/)/.test(pathname) && !offerTour && !tour; // other pop-ups wait for the next visit then
   const endTour = () => {
     // Somebody new does not need the news of earlier weeks.
     if (user.tour === 'new') localStorage.setItem(`nl-changes-${user.id}`, String(CHANGES[0].id));
     setTour('done');
-    setUser({ ...user, tour: null, settings: { ...user.settings, tour: true } });
-    api('/account/settings', { method: 'PATCH', body: { settings: { tour: true } } }).catch(() => {}); // asked again next time then
+    setUser({ ...user, tour: null, settings: { ...user.settings, toured: true } });
+    api('/account/settings', { method: 'PATCH', body: { settings: { toured: true } } }).catch(() => {}); // asked again next time then
   };
+  const laterTour = () => { localStorage.setItem(`nl-tour-${user.id}`, day); setTour('done'); };
   const menu = menuGroups(user, badges.hasChat, badges.hasGroup);
   const waiting = approved && isStudent(user) && !young && waitsForHomework(pathname, search);
   const shut = (p) => badges.homework?.length > 0 && ['/', '/tools', '/past-papers', '/bookmarks'].includes(p.to);
@@ -276,7 +278,7 @@ export default function Layout({ limited = false }) {
             <p><b>{user.name}</b><small className="muted">@{user.username} · {roleLabel(user)}</small></p>
             {approved && isStudent(user) && !young && <Link to="/profile"><Icon name="user" size={16} /> My profile</Link>}
             <Link to="/account"><Icon name="settings" size={16} /> Settings</Link>
-            {!limited && !young && <button type="button" onClick={() => { profile.current.open = false; setTour('on'); }}><Icon name="target" size={16} /> Tour of the website</button>}
+            {!limited && <button type="button" onClick={() => { profile.current.open = false; setTour('on'); }}><Icon name="target" size={16} /> Tour of the website</button>}
             <button type="button" onClick={logout}><Icon name="logout" size={16} /> Log out</button>
           </div>
         </details>
@@ -302,8 +304,8 @@ export default function Layout({ limited = false }) {
         {!limited && !focus.on && !offerTour && tour !== 'on' && <ChatAlerts rooms={badges.rooms} teacher={isTeacher(user)} />}
         {calm && arena && <WeekResult me={arena} />}
         {calm && isTeacher(user) && <TeacherNews />}
-        {offerTour && <TourOffer user={user} onStart={() => setTour('on')} onSkip={endTour} />}
-        {tour === 'on' && <Tour menu={menu.flatMap(([, items]) => items)} student={isStudent(user)} setNavOpen={setNavOpen} onEnd={endTour} />}
+        {offerTour && <TourOffer user={user} onStart={() => setTour('on')} onSkip={laterTour} />}
+        {tour === 'on' && <Tour menu={menu.flatMap(([, items]) => items)} student={isStudent(user)} young={young} setNavOpen={setNavOpen} onEnd={endTour} />}
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">
           <main className="page">

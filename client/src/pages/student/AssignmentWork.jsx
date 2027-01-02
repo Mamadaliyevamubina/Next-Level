@@ -6,6 +6,7 @@ import { MarksTag, MarksHint } from '../../components/Marks.jsx';
 import { ScoreBadge } from '../../components/Meter.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
+import { CalculatorButton } from '../../components/Calculator.jsx';
 import Locked from '../../components/Locked.jsx';
 import ClockBar from '../../components/Clock.jsx';
 import DrawAnswer, { canDraw } from '../../components/DrawingBoard.jsx';
@@ -293,7 +294,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
     <article className="question" style={{ margin: 0, maxWidth: 'none' }}>
       <header className="row spread">
         <h2>{number}. {q.exam_label} · Q{q.label}</h2>
-        <span className="badge">{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span>
+        <div className="q-tools"><CalculatorButton label={q.exam_label} /><span className="badge">{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span></div>
       </header>
       <p className="muted small">{q.paper_label} › {q.chapter_name} › {q.subtopic}</p>
 
