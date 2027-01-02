@@ -3,6 +3,7 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-rout
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
+import HomeworkFirst from '../../components/HomeworkFirst.jsx';
 import PageBar from '../../components/PageBar.jsx';
 import Standing from '../../components/Standing.jsx';
 import { groupPapers, lastSubject, rememberSubject, shortPaper, shortSubject } from '../../lib/subjects.js';
@@ -45,7 +46,7 @@ function Continue({ papers }) {
 }
 
 // The student's class: every subject with its teacher, also those with no questions on the site yet.
-function MyClass({ user, groups }) {
+function MyClass({ user, groups, plain }) {
   if (!user.subjects.length) return null;
   return (
     <section className="panel my-class" aria-label="My class">
@@ -57,7 +58,7 @@ function MyClass({ user, groups }) {
             {user.subjects.map((s) => (
               <tr key={s.subject_id}>
                 <td>{groups.some((g) => g.name === s.name) ? <Link to={`/?subject=${encodeURIComponent(s.name)}`}>{shortSubject(s.name)}</Link>
-                  : <>{shortSubject(s.name)}<br /><span className="muted small">No questions here yet</span></>}</td>
+                  : plain ? shortSubject(s.name) : <>{shortSubject(s.name)}<br /><span className="muted small">No questions here yet</span></>}</td>
                 <td>{s.teacher_name || 'No teacher yet'}</td>
               </tr>
             ))}
@@ -72,14 +73,25 @@ function MyClass({ user, groups }) {
 export default function SubjectHome() {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  const { arena } = useOutletContext() || {};
+  const { arena, homework } = useOutletContext() || {};
   const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`);
   const groups = groupPapers(papers);
   const wanted = params.get('subject') || lastSubject();
   const subject = groups.find((g) => g.name === wanted) || groups[0];
   const open = subject?.name;
   useEffect(() => { if (open) rememberSubject(open); }, [open]);
-  if (!papers) return <p className="muted">Loading…</p>;
+  if (!papers || !homework) return <p className="muted">Loading…</p>;
+  // Homework comes first: the papers show again when it is handed in.
+  if (homework.length) {
+    return (
+      <div className="board">
+        <PageBar title="Practise" />
+        <HomeworkFirst list={homework} />
+        {arena && user.settings.showRating !== false && <Standing me={arena} />}
+        <MyClass user={user} groups={[]} plain />
+      </div>
+    );
+  }
   if (!subject) {
     return user.subjects.length ? <div className="board"><PageBar title="Practise" /><MyClass user={user} groups={groups} /></div>
       : <p className="muted">You have no subjects yet. Ask your teacher to add you to a class.</p>;

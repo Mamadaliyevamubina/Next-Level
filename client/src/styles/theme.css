@@ -65,6 +65,9 @@ h1 { font-weight: 700; font-size: 1.5rem; }
 .side-group a.on { background: var(--surface2); color: var(--ink); font-weight: 600; }
 .side-tile { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; color: var(--c); background: color-mix(in srgb, var(--c) 11%, var(--surface)); }
 .side-group .side-badge { margin-left: auto; }
+.homework-first .btn { white-space: nowrap; }
+.lrow-text .homework-late { color: var(--bad); font-weight: 600; }
+.side-lock { margin-left: auto; display: inline-flex; opacity: .6; }
 .side-badge.alert { background: #dc2626; color: #fff; }
 .sk-body { min-height: calc(100dvh - 60px); }
 .sk-body > .page { max-width: 1360px; margin: 0; padding: 10px 16px 32px; }

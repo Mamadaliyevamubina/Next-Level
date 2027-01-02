@@ -78,6 +78,7 @@ export default function AssignmentWork() {
     const lost = sent.filter((s) => s.status === 'rejected').length;
     try {
       await api(`/assignments/${id}/submit`, { method: 'POST' }).catch((e) => { if (!/already handed in/i.test(e.message)) throw e; });
+      window.dispatchEvent(new Event('nl-homework')); // practice may open again
       setError(lost ? `Time is up. ${lost} answer${lost === 1 ? '' : 's'} could not be sent: tell your teacher.` : '');
     } catch (e) {
       setError(e.message);
@@ -104,6 +105,7 @@ export default function AssignmentWork() {
     try {
       const d = await api(`/assignments/${id}/submit`, { method: 'POST' });
       setData({ ...data, assignment: { ...a, submitted_at: d.submitted_at } });
+      window.dispatchEvent(new Event('nl-homework'));
     } catch (e) {
       setError(e.message);
     } finally {
