@@ -17,7 +17,6 @@
 }
 
 /* Accent choices in Account › Appearance. Every one keeps 4.5:1 with its button text. */
-:root[data-accent="purple"] { --accent: #6b2fb3; }
 :root[data-accent="teal"] { --accent: #0b6e66; }
 
 :root[data-size="small"] { --fs: 14.5px; }
@@ -28,14 +27,12 @@
   --ok: #4ade80; --warn: #f5b83d; --bad: #ff7a7a;
   color-scheme: dark;
 }
-:root[data-theme="dark"][data-accent="purple"] { --accent: #c9a2f5; --accent-ink: #1e0b33; }
 :root[data-theme="dark"][data-accent="teal"] { --accent: #2dd4bf; --accent-ink: #04201c; }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     --ok: #4ade80; --warn: #f5b83d; --bad: #ff7a7a;
     color-scheme: dark;
   }
-  :root[data-theme="system"][data-accent="purple"] { --accent: #c9a2f5; --accent-ink: #1e0b33; }
   :root[data-theme="system"][data-accent="teal"] { --accent: #2dd4bf; --accent-ink: #04201c; }
 }
 
@@ -62,7 +59,7 @@ code, pre, .mono { font-family: var(--f-mono); font-size: .88em; }
 .center { text-align: center; margin-top: 30vh; }
 .center-text { text-align: center; }
 .grow { flex: 1 1 auto; min-width: 0; }
-.nowrap { flex-wrap: nowrap; }
+.nowrap, .row.nowrap { flex-wrap: nowrap; }
 .label-note { font-weight: 400; color: var(--ink2); }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .spread { justify-content: space-between; }
@@ -98,7 +95,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
   transition: border-color .15s, background .15s, color .15s;
 }
 .btn:hover:not(:disabled), .button:hover { border-color: var(--accent); text-decoration: none; }
-.btn.primary:hover:not(:disabled), button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
+.btn.primary:hover:not(:disabled), button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--btn) 88%, #000); }
 .btn.sm, .row .button { padding: 6px 14px; font-size: .88rem; }
 .btn.block { width: 100%; padding: 12px; }
 .btn.ghost { background: transparent; }
@@ -264,7 +261,7 @@ a.qrow:hover { border-color: var(--accent); text-decoration: none; }
 .preview { margin: 0; color: var(--ink2); font-size: .9rem; }
 
 /* Question */
-.question { max-width: 880px; margin: 0 auto; display: grid; gap: var(--gap); }
+.question { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .question h1 { font-size: 1.6rem; }
 .crumbs { color: var(--ink2); }
 .context { background: var(--surface2); }
@@ -405,7 +402,7 @@ code, pre, .mono, textarea.mono { font-variant-ligatures: none; }
 .preview, .qrow h3, .qrow h2 { overflow-wrap: anywhere; }
 
 /* Examiner report next to the mark scheme (two columns on wide screens). */
-.question.wide { max-width: 1180px; }
+
 .marking-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
 @media (max-width: 960px) { .marking-grid { grid-template-columns: 1fr; } }
 .examiner { display: grid; gap: 10px; position: sticky; top: 100px; max-height: calc(100vh - 120px); overflow: auto; }
@@ -667,12 +664,12 @@ a.rail-item:hover{text-decoration:none}
 .ai-notes p { margin: 0; }
 .ai-notes b { margin-right: 4px; }
 .ai-settings .stack > p { margin: 0; }
-.ai-note { display: grid; gap: 2px; margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: .9rem; }
+.ai-note { display: grid; gap: 2px; margin: 8px 0; padding: 10px 12px; background: var(--accent-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: .9rem; }
 .ai-note b { font-size: .76rem; color: var(--accent); }
 ul.feedback-list { gap: 10px; }
 .feedback-item { display: grid; gap: 6px; }
 .feedback-item header .row { gap: 10px; flex-wrap: nowrap; }
-.feedback-item.unread { border-left: 4px solid var(--accent); }
+.feedback-item.unread { border-color: var(--accent); }
 .feedback-item.unread .feedback-text { font-weight: 600; }
 .feedback-q, .feedback-text { margin: 0; }
 .feedback-item .small-btn { justify-self: start; min-height: 0; padding: 4px 12px; font-size: .84rem; }

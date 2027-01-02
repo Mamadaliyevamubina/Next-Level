@@ -19,7 +19,7 @@ export function RatingButton({ me }) {
 }
 
 // What to do next to move up, in one sentence.
-function next(me) {
+export function next(me) {
   if (me.points === 0) return 'You have no points this week yet. Your first right answer puts you in the race.';
   if (me.go === 'down') return `You are in the part that goes down. Get ${me.points < me.rules.stay ? `${count(me.rules.stay - me.points, 'more point')}` : 'more points'} to stay in ${me.league_name}.`;
   if (me.ahead) return `${count(me.ahead.points - me.points + 1, 'point')} to pass ${me.ahead.name}.${me.go === 'up' ? ' You are in the part that goes up: stay there.' : ''}`;

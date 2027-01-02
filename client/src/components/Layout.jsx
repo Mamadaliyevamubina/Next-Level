@@ -47,12 +47,14 @@ function courseInfo(course, user) {
 }
 
 
+// Phones: the bar at the bottom has the start page, these pages, and the whole menu under "More".
+const BOTTOM = { student: ['/practise', '/revise', '/assignments'], teacher: ['/classes', '/teacher/assignments', '/teacher/statistics'], young: ['/assignments', '/class-tests'] };
+
 // The menu on the left, in groups. `c` is the colour of the icon (see theme.css).
 function menuGroups(user, hasChat, hasGroup) {
   const chat = hasChat ? [{ to: '/chat', icon: 'chat', c: 'teal', label: 'Class chat', badge: 'chat' }] : [];
   if (isYoung(user)) {
     return [['My class', [
-      { to: '/', icon: 'school', c: 'violet', label: 'Computer Science', end: true },
       { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
       { to: '/class-tests', icon: 'check', c: 'green', label: 'Tests', also: /^\/class-test\// },
     ]]];
@@ -60,7 +62,7 @@ function menuGroups(user, hasChat, hasGroup) {
   if (isStudent(user)) {
     return [
       ['Study', [
-        { to: '/', icon: 'target', c: 'violet', label: 'Practise', end: true, also: /^\/(paper|question|practise)/ },
+        { to: '/practise', icon: 'target', c: 'violet', label: 'Practise', also: /^\/(paper|question)/ },
         { to: '/tools', icon: 'clock', c: 'teal', label: 'Practice tools', also: /^\/test\// },
         { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|my-notes|flashcards)/ },
         { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
@@ -68,23 +70,23 @@ function menuGroups(user, hasChat, hasGroup) {
       ['My class', [
         ...chat,
         { to: '/assignments', icon: 'list', c: 'sky', label: 'Assignments', badge: 'assignments' },
-        { to: '/class-tests', icon: 'check', c: 'slate', label: 'Tests', also: /^\/class-test\// },
-        { to: '/competition', icon: 'school', c: 'green', label: 'Competition', badge: 'place' },
+        { to: '/class-tests', icon: 'check', c: 'green', label: 'Tests', also: /^\/class-test\// },
+        { to: '/competition', icon: 'school', c: 'amber', label: 'Competition', badge: 'place' },
         { to: '/competition?tab=duels', icon: 'flame', c: 'orange', label: 'Duels', badge: 'duels' },
         { to: '/online', icon: 'users', c: 'teal', label: 'Who is online', badge: 'online' },
       ]],
       ['My work', [
         { to: '/profile', icon: 'user', c: 'violet', label: 'My profile', end: true, badge: 'picture' },
         { to: '/progress', icon: 'chart', c: 'orange', label: 'My progress' },
-        { to: '/bookmarks', icon: 'star', c: 'slate', label: 'Saved questions' },
+        { to: '/bookmarks', icon: 'star', c: 'pink', label: 'Saved questions' },
       ]],
     ];
   }
   return [
     ['Teaching', [
-      { to: '/classes', icon: 'users', c: 'violet', label: 'My classes', also: /^\/$/ },
+      { to: '/classes', icon: 'users', c: 'violet', label: 'My classes', short: 'Classes' },
       { to: '/teacher/assignments', icon: 'list', c: 'sky', label: 'Assignments' },
-      { to: '/quiz', icon: 'star', c: 'orange', label: 'Live quiz' },
+      { to: '/quiz', icon: 'play', c: 'pink', label: 'Live quiz' },
       { to: '/tests', icon: 'check', c: 'green', label: 'Tests' },
       ...chat,
     ]],
@@ -95,13 +97,13 @@ function menuGroups(user, hasChat, hasGroup) {
       { to: '/teacher/statistics', icon: 'chart', c: 'orange', label: 'Statistics', badge: 'feedback', also: /^\/teacher\/feedback/ },
     ]],
     ['Library', [
-      { to: '/practice', icon: 'layers', c: 'pink', label: 'Question bank', also: /^\/(paper|question)\// },
+      { to: '/practice', icon: 'layers', c: 'violet', label: 'Question bank', also: /^\/(paper|question)\// },
       { to: '/tools', icon: 'clock', c: 'teal', label: 'Practice tools', also: /^\/test\// },
       { to: '/past-papers', icon: 'file', c: 'rose', label: 'Past papers' },
       { to: '/revise', icon: 'book', c: 'blue', label: 'Revise', also: /^\/(notes|my-notes|flashcards)/ },
-      { to: '/competition', icon: 'school', c: 'green', label: 'Competition' },
+      { to: '/competition', icon: 'school', c: 'amber', label: 'Competition' },
     ]],
-    ...(hasGroup ? [['My own study', [{ to: '/physics-group', icon: 'book', c: 'violet', label: 'AS Physics group', badge: 'group' }]]] : []),
+    ...(hasGroup ? [['My own study', [{ to: '/physics-group', icon: 'flask', c: 'teal', label: 'AS Physics group', badge: 'group' }]]] : []),
     ...(isAdmin(user) ? [['School', [
       { to: '/admin', icon: 'shield', c: 'slate', label: 'Admin', end: true },
       ...(user.role === 'super_admin' ? [{ to: '/admin/requests', icon: 'chat', c: 'blue', label: 'Website requests' }, { to: '/admin/ai', icon: 'target', c: 'violet', label: 'AI settings' }] : []),
@@ -249,22 +251,21 @@ export default function Layout({ limited = false }) {
   const laterTour = () => { localStorage.setItem(`nl-tour-${user.id}`, day); setTour('done'); };
   const menu = menuGroups(user, badges.hasChat, badges.hasGroup);
   const waiting = approved && isStudent(user) && !young && waitsForHomework(pathname, search);
-  const shut = (p) => badges.homework?.length > 0 && ['/', '/tools', '/past-papers', '/bookmarks'].includes(p.to);
+  const shut = (p) => badges.homework?.length > 0 && ['/practise', '/tools', '/past-papers', '/bookmarks'].includes(p.to);
   const badgeFor = (p) => {
     if (p.badge === 'picture') return noPicture ? '!' : null;
     if (p.badge === 'place') return arena && badges.place ? ordinal(badges.place) : null;
     return p.badge ? badges[p.badge] || null : null;
   };
 
+  const launch = !limited && pathname === '/'; // the start page has tiles in place of the menu
+  const pages = menu.flatMap(([, items]) => items).map((p) => ({ ...p, locked: shut(p), count: badgeFor(p), quiet: ['place', 'online'].includes(p.badge) }));
+
   return (
-    <div className={`sk${limited ? ' limited' : ''}${navOpen ? ' nav-open' : ''}${focus.on ? ' focus' : ''}`}>
+    <div className={`sk${launch ? ' launch' : ''}${limited ? ' limited' : ''}${navOpen ? ' nav-open' : ''}${focus.on ? ' focus' : ''}`}>
       {focus.on && <FocusBar focus={focus} />}
       <header className="sk-top">
-        {!limited && (
-          <button type="button" className="icon-btn sk-burger" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}>
-            <Icon name={navOpen ? 'x' : 'menu'} />
-          </button>
-        )}
+        {!limited && <Link to="/" className="icon-btn sk-home" aria-label="Home" title="Home"><Icon name="home" size={21} /></Link>}
         <Link to="/" className="sk-logo" title="Next Level"><Logo sub="Dombit International School" /></Link>
         {!limited && <FocusButton focus={focus} />}
         {arena && <RatingButton me={arena} />}
@@ -312,13 +313,23 @@ export default function Layout({ limited = false }) {
             {approved && isStudent(user) && <QuizNow often={young} />}
             {askPicture && <NoPicture />}
             {waiting && !badges.homework ? <p className="muted">Loading…</p>
-              : waiting && badges.homework.length ? <HomeworkFirst list={badges.homework} /> : <Outlet context={badges} />}
+              : waiting && badges.homework.length ? <HomeworkFirst list={badges.homework} /> : <Outlet context={{ ...badges, pages }} />}
           </main>
           <footer className="foot muted small">
             Next Level · Dombit International School · {courseInfo(user.subject_name || '', user).full}
           </footer>
         </div>
       </div>
+      {!limited && !focus.on && (
+        <nav className="sk-bottom" aria-label="Main pages">
+          {[{ to: '/', icon: 'home', label: 'Home', end: true }, ...BOTTOM[young ? 'young' : isStudent(user) ? 'student' : 'teacher'].map((to) => pages.find((p) => p.to === to))].map((p) => (
+            <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => (isActive || p.also?.test(pathname) ? 'on' : '')}>
+              <Icon name={p.icon} size={21} /><span>{p.short || p.label}</span>{p.count && <span className="side-badge alert">{p.count}</span>}
+            </NavLink>
+          ))}
+          <button type="button" className="bare" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}><Icon name={navOpen ? 'x' : 'menu'} size={21} /><span>More</span></button>
+        </nav>
+      )}
     </div>
   );
 }

@@ -147,7 +147,7 @@ export async function load(src) {
   });
 }
 
-const FONT = 'Inter, system-ui, sans-serif';
+const FONT = 'system-ui, sans-serif';
 async function paint(drawing, width) {
   const scale = width / WIDE;
   const canvas = document.createElement('canvas');

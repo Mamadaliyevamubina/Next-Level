@@ -77,7 +77,7 @@ function Today({ d }) {
         <Bar value={d.today / d.goal} label={`${d.today} of ${d.goal}`} />
         <small className="muted">{done ? 'Well done. Anything more is extra.' : d.today < d.day_needs ? `${count(d.day_needs - d.today, 'more question')} and today counts for your days in a row.` : 'Today counts. Keep going to reach your goal.'}</small>
       </div>
-      <Link to="/" className="btn primary">Practise</Link>
+      <Link to="/practise" className="btn primary">Practise</Link>
       {d.redo.count > 0 && <Link to={`/question/${d.redo.next}`} className="btn">Put a mistake right ({d.redo.count})</Link>}
     </section>
   );
@@ -175,7 +175,7 @@ export default function Profile() {
             <ul className="plain pinned">
               {d.subjects.slice(0, 6).map((s) => (
                 <li key={s.id}>
-                  <b><Dot name={s.name} /> {d.own ? <Link to={`/?subject=${encodeURIComponent(s.name)}`}>{shortSubject(s.name)}</Link> : shortSubject(s.name)}</b>
+                  <b><Dot name={s.name} /> {d.own ? <Link to={`/practise?subject=${encodeURIComponent(s.name)}`}>{shortSubject(s.name)}</Link> : shortSubject(s.name)}</b>
                   <span className="muted small">{count(s.points, 'point')} · {count(s.answered, 'question')} answered · {s.full} right first time</span>
                 </li>
               ))}

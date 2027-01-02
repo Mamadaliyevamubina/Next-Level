@@ -181,14 +181,14 @@ function Exam({ data, reload }) {
                 <div className="q-tools"><CalculatorButton label={q.exam_label} /><span className="muted small">{q.exam_label} · Q{q.label}</span></div>
               </header>
               <QuestionContext q={q} />
-              <QuestionPart q={q} />
+              <QuestionPart q={q} buttons />
               <MarksTag marks={q.marks} />
               <div className="answer">
                 <span className="row spread small">
                   <span className="muted">Your answer</span>
                   <span className="muted" aria-live="polite">{st === 'saving' ? 'Saving…' : st === 'saved' ? 'Saved' : st === 'typing' ? '' : st || ''}</span>
                 </span>
-                {isChoice(q) ? <Choice value={answers[q.id]} onChange={(l) => change(q.id, answers[q.id] === l ? '' : l)} disabled={handing || left <= 0} /> : boxesOf(q) ? (
+                {isChoice(q) ? <Choice q={q} value={answers[q.id]} onChange={(l) => change(q.id, answers[q.id] === l ? '' : l)} disabled={handing || left <= 0} /> : boxesOf(q) ? (
                   <NumericAnswer boxes={boxesOf(q)} value={answers[q.id]} onChange={(text) => change(q.id, text)} onBlur={() => timers.current[q.id] && saveOne(q.id)} disabled={handing || left <= 0} prompt={q.prompt} />
                 ) : canDraw(q) ? (
                   <DrawAnswer q={q} value={answers[q.id]} onChange={(text) => change(q.id, text)} onBlur={() => timers.current[q.id] && saveOne(q.id)} disabled={handing || left <= 0} rows={Math.min(12, 3 + q.marks)} />

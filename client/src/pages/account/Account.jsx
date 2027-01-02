@@ -207,7 +207,7 @@ function Appearance() {
         </div>
       </div>
       <Choice label="Text size" value={s.fontSize} onChange={(fontSize) => update({ fontSize })} options={[['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]} />
-      <Choice label="Font" value={s.font} onChange={(font) => update({ font })} options={[['inter', 'Inter (school)'], ['readable', 'Extra readable']]} />
+      <Choice label="Font" value={s.font} onChange={(font) => update({ font })} options={[['inter', 'Normal'], ['readable', 'Extra readable']]} />
       <Toggle label="Compact layout" hint="less spacing, more on screen" checked={s.compact} onChange={(compact) => update({ compact })} />
       <Toggle label="Reduce motion" hint="turn off animations" checked={s.reduceMotion} onChange={(reduceMotion) => update({ reduceMotion })} />
       {error && <p className="error">{error}</p>}

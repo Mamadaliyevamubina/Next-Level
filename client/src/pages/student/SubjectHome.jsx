@@ -5,7 +5,6 @@ import { useAuth } from '../../lib/auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import HomeworkFirst from '../../components/HomeworkFirst.jsx';
 import PageBar from '../../components/PageBar.jsx';
-import Standing from '../../components/Standing.jsx';
 import { groupPapers, lastSubject, rememberSubject, shortPaper, shortSubject } from '../../lib/subjects.js';
 import { pct } from '../../lib/studentPoints.js';
 import { waysToRevise } from '../../components/NextSteps.jsx';
@@ -38,10 +37,10 @@ function Continue({ papers }) {
       <span className="lrow-side"><b>Next</b></span>
       <div className="lrow-card now">
         <span className="lrow-text">
-          <b>Continue</b>{shortPaper(last.paper_label)}{last.subtopic ? ` · ${last.subtopic}` : ''}
+          <b>Carry on</b>{shortPaper(last.paper_label)}{last.subtopic ? ` · ${last.subtopic}` : ''}
           <small role={problem ? 'alert' : undefined}>{problem || 'You stopped here last time'}</small>
         </span>
-        <button type="button" className="btn primary" onClick={go}>Continue</button>
+        <button type="button" className="btn primary" onClick={go}>Carry on</button>
       </div>
     </li>
   );
@@ -77,7 +76,7 @@ function MyClass({ user, groups, plain }) {
           <tbody>
             {user.subjects.map((s) => (
               <tr key={s.subject_id}>
-                <td>{groups.some((g) => g.name === s.name) ? <Link to={`/?subject=${encodeURIComponent(s.name)}`}>{shortSubject(s.name)}</Link>
+                <td>{groups.some((g) => g.name === s.name) ? <Link to={`/practise?subject=${encodeURIComponent(s.name)}`}>{shortSubject(s.name)}</Link>
                   : plain ? shortSubject(s.name) : <>{shortSubject(s.name)}<br /><span className="muted small">No questions here yet</span></>}</td>
                 <td>{s.teacher_name || 'No teacher yet'}</td>
               </tr>
@@ -89,11 +88,11 @@ function MyClass({ user, groups, plain }) {
   );
 }
 
-// A student's start page: the papers of the subject chosen at the top.
+// Practise: the papers of the subject chosen at the top.
 export default function SubjectHome() {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  const { arena, homework } = useOutletContext() || {};
+  const { homework } = useOutletContext() || {};
   const papers = usePapers(`${user.id}:${user.status}:${user.subject_name}`);
   const groups = groupPapers(papers);
   const wanted = params.get('subject') || lastSubject();
@@ -107,7 +106,6 @@ export default function SubjectHome() {
       <div className="board">
         <PageBar title="Practise" />
         <HomeworkFirst list={homework} />
-        {arena && user.settings.showRating !== false && <Standing me={arena} />}
         <MyClass user={user} groups={[]} plain />
       </div>
     );
@@ -120,8 +118,7 @@ export default function SubjectHome() {
   return (
     <div className="board">
       <PageBar title="Practise" label="My subjects"
-        tabs={groups.map((g) => ({ to: `/?subject=${encodeURIComponent(g.name)}`, label: shortSubject(g.name), on: g === subject }))} />
-      {arena && user.settings.showRating !== false && <Standing me={arena} />}
+        tabs={groups.map((g) => ({ to: `/practise?subject=${encodeURIComponent(g.name)}`, label: shortSubject(g.name), on: g === subject }))} />
       <ul className="plain lrows panel">
         <Continue key={subject.name} papers={subject.papers} />
         <ReviseFirst subjectId={subject.papers[0].subject_id} />

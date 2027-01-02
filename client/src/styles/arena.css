@@ -10,7 +10,7 @@
 .rating-button:hover { background: var(--surface2); text-decoration: none; }
 .rating-button .rise, .rating-button .fall { font-size: .82rem; }
 
-.arena { max-width: 980px; }
+.arena { max-width: none; }
 .arena h2 { font-size: 1.02rem; }
 .my-standing { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .my-standing .grow { flex: 1 1 250px; }
@@ -62,7 +62,7 @@ ul.trophy-list { display: flex; flex-wrap: wrap; gap: 12px 26px; }
 .rating-graph .dot { fill: var(--c-blue); stroke: var(--surface); stroke-width: 2; }
 .profile-rating ul.rating-subjects { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 8px; }
 
-.duel-bar { position: sticky; top: 60px; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.duel-bar { position: sticky; top: var(--top); z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); }
 .duel-bar .icon { color: var(--c-orange); }
 .duel-clock { font-size: 1.15rem; font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
 .duel-bar.hurry .duel-clock { color: var(--bad); }

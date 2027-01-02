@@ -22,8 +22,7 @@ function Decks() {
   return (
     <div className="revise">
       <header className="revise-head">
-        <p className="eyebrow">Flashcards</p>
-        <h1>Learn it, then keep it</h1>
+        <h1>Flashcards</h1>
         <p className="muted">Cards you know come back later; cards you miss come back first. A few minutes a day works better than one long session.</p>
       </header>
       {[...bySubject.entries()].map(([id, list]) => {
