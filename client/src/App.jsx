@@ -55,10 +55,9 @@ const Chat = lazy(() => import('./pages/account/Chat.jsx'));
 const AiFeedback = lazy(() => import('./pages/teacher/AiFeedback.jsx'));
 const PhysicsGroup = lazy(() => import('./pages/teacher/PhysicsGroup.jsx'));
 const Statistics = lazy(() => import('./pages/teacher/Statistics.jsx'));
-const statisticsPage = (name) => lazy(() => import('./pages/teacher/Statistics.jsx').then((m) => ({ default: m[name] })));
-const ClassStatistics = statisticsPage('ClassStatistics');
-const StudentStatistics = statisticsPage('StudentStatistics');
-const AssignmentSquares = statisticsPage('AssignmentSquares');
+const AssignmentSquares = lazy(() => import('./pages/teacher/Statistics.jsx').then((m) => ({ default: m.AssignmentSquares })));
+const ClassStatistics = lazy(() => import('./pages/teacher/ClassStatistics.jsx').then((m) => ({ default: m.ClassStatistics })));
+const StudentStatistics = lazy(() => import('./pages/teacher/ClassStatistics.jsx').then((m) => ({ default: m.StudentStatistics })));
 
 // Any page that needs an account sends visitors to log in, then back to that page.
 function LoginFirst() {

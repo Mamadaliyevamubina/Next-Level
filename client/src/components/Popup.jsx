@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import Icon from './Icon.jsx';
 
 // The window in the middle of the screen, with the page dimmed behind it. Closes with its buttons, Escape or a tap outside.
-export default function Popup({ art, title, text, onClose, actions, children }) {
+export default function Popup({ art, title, text, onClose, actions, ok = 'Got it', children }) {
   const dialog = useRef(null);
   useEffect(() => { if (!dialog.current.open) dialog.current.showModal(); }, []);
   const close = () => dialog.current.close();
@@ -16,7 +16,7 @@ export default function Popup({ art, title, text, onClose, actions, children }) 
           {text && <p>{text}</p>}
         </header>
         <div className="popup-body">{children}</div>
-        <footer>{actions}<button type="button" className="btn primary" onClick={close} autoFocus>Got it</button></footer>
+        <footer>{actions}<button type="button" className={`btn${ok === 'Got it' ? ' primary' : ''}`} onClick={close} autoFocus={ok === 'Got it'}>{ok}</button></footer>
       </div>
     </dialog>
   );

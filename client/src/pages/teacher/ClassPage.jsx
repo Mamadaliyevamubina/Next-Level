@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import PageBar from '../../components/PageBar.jsx';
+import { classLink } from './Statistics.jsx';
 import { classPath, useMyClasses } from '../../lib/myClasses.js';
 
 // When the student last opened Next Level, in words.
@@ -83,7 +84,8 @@ export default function ClassPage({ first }) {
           <section key={subject.id} className="stack" aria-label={subject.name}>
             <div className="row spread">
               <h2>{subject.name}</h2>
-              <span className="badge">{list.length} student{list.length === 1 ? '' : 's'}</span>
+              <div className="row"><span className="badge">{list.length} student{list.length === 1 ? '' : 's'}</span>
+                {list.length > 0 && <Link className="btn sm" to={classLink({ class_name: cls.name, subject_id: subject.id })}>Statistics<span className="visually-hidden"> of {subject.name}</span></Link>}</div>
             </div>
             {list.length === 0 ? <p className="muted">No students have joined yet.</p> : (
               <div className="table-wrap"><table className="sk-results">

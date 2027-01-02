@@ -9,11 +9,12 @@ const unique = (list) => [...new Set(list)];
 const flip = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 // Subject → paper → topics, years and version, then how many. The site chooses that many questions.
+// start: a paper and topics that are already chosen, { paper, topics }.
 // onPick(questions, name, old) adds them; old holds the ids of the set they replace.
-export default function TopicPicker({ papers, picked, onPick }) {
+export default function TopicPicker({ papers, picked, onPick, start }) {
   const [subject, setSubject] = useState('');
-  const [paper, setPaper] = useState('');
-  const [topics, setTopics] = useState([]); // none = all
+  const [paper, setPaper] = useState(start?.paper || '');
+  const [topics, setTopics] = useState(start?.topics || []); // none = all
   const [years, setYears] = useState([]);
   const [version, setVersion] = useState('');
   const [count, setCount] = useState('20');
@@ -23,7 +24,7 @@ export default function TopicPicker({ papers, picked, onPick }) {
 
   const list = (papers || []).filter((p) => p.questions > 0);
   const subjects = unique(list.map((p) => p.subject_name));
-  const subjectNow = subject || (subjects.length === 1 ? subjects[0] : '');
+  const subjectNow = subject || (paper && list.find((p) => String(p.number) === paper)?.subject_name) || (subjects.length === 1 ? subjects[0] : '');
   const ofSubject = list.filter((p) => p.subject_name === subjectNow);
   const paperNow = ofSubject.find((p) => String(p.number) === paper);
 
