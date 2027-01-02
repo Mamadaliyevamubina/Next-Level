@@ -7,7 +7,7 @@ const STUDENT = {
   '/past-papers': 'Real Cambridge papers by year, with their mark schemes.',
   '/chat': 'Talk with your class. Double-click a message to reply, or right-click it to react. On a phone, tap it. Your teachers are in this chat too.',
   '/assignments': 'Homework from your teachers. A red number means something is waiting. Homework comes first: some pages open only after you hand it in.',
-  '/competition': 'Every mark gives you points. The best go up a league every Sunday night. Your rating shows how strong you are.',
+  '/competition': 'Every mark gives you points. The best go up a league every Sunday night. Your rating shows how strong you are. “My points” shows where each point came from.',
   '/competition?tab=duels': 'Ask another student for a duel: the same five questions for both, ten minutes each. The higher score wins.',
   '/online': 'See who is here now and who is solving.',
   '/profile': 'Your level, your days in a row and your awards. Add a picture, so that your class knows who you are.',
@@ -17,6 +17,7 @@ const STUDENT = {
 const TEACHER = {
   '/classes': 'Your classes. Open one to see its subjects and students.',
   '/teacher/assignments': 'Set homework: choose the subject, the years and the topics, and how many questions you want. The AI marks it, and you can check and change every mark.',
+  '/quiz': 'Play a quiz with the whole class: you show the questions on the big screen, and students answer on their own device.',
   '/chat': 'One chat for each class. Messages about your subject are marked, and you can pin, delete or mute. You can also close the chat.',
   '/teacher': 'All your students. Open one to see their answers, or to give them a new PIN.',
   '/competition?tab=duels': 'Who asked whom for a duel, in which subject, and how it ended. Students are not told that you see this.',

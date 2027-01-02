@@ -41,8 +41,6 @@
 .rank-zone.up { color: var(--ok); border-color: currentColor; } .rank-zone.down { color: var(--bad); border-color: currentColor; }
 .duel-subjects { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .duel-find input { width: 200px; }
-.comp-rules summary { cursor: pointer; width: max-content; color: var(--ink2); }
-.comp-rules ul { max-width: 75ch; display: grid; gap: 5px; padding-left: 20px; }
 
 .trophy { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--here); color: #2a1e00; }
 .trophy.empty { background: none; border: 2px dashed var(--line-strong); color: var(--ink2); }
@@ -51,7 +49,7 @@
 .award-list + section, .arena section + section { margin-top: 18px; }
 .gain.race-line { border-left-color: var(--line-strong); }
 .gain.race-line .icon { color: inherit; }
-.comp-rules, .arena .live-note { margin-left: 0; }
+.arena .live-note { margin-left: 0; }
 ul.trophy-list { display: flex; flex-wrap: wrap; gap: 12px 26px; }
 .trophy-list li { display: flex; align-items: center; gap: 10px; }
 .trophy-list li > span:last-child { display: grid; text-align: left; }
@@ -99,3 +97,16 @@ ul.trophy-list { display: flex; flex-wrap: wrap; gap: 12px 26px; }
 .watch-row .rank-name > span { white-space: normal; }
 .watch-state { display: grid; flex: none; text-align: right; font-size: .9rem; }
 @media (max-width: 640px) { .watch-state { flex-basis: 100%; padding-left: 62px; text-align: left; } }
+
+/* Where the points came from, and the rules. */
+.why h2, .rules h2 { margin: 0 0 6px; }
+.why-list, .rules ul { max-width: 75ch; display: grid; gap: 5px; margin: 0 0 12px; padding-left: 20px; }
+.why-table tfoot th, .why-table tfoot td { border-top: 2px solid var(--line-strong); font-weight: 700; color: var(--ink); }
+.why-log { display: grid; }
+.why-log li { display: flex; gap: 14px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.why-log li > b { flex: none; width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+.why-log small { display: block; }
+.why, .rules { margin-top: 10px; }
+.rules .table-wrap { max-width: 75ch; margin-bottom: 12px; }
+@media (max-width: 620px) { .why-table .day { display: none; } }
+ .rules .sk-results th, .rules .sk-results td { white-space: normal; }

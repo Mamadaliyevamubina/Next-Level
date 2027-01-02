@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { day } from '../../lib/catalog.js';
+import WhyPlace from '../../components/WhyPlace.jsx';
 import Meter from '../../components/Meter.jsx';
 import { PERIODS } from '../account/Competition.jsx';
 import { STATISTICS } from './Statistics.jsx';
@@ -53,10 +54,11 @@ export default function CompetitionStudent() {
                 ))}
               </tbody>
             </table></div>
-            <p className="muted small">Only the first try counts. Solved means full marks. Answers the students marked themselves on drawings are left out, as in the competition.</p>
+            <p className="muted small">Only the first try counts. Solved means full marks. Left out, as in the competition: marks students gave themselves, and answers sent within 5 seconds of the one before.</p>
           </>
         )}
       </section>
+      <section className="card"><WhyPlace id={id} /></section>
     </div>
   );
 }

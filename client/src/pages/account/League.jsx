@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useLive } from '../../lib/live.js';
 import { isStudent, isTeacher, useAuth } from '../../lib/auth.jsx';
-import { AWARDS, LEAGUES, TITLE_NAMES, count, signed, timeLeft } from '../../lib/arena.js';
+import { AWARDS, LEAGUES, count, signed, timeLeft } from '../../lib/arena.js';
 import { ordinal } from '../../lib/format.js';
 import Avatar from '../../components/Avatar.jsx';
 import Icon from '../../components/Icon.jsx';
@@ -11,10 +11,12 @@ import Standing from '../../components/Standing.jsx';
 import { Shield, Title } from '../../components/Rank.jsx';
 import Solved from './Competition.jsx';
 import Duels from './Duels.jsx';
+import Rules from './Rules.jsx';
+import WhyPlace from '../../components/WhyPlace.jsx';
 import TeacherDuels from '../teacher/TeacherDuels.jsx';
 
 // The competition: the weekly leagues, the other tables, duels, awards, and who solved the most (Competition.jsx).
-const TABS = [['league', 'League'], ['rating', 'Rating'], ['duels', 'Duels'], ['awards', 'Awards'], ['solved', 'Solved and accuracy']];
+const TABS = [['league', 'League'], ['why', 'My points'], ['rating', 'Rating'], ['duels', 'Duels'], ['awards', 'Awards'], ['solved', 'Solved and accuracy'], ['rules', 'Rules']];
 const BOARDS = [['rating', 'Rating', 'rating'], ['climb', 'Climbers this week', 'rating won'], ['streak', 'Days in a row', 'days'], ['fixer', 'Mistakes put right', 'put right'], ['duels', 'Duels won', 'won'], ['awards', 'Awards', 'awards']];
 
 const Wait = ({ error }) => (error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>);
@@ -116,7 +118,7 @@ function World() {
           </button>
         ))}
       </nav>
-      <p className="muted small">The week ends in {timeLeft(d.ends)}. {d.league < 5 && `The top quarter with ${d.rules.up} points or more goes up. `}{d.league > 0 && `The last quarter, and everybody under ${d.rules.stay} points, goes down.`}</p>
+      <p className="muted small">The week ends in {timeLeft(d.ends)}. {d.league < 5 && `The top quarter with ${d.rules.up} points or more goes up. `}{d.league > 0 && `The last quarter, and everybody under ${d.rules.stay} points, goes down.`} Equal points share a place. <Link to="/competition?tab=rules">How you get points</Link></p>
       {d.players.length === 0 ? <p className="muted">Nobody is in this league yet. Be the first.</p> : (
         <ol className="plain rank-list">
           {d.players.map((p, i) => {
@@ -190,41 +192,26 @@ function Awards() {
   );
 }
 
-const Rules = ({ r }) => (
-  <details className="small comp-rules">
-    <summary>How does the ranking work?</summary>
-    <ul>
-      <li><b>Two things to win.</b> The rating shows how strong you are. The league shows who worked the most this week.</li>
-      <li><b>Rating.</b> Everybody starts at 1000. A right answer to a hard question gives a lot; a wrong answer to an easy one costs a lot. Only your first try counts. A new rating has a “?” until ten answers.</li>
-      <li><b>Rank.</b> Your place when all students are put in order of rating. You get one after ten answers.</li>
-      <li><b>A mistake is not the end.</b> Put it right on another day and you get half of the lost rating back.</li>
-      <li><b>League.</b> Every mark is a point, up to {r?.day ?? 100} points a day, and a won duel gives 10. Your place in the league goes by these points, not by the rating. Points start again every Monday. The top goes up, the last go down.</li>
-      <li><b>Your class.</b> “My class” shows the same points among your classmates, and “Class against class” compares the classes by points for each student.</li>
-      <li><b>Duels.</b> The winner takes rating from the loser, and beating a stronger student gives more. The first {r?.count ?? 2} duels a day with the same student count; the rest are friendly.</li>
-      <li><b>Titles.</b> {(r?.titles || []).map(([from, t]) => `${TITLE_NAMES[t]} (${t}) from ${from}`).join(', ')}. You need 30 rated answers, and you keep the title.</li>
-      <li><b>Fair play.</b> Right answers sent within 5 seconds of each other, and marks you gave yourself, do not count.</li>
-    </ul>
-  </details>
-);
-
 export default function CompetitionHome() {
   const { user } = useAuth();
   const student = isStudent(user);
   const badges = useOutletContext() || {};
   const [params] = useSearchParams();
-  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'league';
+  const tabs = TABS.filter(([k]) => k !== 'why' || student);
+  const tab = tabs.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'league';
   const me = badges.arena;
   return (
     <div className="board arena">
       <PageBar title="Competition" label="Competition"
-        tabs={TABS.map(([k, label]) => ({ to: k === 'league' ? '/competition' : `/competition?tab=${k}`, label, on: k === tab, badge: k === 'duels' ? me?.duels_waiting : 0 }))} />
-      {student && me && tab !== 'solved' && <Standing me={me} link={false} />}
-      {tab !== 'solved' && (student || tab !== 'duels') && <Rules r={me?.rules} />}
+        tabs={tabs.map(([k, label]) => ({ to: k === 'league' ? '/competition' : `/competition?tab=${k}`, label, on: k === tab, badge: k === 'duels' ? me?.duels_waiting : 0 }))} />
+      {student && me && !['solved', 'rules'].includes(tab) && <Standing me={me} link={false} why={tab !== 'why'} />}
       {tab === 'league' && <League />}
       {tab === 'rating' && <Boards />}
       {tab === 'duels' && (student ? <Duels /> : <TeacherDuels />)}
       {tab === 'awards' && <Awards />}
       {tab === 'solved' && <Solved />}
+      {tab === 'why' && <WhyPlace />}
+      {tab === 'rules' && <Rules />}
     </div>
   );
 }
