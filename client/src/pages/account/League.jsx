@@ -119,11 +119,14 @@ function Awards() {
 
 const Rules = ({ r }) => (
   <details className="small comp-rules">
-    <summary>How does it work?</summary>
+    <summary>How does the ranking work?</summary>
     <ul>
+      <li><b>Two things to win.</b> The rating shows how strong you are. The league shows who worked the most this week.</li>
       <li><b>Rating.</b> Everybody starts at 1000. A right answer to a hard question gives a lot; a wrong answer to an easy one costs a lot. Only your first try counts. A new rating has a “?” until ten answers.</li>
+      <li><b>Rank.</b> Your place when all students are put in order of rating. You get one after ten answers.</li>
       <li><b>A mistake is not the end.</b> Put it right on another day and you get half of the lost rating back.</li>
-      <li><b>League.</b> Every mark is a point, up to {r?.day ?? 100} points a day, and a won duel gives 10. Points start again every Monday. The top goes up, the last go down.</li>
+      <li><b>League.</b> Every mark is a point, up to {r?.day ?? 100} points a day, and a won duel gives 10. Your place in the league goes by these points, not by the rating. Points start again every Monday. The top goes up, the last go down.</li>
+      <li><b>Duels.</b> The winner takes rating from the loser, and beating a stronger student gives more. The first {r?.count ?? 2} duels a day with the same student count; the rest are friendly.</li>
       <li><b>Titles.</b> {(r?.titles || []).map(([from, t]) => `${TITLE_NAMES[t]} (${t}) from ${from}`).join(', ')}. You need 30 rated answers, and you keep the title.</li>
       <li><b>Fair play.</b> Right answers sent within 5 seconds of each other, and marks you gave yourself, do not count.</li>
     </ul>
@@ -143,12 +146,12 @@ export default function CompetitionHome() {
       <PageBar title="Competition" label="Competition"
         tabs={tabs.map(([k, label]) => ({ to: k === 'league' ? '/competition' : `/competition?tab=${k}`, label, on: k === tab, badge: k === 'duels' ? me?.duels_waiting : 0 }))} />
       {student && me && tab !== 'solved' && <Standing me={me} link={false} />}
+      {tab !== 'solved' && <Rules r={me?.rules} />}
       {tab === 'league' && <League />}
       {tab === 'rating' && <Boards />}
       {tab === 'duels' && <Duels />}
       {tab === 'awards' && <Awards />}
       {tab === 'solved' && <Solved />}
-      {tab !== 'solved' && <Rules r={me?.rules} />}
     </div>
   );
 }
