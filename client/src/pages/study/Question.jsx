@@ -9,6 +9,8 @@ import ExaminerReport from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import Locked from '../../components/Locked.jsx';
 import Picture from '../../components/Picture.jsx';
+import DrawAnswer, { AnswerText, canDraw } from '../../components/DrawingBoard.jsx';
+import { answerBody } from '../../lib/drawing.js';
 import Choice, { isChoice, promptOf } from '../../components/Choice.jsx';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Gain from '../../components/Gain.jsx';
@@ -192,7 +194,7 @@ function QuestionView({ data, setData }) {
     setChecking(true);
     setError('');
     try {
-      const d = await api(`/questions/${q.id}/check`, { method: 'POST', body: { answer } });
+      const d = await api(`/questions/${q.id}/check`, { method: 'POST', body: await answerBody(answer) });
       localStorage.removeItem(draftKey(q.id));
       setData(await api(`/questions/${q.id}${list && !list.duel ? '?group=1' : ''}`).then((n) => (list ? { ...n, list } : n)).catch(() => ({ ...data, attempts: [d.attempt, ...attempts] })));
       setShownId(d.attempt.id);
@@ -219,6 +221,13 @@ function QuestionView({ data, setData }) {
     setHint(null);
     setTouchedScore(false);
   };
+
+  // The strip opens with this question in the middle. Only the strip moves, and only once: the page must not jump while an answer is written.
+  const stripRow = useRef(null);
+  useEffect(() => {
+    const row = stripRow.current; const now = row?.querySelector('.current');
+    if (now) row.scrollLeft += now.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - now.offsetWidth) / 2;
+  }, []);
 
   const toggleBookmark = async () => {
     setError('');
@@ -263,12 +272,12 @@ function QuestionView({ data, setData }) {
       </nav>
 
       {strip.length > 1 && (
-        <nav className="qstrip" aria-label={`Questions in ${list?.title || q.chapter_name}`}>
+        <nav className="qstrip" ref={stripRow} aria-label={`Questions in ${list?.title || q.chapter_name}`}>
           {strip.map((s, n) => {
             const status = s.awarded === null || s.awarded === undefined ? '' : s.awarded >= s.marks ? 'full' : s.awarded > 0 ? 'part' : 'none';
             return (
               <Link key={s.id} to={to(s.id)} className={`qpill ${status}${s.id === q.id ? ' current' : ''}`} aria-current={s.id === q.id ? 'true' : undefined}
-                title={`${s.exam_label} · Q${s.label} · ${s.marks} ${s.marks === 1 ? 'mark' : 'marks'}`} ref={s.id === q.id ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'center' }) : undefined}>
+                title={`${s.exam_label} · Q${s.label} · ${s.marks} ${s.marks === 1 ? 'mark' : 'marks'}`}>
                 {n + 1}
               </Link>
             );
@@ -304,6 +313,8 @@ function QuestionView({ data, setData }) {
       {(phase === 'checked' || phase === 'saved') && <Locked onRetry={retry} />}
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
+      ) : canDraw(q) ? (
+        <DrawAnswer q={q} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} note="(saved as a draft)" />
       ) : (
         <label className="answer">
           {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
@@ -436,7 +447,7 @@ function QuestionView({ data, setData }) {
                     <span><b>Try {attempts.length - i}</b>{i === attempts.length - 1 && ' (your score)'} <span className="muted small">{dayTime(a.created_at)}</span></span>
                     <ScoreBadge awarded={a.awarded} marks={a.marks} markedBy={a.marked_by} />
                   </summary>
-                  <pre className="past">{a.answer || '(no answer written)'}</pre>
+                  <AnswerText answer={a.answer} />
                   {a.ai_hint && <AiNotes text={a.ai_hint} />}
                 </details>
               </li>

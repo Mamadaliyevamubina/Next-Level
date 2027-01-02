@@ -1,3 +1,4 @@
+import { AnswerText } from '../../components/DrawingBoard.jsx';
 import { useEffect, useState } from 'react';
 import { day, dayTime } from '../../lib/catalog.js';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -125,7 +126,7 @@ export default function StudentDetail() {
                     {r.try_no > 1 && <span className="muted small">Try {r.try_no}, does not count</span>}
                     <ScoreBadge awarded={r.awarded} marks={r.marks} />
                   </summary>
-                  <pre className="past">{r.answer || '(no answer written)'}</pre>
+                  <AnswerText answer={r.answer} />
                   {r.ai_feedback && <p className="ai-note"><b>AI feedback</b>{r.ai_feedback}</p>}
                   <Link to={r.question_id.startsWith('up-') ? `/teacher/uploads/${r.question_id.split('-')[1]}` : `/question/${r.question_id}`} className="small"><Icon name="arrow" size={14} /> Open the question</Link>
                 </details>

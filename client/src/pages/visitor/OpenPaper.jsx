@@ -1,3 +1,4 @@
+import DrawAnswer, { canDraw } from '../../components/DrawingBoard.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { markNumbers } from '../../lib/numbers.js';
@@ -258,6 +259,8 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
 
       {choice ? <Choice value={answer} onChange={pick} disabled={phase === 'saved'} right={phase === 'saved' ? it.final_answer.trim() : undefined} /> : boxesOf(it) ? (
         <NumericAnswer boxes={boxesOf(it)} value={answer} onChange={setAnswer} disabled={phase !== 'answer'} prompt={it.prompt} />
+      ) : canDraw(it) ? (
+        <DrawAnswer q={it} value={answer} onChange={setAnswer} disabled={phase !== 'answer'} note="(saved as a draft)" />
       ) : (
         <label className="answer">
           {phase === 'answer' && <MarksHint marks={it.marks} type={it.answer_type} prompt={it.prompt} />}

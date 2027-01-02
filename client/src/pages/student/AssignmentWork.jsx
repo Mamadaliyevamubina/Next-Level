@@ -9,6 +9,8 @@ import Icon from '../../components/Icon.jsx';
 import Locked from '../../components/Locked.jsx';
 import ClockBar from '../../components/Clock.jsx';
 import StayGuard from '../../components/StayGuard.jsx';
+import DrawAnswer, { canDraw } from '../../components/DrawingBoard.jsx';
+import { answerBody } from '../../lib/drawing.js';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import Gain from '../../components/Gain.jsx';
 import AskWhy from '../../components/AskWhy.jsx';
@@ -272,7 +274,7 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
     setChecking(true);
     setError('');
     try {
-      const d = await api(`/assignments/${assignmentId}/questions/${q.id}/check`, { method: 'POST', body: { answer } });
+      const d = await api(`/assignments/${assignmentId}/questions/${q.id}/check`, { method: 'POST', body: await answerBody(answer) });
       localStorage.removeItem(draftKey(assignmentId, q.id));
       await onSaved(d.attempt);
       setTryNo(d.try_no);
@@ -319,6 +321,8 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
       {(phase === 'checked' || phase === 'saved') && <Locked reason={locked ? (disqualified ? 'left' : 'handed-in') : 'answered'} onRetry={q.on_paper ? null : retry} />}
       {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
+      ) : canDraw(q) ? (
+        <DrawAnswer q={q} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} note="(saved as a draft)" />
       ) : (
         <label className="answer">
           {phase === 'answer' && <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />}
@@ -341,10 +345,10 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
         <>
           <div className="row">
             <button type="button" className="primary" onClick={check} disabled={checking || (!q.on_paper && !answer.trim())}>
-              {checking ? 'Checking…' : q.on_paper ? 'I drew it on paper' : 'Submit'}
+              {checking ? 'Checking…' : q.on_paper && !answer.trim() ? 'I drew it on paper' : 'Submit'}
             </button>
             <span className="muted small">
-              {q.on_paper ? 'Draw it on paper first and give the sheet to your teacher, who marks it. Then press the button: you see the answer, and your drawing counts as done.'
+              {q.on_paper ? 'Draw it here, or on paper and give the sheet to your teacher. Your teacher marks it. After you press the button you see the answer.'
                 : choice ? 'Choose a letter, then press Submit. Your first try is your score.'
                   : boxes ? 'The number and the unit are checked at once. AI reads your working if the final answer is not right. Your first try is the score your teacher sees.'
                     : 'AI compares your answer with the mark scheme, gives you a score and shows you the answer. Your first try is the score your teacher sees. Do not write your name or other personal details.'}
