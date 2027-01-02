@@ -3,6 +3,15 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 26,
+    date: '3 January 2027',
+    items: [
+      ['list', 'Assignments by subject', 'Each subject has its own list and its own colour. With more than one subject, press a subject to see only that one.'],
+      ['palette', 'The subject comes first', 'When you make a quiz or a mock exam, you choose the subject once. The form takes its colour and shows only its papers.'],
+      ['book', 'Four sources for your own paper', 'Under “Upload a file”: the subject, the questions, the mark scheme, and the examiner report if you have it. Students read the examiners’ advice after they answer.'],
+    ],
+  },
+  {
     id: 25,
     date: '2 January 2027',
     items: [

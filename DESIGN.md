@@ -30,3 +30,7 @@ Not used: metro lines, purple cards, gradients, shadows on panels, coloured left
   and red the wrong one, always with a sentence as well as the colour.
 - Tests and mock papers show one question at a time, with the time and number answered at the top.
 - Note diagrams have a white background in both themes; labels must not touch a line (`tools/as-papers/diagrams.py`).
+
+### Subject colours
+
+Each subject has one colour (`--line-cs`, `--line-chem`, `--line-bio`, `--line-math`, `--line-phys`, `--line-biz`, `--line-econ`), found with `lineOf(name)`. The classes `subject-theme line-…` on a form or a list make that colour its theme: buttons, chosen things and the heading. Use it where a teacher works with one subject. The name of the subject is always written too, never the colour alone.

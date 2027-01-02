@@ -9,6 +9,7 @@ import { formatDate } from '../student/MyAssignments.jsx';
 import PastPaperPicker from '../../components/PastPaperPicker.jsx';
 import TopicPicker from '../../components/TopicPicker.jsx';
 import UploadQuestions from '../../components/UploadQuestions.jsx';
+import { lineOf } from '../../lib/subjects.js';
 import { TimeLimitInput, suggestedMinutes } from '../../components/Clock.jsx';
 
 // Teacher: every assignment they set, and a form to set a new one.
@@ -22,12 +23,19 @@ export default function TeacherAssignments() {
   const [creating, setCreating] = useState(start ? 'practice' : false);
   const cancel = () => { setCreating(false); if (params.size) setParams({}, { replace: true }); };
   const [error, setError] = useState('');
+  const [only, setOnly] = useState(''); // one subject, or all of them
 
   const load = () => api('/teacher/assignments').then((d) => setList(d.assignments)).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
 
   if (error) return <p className="error">{error}</p>;
   if (!list) return <p className="muted">Loading…</p>;
+
+  // One list for each subject. Work with questions of more than one subject has a list of its own.
+  const groups = new Map();
+  for (const a of list) { const name = a.subjects?.length === 1 ? a.subjects[0] : 'More than one subject'; groups.set(name, [...(groups.get(name) || []), a]); }
+  const names = [...groups.keys()].sort((a, b) => (a === 'More than one subject') - (b === 'More than one subject') || a.localeCompare(b));
+  const shown = groups.has(only) ? [only] : names;
 
   return (
     <div className="stack-lg">
@@ -61,8 +69,16 @@ export default function TeacherAssignments() {
       )}
       {creating && creating !== 'choose' && <NewAssignment kind={creating} start={start} onCancel={cancel} />}
 
-      <section className="card">
-        {list.length === 0 ? <p className="muted">No assignments yet. Press “Add exam” to set one.</p> : (
+      {list.length === 0 && <section className="card"><p className="muted">No assignments yet. Press “Add exam” to set one.</p></section>}
+      {names.length > 1 && (
+        <div className="chips small-chips subject-filter" role="group" aria-label="Subject">
+          <button type="button" className="btn" aria-pressed={!groups.has(only)} onClick={() => setOnly('')}>All <span className="small">{list.length}</span></button>
+          {names.map((name) => <button key={name} type="button" className={`btn subject-theme line-${lineOf(name)}${groups.get(name)[0].subjects?.length === 1 ? '' : ' mixed'}`} aria-pressed={only === name} onClick={() => setOnly(name)}><i className="subject-dot" /> {name} <span className="small">{groups.get(name).length}</span></button>)}
+        </div>
+      )}
+      {shown.map((name) => (
+        <section key={name} className={`card subject-list subject-theme line-${lineOf(name)}${groups.get(name)[0].subjects?.length === 1 ? '' : ' mixed'}`}>
+          <h2>{name} <span className="small">{groups.get(name).length}</span></h2>
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -71,7 +87,7 @@ export default function TeacherAssignments() {
                 </tr>
               </thead>
               <tbody>
-                {list.map((a) => (
+                {groups.get(name).map((a) => (
                   <tr key={a.id}>
                     <td><Link to={`/teacher/assignments/${a.id}`}><b>{a.title}</b></Link></td>
                     <td>{a.kind === 'mock'
@@ -88,15 +104,21 @@ export default function TeacherAssignments() {
               </tbody>
             </table>
           </div>
-        )}
-      </section>
+        </section>
+      ))}
     </div>
   );
 }
 
 function NewAssignment({ kind: startKind = 'practice', start, onCancel }) {
   const navigate = useNavigate();
-  const papers = usePapers();
+  const every = usePapers();
+  // The subject comes first: it sets the colour of the form, and every way to choose questions offers only that subject.
+  const subjects = useMemo(() => [...new Set((every || []).map((p) => p.subject_name))].sort(), [every]);
+  const given = start?.paper && every?.find((p) => String(p.number) === start.paper)?.subject_name;
+  const [chosen, setSubject] = useState('');
+  const subject = chosen || given || (subjects.length === 1 ? subjects[0] : '');
+  const papers = useMemo(() => every && every.filter((p) => p.subject_name === subject), [every, subject]);
   const [form, setForm] = useState({ title: '', instructions: '', due_at: '' });
   const [kind, setKind] = useState(startKind);
   // The time limit. A mock exam uses the suggestion until the teacher types their own; homework has none unless they do.
@@ -160,8 +182,8 @@ function NewAssignment({ kind: startKind = 'practice', start, onCancel }) {
   };
 
   return (
-    <form className="card stack" onSubmit={submit}>
-      <h2>{kind === 'mock' ? 'New mock exam' : 'New quiz'}</h2>
+    <form className={`card stack exam-form${subject ? ` subject-theme line-${lineOf(subject)}` : ''}`} onSubmit={submit}>
+      <h2>{kind === 'mock' ? 'New mock exam' : 'New quiz'}{subject && <span>{subject}</span>}</h2>
       <div className="seg" role="group" aria-label="Type">
         <button type="button" aria-pressed={kind === 'practice'} className={kind === 'practice' ? 'on' : ''} onClick={() => setKind('practice')}>Quiz</button>
         <button type="button" aria-pressed={kind === 'mock'} className={kind === 'mock' ? 'on' : ''} onClick={() => setKind('mock')}>Mock exam</button>
@@ -171,6 +193,14 @@ function NewAssignment({ kind: startKind = 'practice', start, onCancel }) {
           ? 'Sat like the real exam: timed, no mark scheme and no marking while it runs. Answers lock when time is up. The AI suggests a mark for each answer, you confirm or change it, then release the results.'
           : 'Students answer at their own pace, or against the clock if you set a time limit. The AI marker or the students mark each answer, and you can check it.'}
       </p>
+      {subjects.length > 1 && (
+        <fieldset className="pick">
+          <legend>Subject</legend>
+          <div className="chips small-chips">
+            {subjects.map((s) => <button key={s} type="button" className={`btn subject-theme line-${lineOf(s)}`} aria-pressed={subject === s} onClick={() => setSubject(s)}><i className="subject-dot" /> {s}</button>)}
+          </div>
+        </fieldset>
+      )}
       <div className="grid two">
         <label>Title<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={kind === 'mock' ? 'e.g. Paper 1 mock – March' : 'e.g. Week 5 – Networks quiz'} required /></label>
         {kind === 'mock' && (
@@ -193,10 +223,11 @@ function NewAssignment({ kind: startKind = 'practice', start, onCancel }) {
             <button key={key} type="button" aria-pressed={source === key} className={source === key ? 'on' : ''} onClick={() => setSource(key)}>{name}</button>
           ))}
         </div>
-        {source === 'topic' && <TopicPicker papers={papers} start={start} picked={picked} onPick={(questions, name, old) => addAll(questions, name, (q) => old.includes(q.id))} />}
-        {source === 'paper' && <PastPaperPicker papers={papers} onPick={(questions, e) => { addAll(questions, e.label, (q) => exam && q.exam_code === exam.code); setExam({ ...e, count: questions.length }); }} />}
-        {source === 'pick' && <QuestionPicker papers={papers} picked={picked} setPicked={setPicked} />}
-        {source === 'file' && <UploadQuestions onUse={(questions, name) => addAll(questions, name)} />}
+        {!subject && source !== 'file' && subjects.length > 1 && <p className="muted">Choose the subject first.</p>}
+        {subject && source === 'topic' && <TopicPicker key={subject} papers={papers} start={subject === given ? start : undefined} picked={picked} onPick={(questions, name, old) => addAll(questions, name, (q) => old.includes(q.id))} />}
+        {subject && source === 'paper' && <PastPaperPicker key={subject} papers={papers} onPick={(questions, e) => { addAll(questions, e.label, (q) => exam && q.exam_code === exam.code); setExam({ ...e, count: questions.length }); }} />}
+        {subject && source === 'pick' && <QuestionPicker key={subject} papers={papers} picked={picked} setPicked={setPicked} />}
+        {source === 'file' && <UploadQuestions subject={subject} onSubject={setSubject} onUse={(questions, name) => addAll(questions, name)} />}
         {exam?.choice && whole && <p className="careful">In the real exam students choose some of these questions. Here they get all of them, so take out the ones you do not want.</p>}
         <Chosen picked={picked} setPicked={setPicked} />
       </div>

@@ -5,13 +5,14 @@ import { day } from '../lib/catalog.js';
 import Icon from './Icon.jsx';
 import Markdown from './Markdown.jsx';
 import Picture from './Picture.jsx';
+import { ExaminerNote } from './ExaminerReport.jsx';
 import { askYes } from './Ask.jsx';
 
 const STATUS = { reading: ['AI is reading', ''], review: ['Check and approve', 'warn'], ready: ['Ready', 'ok'], failed: ['Not read', 'bad'] };
 const TYPES = [['text', 'Written answer'], ['multiple-choice', 'Multiple choice (A–D)'], ['calculation', 'Calculation'], ['code', 'Program code']];
 
-// Homework from the teacher's own file. onUse(questions, title) gets the questions once they are approved.
-export default function UploadQuestions({ onUse }) {
+// Homework from the teacher's own file. subject: the name of the chosen one; onSubject(name) changes it. onUse(questions, title) gets the questions once they are approved.
+export default function UploadQuestions({ onUse, subject, onSubject }) {
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(null);
   const [error, setError] = useState('');
@@ -22,7 +23,7 @@ export default function UploadQuestions({ onUse }) {
   if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
   return (
     <div className="stack">
-      {data.ai ? <SendFile subjects={data.subjects} onSent={setOpen} />
+      {data.ai ? <SendFile subjects={data.subjects} subject={subject} onSubject={onSubject} onSent={setOpen} />
         : <p className="careful">The AI is switched off, so it cannot read files now. The super admin can turn it on in AI settings.</p>}
       {data.uploads.length > 0 && (
         <div className="stack-sm">
@@ -42,22 +43,25 @@ export default function UploadQuestions({ onUse }) {
   );
 }
 
-function SendFile({ subjects, onSent }) {
-  const [subject, setSubject] = useState(subjects.length === 1 ? String(subjects[0].id) : '');
-  const [files, setFiles] = useState({ q: null, a: null });
+function SendFile({ subjects, subject: name, onSubject, onSent }) {
+  const subject = subjects.find((s) => s.name === name)?.id || (subjects.length === 1 ? subjects[0].id : '');
+  const [files, setFiles] = useState({ q: null, a: null, r: null });
+  const [noScheme, setNoScheme] = useState(false); // the teacher has none, so the AI writes it
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => { setError(''); }, [files, noScheme, subject]);
   const send = async () => {
     setError('');
-    if (!files.q) return setError('Choose the file with the questions.');
-    if (!subject) return setError('Choose the subject.');
+    if (!subject) return setError('1. Choose the subject.');
+    if (!files.q) return setError('2. Choose the file with the questions.');
+    if (!files.a && !noScheme) return setError('3. Choose the mark scheme, or tick “I have no mark scheme”.');
     try {
       const read = {};
-      for (const part of ['q', 'a']) {
-        if (!files[part]) continue;
+      for (const part of ['q', 'a', 'r']) {
+        if (!files[part] || (part === 'a' && noScheme)) continue;
         setBusy(`Opening ${files[part].name}…`);
-        read[part] = await readFile(files[part], (n, all) => setBusy(`Opening ${files[part].name}: page ${n} of ${all}…`));
+        read[part] = await readFile(files[part], (n, all) => setBusy(`Opening ${files[part].name}: page ${n} of ${all}…`), { wordsOnly: part === 'r' });
       }
       const { id } = await api('/teacher/uploads', { method: 'POST', body: { title: files.q.name.replace(/\.[^.]+$/, ''), subject_id: Number(subject) } });
       const pages = Object.entries(read).flatMap(([part, r]) => r.pictures.map((p, i) => [part, i + 1, p]));
@@ -65,7 +69,7 @@ function SendFile({ subjects, onSent }) {
         setBusy(`Sending page ${i + 1} of ${pages.length}…`);
         await sendPicture(`/teacher/uploads/${id}/pages/${part}/${n}`, blob);
       }
-      await api(`/teacher/uploads/${id}/read`, { method: 'POST', body: { words: { q: read.q.words, a: read.a?.words || '' } } });
+      await api(`/teacher/uploads/${id}/read`, { method: 'POST', body: { words: { q: read.q.words, a: read.a?.words || '', r: read.r?.words || '' } } });
       onSent(id);
     } catch (e) {
       setError(e.message);
@@ -77,20 +81,26 @@ function SendFile({ subjects, onSent }) {
 
   return (
     <div className="stack-sm">
-      <p className="muted small">The AI turns your file into questions with answers. You check everything first. Students see nothing until you approve it, and they never see the file or the answers.</p>
-      <div className="grid paper-steps">
-        <label>Subject
-          <select value={subject} onChange={(e) => setSubject(e.target.value)} disabled={Boolean(busy)}>
+      <p className="muted small">The AI turns your files into questions with a mark scheme. You check everything first. Students see nothing until you approve it, and they never get the files.</p>
+      <div className="grid paper-steps sources">
+        <label><span><b className="source-no">1</b> Subject</span>
+          <select value={subject} onChange={(e) => onSubject(subjects.find((s) => String(s.id) === e.target.value)?.name || '')} disabled={Boolean(busy)}>
             <option value="">Choose…</option>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
-        <label>Question file
+        <label><span><b className="source-no">2</b> Questions</span>
           <input type="file" accept={FILE_TYPES} disabled={Boolean(busy)} onChange={(e) => setFiles({ ...files, q: e.target.files[0] || null })} />
           <span className="label-note">PDF, Word, a photo or text. At most 30 pages.</span>
         </label>
-        <label>Answers or mark scheme <span className="label-note">(optional)</span>
-          <input type="file" accept={FILE_TYPES} disabled={Boolean(busy)} onChange={(e) => setFiles({ ...files, a: e.target.files[0] || null })} />
-          <span className="label-note">Without it, the AI writes the answers.</span>
+        <div>
+          <label><span><b className="source-no">3</b> Mark scheme</span>
+            <input type="file" accept={FILE_TYPES} disabled={Boolean(busy) || noScheme} onChange={(e) => setFiles({ ...files, a: e.target.files[0] || null })} />
+          </label>
+          <label className="check-row small"><input type="checkbox" checked={noScheme} disabled={Boolean(busy)} onChange={(e) => setNoScheme(e.target.checked)} /> I have no mark scheme: the AI writes it</label>
+        </div>
+        <label><span><b className="source-no">4</b> Examiner report <span className="label-note">(optional)</span></span>
+          <input type="file" accept={FILE_TYPES} disabled={Boolean(busy)} onChange={(e) => setFiles({ ...files, r: e.target.files[0] || null })} />
+          <span className="label-note">Students read the examiners’ advice after they answer.</span>
         </label>
       </div>
       <p className="muted small">Do not send files with students’ names or other personal details.</p>
@@ -238,7 +248,7 @@ function ReviewQuestion({ q, upload, pages, onChange, onRemove }) {
       {page && !q.needs_picture && <details><summary>Compare with page {q.page} of your file</summary>{picture}</details>}
 
       <div className="review-answer">
-        <p className="small"><b>Answer and mark scheme</b> <span className="muted">(hidden from students)</span> <span className={`badge ${q.answer_from === 'ai' ? 'warn' : 'ok'}`}>{q.answer_from === 'ai' ? 'Written by AI' : q.answer_from === 'teacher' ? 'Corrected by you' : 'From your file'}</span></p>
+        <p className="small"><b>Mark scheme</b> <span className="muted">(hidden from students)</span> <span className={`badge ${q.answer_from === 'ai' ? 'warn' : 'ok'}`}>{q.answer_from === 'ai' ? 'Written by AI' : q.answer_from === 'teacher' ? 'Corrected by you' : 'From your file'}</span></p>
         {editing ? (
           <div className="stack-sm">
             {mcq
@@ -247,11 +257,13 @@ function ReviewQuestion({ q, upload, pages, onChange, onRemove }) {
             <label>{mcq ? 'Why it is right' : 'Mark scheme'} {!mcq && <span className="label-note">(one point on each line)</span>}
               <textarea rows={mcq ? 2 : 5} value={q.points.join('\n')} onChange={(e) => onChange({ points: e.target.value.split('\n'), answer_from: 'teacher' })} />
             </label>
+            {q.examiner !== undefined && <label>Examiner report <span className="label-note">(optional)</span><textarea rows={3} value={q.examiner} onChange={(e) => onChange({ examiner: e.target.value })} /></label>}
           </div>
         ) : (
           <>
             {q.answer && (q.type === 'code' && !q.answer.includes('```') ? <pre><code>{q.answer}</code></pre> : <Markdown>{q.answer}</Markdown>)}
             <ul>{q.points.filter((p) => p.trim()).map((p, i) => <li key={i}>{p}</li>)}</ul>
+            <ExaminerNote text={q.examiner} />
           </>
         )}
       </div>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import ReopenButton from '../../components/ReopenButton.jsx';
+import { ExaminerNote } from '../../components/ExaminerReport.jsx';
 import Icon from '../../components/Icon.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
@@ -191,6 +192,7 @@ function MarkQuestion({ n, q, disabled, onSave }) {
               </li>
             ))}
           </ul>
+          <ExaminerNote text={q.examiner_note} />
         </section>
       </div>
 
