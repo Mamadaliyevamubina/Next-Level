@@ -1,3 +1,5 @@
+import DrawAnswer, { AnswerText, canDraw } from '../../components/DrawingBoard.jsx';
+import { answerBody } from '../../lib/drawing.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
@@ -113,7 +115,7 @@ function Running({ test, questions, change, user }) {
         {isChoice(q) ? (
           <Choice value={answer} disabled={seen} right={seen ? q.final_answer.trim() : undefined}
             onChange={(l) => (test.exam ? setAnswer(answer === l ? '' : l) : show(l))} />
-        ) : boxesOf(q) ? <NumericAnswer boxes={boxesOf(q)} value={answer} onChange={setAnswer} disabled={seen} prompt={q.prompt} /> : (
+        ) : boxesOf(q) ? <NumericAnswer boxes={boxesOf(q)} value={answer} onChange={setAnswer} disabled={seen} prompt={q.prompt} /> : canDraw(q) ? <DrawAnswer q={q} value={answer} onChange={setAnswer} disabled={seen} rows={Math.min(14, 3 + q.marks)} /> : (
           <label className="answer">
             <MarksHint marks={q.marks} type={q.answer_type} prompt={q.prompt} />
             <span className="muted small">Your answer</span>
@@ -165,7 +167,7 @@ function SelfMark({ test, q, change, user, auto = false }) {
     setBusy(true);
     setProblem('');
     try {
-      const { attempt } = await api(`/questions/${q.id}/check`, { method: 'POST', body: { answer: test.answers[q.id] } });
+      const { attempt } = await api(`/questions/${q.id}/check`, { method: 'POST', body: await answerBody(test.answers[q.id]) });
       // The student may have gone on to another question meanwhile, so this adds to the newest version of the test.
       change((now) => ({ ticked: { ...now.ticked, [q.id]: attempt.ticked }, marks: { ...now.marks, [q.id]: attempt.awarded }, notes: { ...now.notes, [q.id]: attempt.ai_hint || '' } }));
       setSaved(true); // the server has already saved this mark
@@ -252,7 +254,7 @@ function Result({ test, questions, change, user }) {
                   <div className="stack result-body">
                     <QuestionText q={q} />
                     {isChoice(q) ? <><Choice value={answer} disabled right={q.final_answer.trim()} onChange={() => {}} /><p>{answer ? `You chose ${answer}. ` : ''}The answer is <b>{q.final_answer.trim()}</b>.</p><Explained q={q} answer={answer} user={user} /></>
-                      : answer ? <><pre className="past">{answer}</pre><SelfMark test={test} q={q} change={change} user={user} /></>
+                      : answer ? <><AnswerText answer={answer} /><SelfMark test={test} q={q} change={change} user={user} /></>
                         : <div className="scheme"><h2>Mark scheme</h2><Scheme q={q} /></div>}
                   </div>
                 </details>

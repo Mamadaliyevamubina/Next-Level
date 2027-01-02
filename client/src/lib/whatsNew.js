@@ -3,6 +3,14 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 17,
+    date: '2 January 2027',
+    items: [
+      ['chart', 'Students can draw their answers', 'Graphs, diagrams, structures and labels now have a drawing board, in practice, tests, assignments and mock exams. It works with a mouse, a finger or a pen.'],
+      ['check', 'AI marks the drawing', 'It compares the drawing with the mark scheme. You see the drawing beside the mark and can change the mark, as with every answer.'],
+    ],
+  },
+  {
     id: 16,
     date: '1 January 2027',
     items: [

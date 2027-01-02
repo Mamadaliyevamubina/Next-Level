@@ -1,0 +1,44 @@
+/* The drawing board (components/DrawingBoard.jsx). The sheet is white paper in the dark theme too. */
+.draw { display: grid; gap: 8px; max-width: 820px; outline: none; }
+.draw-tools { display: flex; flex-wrap: wrap; gap: 2px; }
+div.draw .draw-tools button { display: grid; justify-items: center; gap: 2px; min-width: 58px; min-height: 48px; padding: 5px 4px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--ink2); font-size: .78rem; font-weight: 500; }
+div.draw .draw-tools button:hover { background: var(--surface2); }
+div.draw .draw-tools button.on { color: var(--ink); border-bottom-color: var(--accent); background: var(--surface2); font-weight: 600; }
+.draw-tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.draw-row, .draw-inks, .draw-do { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.draw-row { gap: 8px 16px; }
+.draw-inks { gap: 2px; }
+div.draw .draw-inks button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); background: none; }
+div.draw .draw-inks button.on { border-color: var(--line-strong); background: var(--surface2); }
+.draw-inks i { width: 18px; height: 18px; border-radius: 50%; }
+.draw-inks b { width: 20px; border-radius: 3px; background: var(--ink); }
+.draw-end { margin-left: auto; }
+.draw-do .icon-only { min-width: 38px; padding-inline: 8px; }
+.draw-row select { width: auto; min-height: 36px; padding: 4px 30px 4px 10px; font-size: .88rem; }
+.draw-help { margin: 0; min-height: 1.4em; }
+.draw-scroll { overflow: auto; max-height: none; border: 1px solid var(--line-strong); background: var(--surface2); overscroll-behavior: contain; }
+.draw-scroll.zoomed { max-height: 78dvh; }
+.draw-sheet { position: relative; width: calc(100% * var(--zoom)); margin: 0 auto; }
+.draw-sheet svg, .draw-view { display: block; width: 100%; background: #fff; fill: none; stroke-linecap: round; stroke-linejoin: round; font-family: Inter, system-ui, sans-serif; font-weight: 600; }
+.draw-sheet svg { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.draw-sheet svg.tool-move { cursor: grab; } .draw-sheet svg.tool-move:active { cursor: grabbing; }
+.draw-sheet svg.tool-rub { cursor: pointer; } .draw-sheet svg.tool-t { cursor: text; }
+.draw-sheet image, .draw-view image { pointer-events: none; }
+.draw-guide { pointer-events: none; } .draw-guide > path:first-child { stroke: #b45309; stroke-width: 1; stroke-dasharray: 6 5; }
+.draw-words { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 4 4; }
+.draw-sheet input { position: absolute; width: 210px; min-height: 0; padding: 2px 6px; border: 1px solid #64748b; border-radius: 4px; background: #fff; font-size: 16px; font-weight: 600; }
+.draw-view { max-width: 820px; margin: 10px 0 6px; border: 1px solid var(--line); }
+.draw.big { position: fixed; inset: 0; z-index: 90; max-width: none; grid-template-rows: auto auto auto minmax(0, 1fr); padding: 10px 14px; background: var(--surface); }
+.draw.big .draw-scroll, .draw.big .draw-scroll.zoomed { max-height: none; }
+.draw.big .draw-sheet { width: calc(min(100%, (100dvh - 170px) / var(--ratio)) * var(--zoom)); }
+@media (max-width: 640px) {
+  .draw-tools { display: grid; grid-template-columns: repeat(5, 1fr); }
+  div.draw .draw-tools button { min-width: 0; min-height: 46px; }
+  div.draw .draw-inks button { width: 30px; }
+  .draw-do { flex-wrap: nowrap; gap: 4px; } .draw-do .btn { padding: 4px 9px; }
+  .draw-end { width: 100%; } .draw-end select { flex: 1; min-width: 0; }
+  .draw-end { margin-left: 0; }
+  .draw-row { gap: 6px 10px; }
+  .draw.big { padding: 8px; }
+  .draw.big .draw-sheet { width: calc(100% * var(--zoom)); }
+}

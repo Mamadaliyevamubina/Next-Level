@@ -11,6 +11,7 @@ import './styles/base.css';
 import './styles/visitor.css';
 import './styles/learn.css';
 import './styles/study.css';
+import './styles/draw.css';
 import './styles/theme.css';
 import './styles/profile.css';
 

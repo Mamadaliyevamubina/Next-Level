@@ -1,3 +1,4 @@
+import { AnswerText } from '../../components/DrawingBoard.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
@@ -155,7 +156,7 @@ function CheckQuestion({ n, q, onSave }) {
           <div className="mark-cols">
             <section>
               <h3>Student’s answer</h3>
-              {q.answer?.trim() ? <pre className={`past ${CODE_TYPES.has(q.answer_type) ? 'mono' : ''}`}>{q.answer}</pre> : <p className="muted">No answer written.</p>}
+              {q.answer?.trim() ? <AnswerText answer={q.answer} mono={CODE_TYPES.has(q.answer_type)} /> : <p className="muted">No answer written.</p>}
               {MARKED_BY[by] && <p className="muted small">Marked {before} / {q.marks} by {MARKED_BY[by]}.</p>}
               {q.ai_feedback && <p className="ai-note"><b>AI feedback</b>{q.ai_feedback}</p>}
             </section>

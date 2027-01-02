@@ -1,3 +1,4 @@
+import { AnswerText } from '../../components/DrawingBoard.jsx';
 import { useEffect, useState } from 'react';
 import { dayTime } from '../../lib/catalog.js';
 import { Link } from 'react-router-dom';
@@ -105,7 +106,7 @@ export default function AiFeedback() {
             ) : <p className="feedback-text">{f.ai_feedback}</p>}
             {!f.right_letter && <details>
               <summary className="small">Student's answer</summary>
-              <pre className="past">{f.answer || '(no answer written)'}</pre>
+              <AnswerText answer={f.answer} />
             </details>}
             {f.ai_feedback && !f.feedback_seen_at && (
               <button type="button" className="btn small-btn" disabled={busy} onClick={() => markSeen({ ids: [f.id] })}>Mark as read</button>

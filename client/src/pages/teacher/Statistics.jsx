@@ -1,3 +1,4 @@
+import { AnswerText } from '../../components/DrawingBoard.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
@@ -225,7 +226,7 @@ export function AssignmentSquares() {
           <QuestionText q={q} />
           <div className="card">
             <div className="row spread"><h3>{data.student.name}’s answer</h3><span className="muted small">{q.exam_label} · Q{q.label}</span></div>
-            {q.answer?.trim() ? <pre className={`past ${CODE_TYPES.has(q.answer_type) ? 'mono' : ''}`}>{q.answer}</pre> : <p className="muted">{q.written ? 'No answer written.' : 'The student has not answered this question.'}</p>}
+            {q.answer?.trim() ? <AnswerText answer={q.answer} mono={CODE_TYPES.has(q.answer_type)} /> : <p className="muted">{q.written ? 'No answer written.' : 'The student has not answered this question.'}</p>}
             {q.ai_feedback && <p className="ai-note"><b>AI feedback</b>{q.ai_feedback}</p>}
             {(q.teacher_comment || q.comment) && <p className="ai-note"><b>Your comment</b>{q.teacher_comment || q.comment}</p>}
             {q.final_answer && <details><summary>Model answer</summary><pre className="past">{q.final_answer}</pre></details>}

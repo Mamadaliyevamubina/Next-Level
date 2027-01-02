@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import NumericAnswer, { boxesOf } from '../../components/NumericAnswer.jsx';
 import Icon from '../../components/Icon.jsx';
+import DrawAnswer, { AnswerText, canDraw } from '../../components/DrawingBoard.jsx';
+import { answerBody, splitAnswer } from '../../lib/drawing.js';
 import Choice, { isChoice } from '../../components/Choice.jsx';
 import Markdown from '../../components/Markdown.jsx';
 import { MarksTag } from '../../components/Marks.jsx';
@@ -88,7 +90,7 @@ function Exam({ data, reload }) {
     delete timers.current[qid];
     setStatus((s) => ({ ...s, [qid]: 'saving' }));
     try {
-      await api(`/assignments/${a.id}/answers/${qid}`, { method: 'PUT', body: { answer: latest.current[qid] } });
+      await api(`/assignments/${a.id}/answers/${qid}`, { method: 'PUT', body: await answerBody(latest.current[qid]) });
       setStatus((s) => ({ ...s, [qid]: 'saved' }));
     } catch (e) {
       setStatus((s) => ({ ...s, [qid]: e.message }));
@@ -125,16 +127,31 @@ function Exam({ data, reload }) {
 
   // Leaving the page with unsaved typing: save what we can and warn.
   useEffect(() => {
-    const warn = (e) => { if (Object.keys(timers.current).length) { flush(); e.preventDefault(); e.returnValue = ''; } };
+    // The picture of a drawing takes a moment to make, so its lines go first: they arrive even when the page closes at once.
+    const saveNow = () => {
+      const waiting = Object.keys(timers.current);
+      for (const qid of waiting) {
+        clearTimeout(timers.current[qid]);
+        delete timers.current[qid];
+        const answer = latest.current[qid];
+        const first = api(`/assignments/${a.id}/answers/${qid}`, { method: 'PUT', body: { answer }, keepalive: answer.length < 50_000 }).catch(() => {});
+        first.then(() => saveOne(qid));
+      }
+      return waiting.length;
+    };
+    const warn = (e) => { if (saveNow()) { e.preventDefault(); e.returnValue = ''; } };
+    const hidden = () => { if (document.visibilityState === 'hidden') saveNow(); }; // a phone closes pages without asking
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    document.addEventListener('visibilitychange', hidden);
+    return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('visibilitychange', hidden); };
   });
 
   const change = (qid, text) => {
     setAnswers((s) => ({ ...s, [qid]: text }));
     setStatus((s) => ({ ...s, [qid]: 'typing' }));
     clearTimeout(timers.current[qid]);
-    timers.current[qid] = setTimeout(() => saveOne(qid), 1200);
+    // A drawing is saved with its picture, so not after every line.
+    timers.current[qid] = setTimeout(() => saveOne(qid), splitAnswer(text).drawing ? 2000 : 1200);
   };
 
   const done = questions.filter((q) => answers[q.id]?.trim()).length;
@@ -174,6 +191,8 @@ function Exam({ data, reload }) {
                 </span>
                 {isChoice(q) ? <Choice value={answers[q.id]} onChange={(l) => change(q.id, answers[q.id] === l ? '' : l)} disabled={handing || left <= 0} /> : boxesOf(q) ? (
                   <NumericAnswer boxes={boxesOf(q)} value={answers[q.id]} onChange={(text) => change(q.id, text)} onBlur={() => timers.current[q.id] && saveOne(q.id)} disabled={handing || left <= 0} prompt={q.prompt} />
+                ) : canDraw(q) ? (
+                  <DrawAnswer q={q} value={answers[q.id]} onChange={(text) => change(q.id, text)} onBlur={() => timers.current[q.id] && saveOne(q.id)} disabled={handing || left <= 0} rows={Math.min(12, 3 + q.marks)} />
                 ) : (
                   <textarea
                     aria-label={`Your answer to question ${i + 1}`}
@@ -216,7 +235,7 @@ function HandedIn({ data }) {
             {questions.map((q, i) => (
               <li key={q.id}>
                 <b>Question {i + 1}</b> <span className="muted small">· {q.exam_label} · Q{q.label} · [{q.marks}]</span>
-                <pre className="past">{q.answer?.trim() || '(no answer)'}</pre>
+                <AnswerText answer={q.answer} empty="(no answer)" />
               </li>
             ))}
           </ol>
@@ -256,7 +275,7 @@ function MockResults({ data }) {
               </details>
               <div>
                 <span className="muted small">Your answer</span>
-                <pre className="past">{q.answer?.trim() || '(no answer)'}</pre>
+                <AnswerText answer={q.answer} empty="(no answer)" />
               </div>
               {q.comment && <p className="teacher-comment"><Icon name="users" size={16} /> <span>{q.comment}</span></p>}
               <div>
