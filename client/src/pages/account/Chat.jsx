@@ -7,10 +7,11 @@ import Icon from '../../components/Icon.jsx';
 import { initials } from '../../lib/names.js';
 import { usePicture } from '../../components/Avatar.jsx';
 import { alertsPossible, askForAlerts } from '../../components/ChatAlerts.jsx';
+import { EMOJIS, touchOn, withMine } from '../../lib/chat.js';
 import { lineOf, shortSubject } from '../../lib/subjects.js';
 import '../../styles/chat.css';
 
-const POLL = 4000; // new messages are fetched this often while the page is visible
+const POLL = 3000; // new messages are fetched this often while the page is visible
 const MAX = 500;
 const COLOURS = ['violet', 'blue', 'teal', 'rose', 'green', 'orange', 'pink', 'sky'];
 
@@ -36,49 +37,101 @@ function Tag({ room, t }) {
 }
 const tagKey = (id) => `nl-chat-tag-${id}`; // the subject written about last, on this device
 
-// One message: mine on the right, everybody else's on the left. A click opens what can be done with it.
-function Message({ m, first, last, room, mark, menu, setMenu, act, onReply, onJump, canWrite }) {
+// The reactions under a message. Pressing one adds mine or takes it back.
+function Reactions({ m, onReact, canWrite }) {
+  if (!m.reactions?.length) return null;
+  return (
+    <div className="bubble-reactions">
+      {m.reactions.map((r) => (
+        <button key={r.emoji} type="button" className="bare" aria-pressed={r.mine} disabled={!canWrite} title={names(r)} aria-label={`${r.emoji} ${r.count}: ${names(r)}`} onClick={() => onReact(m, r.mine ? null : r.emoji)}>
+          <span aria-hidden="true">{r.emoji}</span> {r.count}
+        </button>
+      ))}
+    </div>
+  );
+}
+const names = (r) => r.who.join(', ') + (r.count > r.who.length ? ` and ${r.count - r.who.length} more` : '');
+
+// One message: mine on the right, everybody else's on the left. It can be answered and reacted to as in Telegram: with a
+// mouse two clicks reply and the right button opens the menu; with a finger see touchOn in lib/chat.js.
+function Message({ m, first, last, room, mark, menu, setMenu, act, onReply, onReact, onJump, canWrite }) {
   const { supervisor } = room;
   const tag = room.tags.length > 1 && tagOf(room, m.tag);
   const flagged = supervisor && m.reports > 0;
   const hidden = m.removed && !supervisor;
   const pop = useRef(null);
-  useEffect(() => { if (menu) { pop.current?.scrollIntoView({ block: 'nearest' }); pop.current?.querySelector('button')?.focus({ preventScroll: true }); } }, [menu]);
+  const [up, setUp] = useState(false); // the menu opens above the message when there is no room below
+  useLayoutEffect(() => {
+    if (!menu || !pop.current) { setUp(false); return; }
+    const box = pop.current.closest('.chat-list').getBoundingClientRect();
+    const here = pop.current.getBoundingClientRect();
+    if (here.bottom > box.bottom && pop.current.parentElement.getBoundingClientRect().top - here.height - 6 > box.top) setUp(true);
+    else pop.current.scrollIntoView({ block: 'nearest' });
+    pop.current.querySelector('button')?.focus({ preventScroll: true });
+  }, [menu]);
   const student = room.people?.find((s) => s.id === m.user_id);
   const does = (fn) => () => { setMenu(null); fn(); };
-  const items = [
-    !m.removed && canWrite && ['Reply', () => onReply(m)],
+  const can = canWrite && !m.removed && !m.sending;
+  const items = m.sending ? [] : [
+    can && ['Reply', () => onReply(m)],
+    !m.removed && navigator.clipboard && ['Copy the text', () => navigator.clipboard.writeText(m.body).catch(() => {})],
     supervisor && !m.removed && ['Pin at the top', () => act(`/pin/${m.id}`, 'PUT')],
     flagged && [m.removed ? 'Mark as checked' : 'Message is fine (keep)', () => act(`/messages/${m.id}/keep`, 'POST')],
     supervisor && student && [student.muted ? `Unmute ${m.author}` : `Mute ${m.author}`, () => act(`/mutes/${student.id}`, student.muted ? 'DELETE' : 'PUT')],
     !m.removed && (supervisor || m.mine) && ['Delete', () => window.confirm('Delete this message? Students will not see it any more.') && act(`/messages/${m.id}`, 'DELETE'), 'bad'],
     !supervisor && !m.mine && !m.by_teacher && !m.removed && !m.reported && ['Report to the teacher', () => window.confirm('Report this message to your teacher? Your classmates will not be told.') && act(`/messages/${m.id}/report`, 'POST'), 'bad'],
   ].filter(Boolean);
+  const mineNow = m.reactions?.find((r) => r.mine)?.emoji;
+  const now = useRef({}); // what a finger does, always with the newest message
+  now.current = { open: () => items.length && setMenu(m.id), heart: () => can && onReact(m, mineNow === '❤️' ? null : '❤️'), reply: () => can && onReply(m) };
+  const finger = useRef(null);
+  finger.current ||= touchOn({ open: () => now.current.open(), heart: () => now.current.heart(), reply: () => now.current.reply() });
+  const byMouse = useRef(true);
   return (
-    <li id={`m-${m.id}`} className={`bubble-row${mark ? ' my-subject' : ''}${m.mine ? ' mine' : ''}${first ? ' first' : ''}`}>
+    <li id={`m-${m.id}`} className={`bubble-row${mark ? ' my-subject' : ''}${m.mine ? ' mine' : ''}${first ? ' first' : ''}${menu ? ' chosen' : ''}${m.sending ? ' sending' : ''}`}
+      onPointerDown={(e) => { byMouse.current = e.pointerType === 'mouse'; if (!e.target.closest('.bubble-menu')) finger.current.down(e, menu); }}
+      onPointerMove={(e) => finger.current.move(e)} onPointerUp={(e) => finger.current.up(e)} onPointerCancel={(e) => finger.current.cancel(e)}
+      onDoubleClick={(e) => { if (byMouse.current && can && !e.target.closest('button, a, .bubble-menu')) { window.getSelection()?.removeAllRanges(); onReply(m); } }}
+      onContextMenu={(e) => {
+        if (e.target.closest('.bubble-menu, a') || (byMouse.current && String(window.getSelection()))) return; // the browser's own menu, to copy a part
+        e.preventDefault();
+        if (byMouse.current && items.length) setMenu(m.id);
+      }}>
       {!m.mine && (last ? <Face id={m.author_id} name={m.author} /> : <span className="chat-face none" />)}
       <div className="bubble-wrap">
         <div className={`bubble${last ? ' tail' : ''}${m.by_teacher ? ' teacher' : ''}${flagged ? ' flagged' : ''}${m.removed ? ' gone' : ''}`}>
           {first && !m.mine && <span className="bubble-name" style={{ '--c': colour(m.author) }}>{m.by_teacher ? m.author : <Rated id={m.author_id}>{m.author}</Rated>}{m.by_teacher && <em>Teacher</em>}{tag && <Tag room={room} t={tag} />}</span>}
           {first && m.mine && tag && <Tag room={room} t={tag} />}
           {m.reply && (
-            <button type="button" className="bare bubble-quote" onClick={() => onJump(m.reply.id)}>
+            <button type="button" className="bare bubble-quote" style={{ '--c': colour(m.reply.author) }} onClick={() => onJump(m.reply.id)}>
               <b>{m.reply.author}</b><span>{m.reply.body ?? 'Message deleted'}</span>
             </button>
           )}
           <p>{hidden ? 'Message deleted' : m.body}
             <span className="bubble-meta">
               <time dateTime={m.created_at}>{clock(m.created_at)}</time>
-              {m.mine && !m.removed && <span className={m.seen ? 'seen' : ''} title={m.seen ? `Seen by ${m.seen}` : 'Sent'}>{m.seen ? `✓✓ ${m.seen}` : '✓'}</span>}
+              {m.mine && !m.removed && <span className={m.seen ? 'seen' : ''} title={m.sending ? 'Sending' : m.seen ? `Seen by ${m.seen}` : 'Sent'}>{m.sending ? '…' : m.seen ? `✓✓ ${m.seen}` : '✓'}</span>}
             </span>
           </p>
+          <Reactions m={m} onReact={onReact} canWrite={can} />
           {flagged && <span className="bubble-note warn">Reported by {count(m.reports, 'student')}</span>}
           {supervisor && m.removed && <span className="bubble-note">{m.removed_by_teacher ? 'Deleted by a teacher' : 'Deleted by the student'}. Only you can see it.</span>}
           {m.reported && <span className="bubble-note">You reported this</span>}
         </div>
-        {items.length > 0 && <button type="button" className="bare bubble-more" aria-label={`What to do with the message from ${m.author}`} aria-expanded={menu} onClick={() => setMenu(menu ? null : m.id)}><Icon name="more" size={16} /></button>}
+        {items.length > 0 && (
+          <span className={`bubble-tools${menu ? ' on' : ''}`}>
+            {can && <button type="button" className="bare" aria-label={`Reply to ${m.author}`} title="Reply" onClick={() => onReply(m)}><Icon name="reply" size={17} /></button>}
+            <button type="button" className="bare bubble-more" aria-label={`React to the message from ${m.author}, and more`} title={can ? 'React and more' : 'More'} aria-expanded={menu} onClick={() => setMenu(menu ? null : m.id)}><Icon name={can ? 'smile' : 'more'} size={17} /></button>
+          </span>
+        )}
         {menu && (
-          <div className="bubble-menu" ref={pop} role="menu">
+          <div className={`bubble-menu${up ? ' up' : ''}`} ref={pop} role="menu">
+            {can && (
+              <div className="bubble-pick">
+                {EMOJIS.map((x) => <button key={x} type="button" role="menuitemradio" aria-checked={mineNow === x} aria-label={`React ${x}`} className="bare" onClick={does(() => onReact(m, mineNow === x ? null : x))}>{x}</button>)}
+              </div>
+            )}
+            {m.reactions?.length > 0 && <ul className="plain bubble-who">{m.reactions.map((r) => <li key={r.emoji}>{r.emoji} {names(r)}</li>)}</ul>}
             {items.map(([label, fn, tone]) => <button key={label} type="button" role="menuitem" className={`bare ${tone || ''}`} onClick={does(fn)}>{label}</button>)}
           </div>
         )}
@@ -87,13 +140,19 @@ function Message({ m, first, last, room, mark, menu, setMenu, act, onReply, onJu
   );
 }
 
-function Room({ id, title, many }) {
+const drafts = new Map(); // what was typed in a chat and not sent, while the site is open
+const HINT = 'nl-chat-hint'; // the line about replying was closed on this device
+const byFinger = window.matchMedia('(pointer: coarse)').matches;
+
+function Room({ id, title, many, me }) {
   const base = `/chat/${id}`;
   const [data, setData] = useState(null); // { room, students, pinned }
   const [messages, setMessages] = useState([]);
   const [newFrom, setNewFrom] = useState(null); // the first message that was unread when the chat was opened
   const [more, setMore] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => drafts.get(id) || '');
+  const [sending, setSending] = useState([]); // my messages on their way: they show at once
+  const [hint, setHint] = useState(() => { try { return !localStorage.getItem(HINT); } catch { return false; } });
   const [replyTo, setReplyTo] = useState(null);
   const [tag, setTag] = useState(() => { try { return Number(localStorage.getItem(tagKey(id))) || 0; } catch { return 0; } });
   const [only, setOnly] = useState(0); // show one subject
@@ -101,7 +160,6 @@ function Room({ id, title, many }) {
   const [people, setPeople] = useState(false); // the list of students is open
   const [below, setBelow] = useState(0); // new messages under the visible part
   const [scrolled, setScrolled] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [offline, setOffline] = useState(false);
   const [closed, setClosed] = useState(''); // the student is no longer in this class
@@ -113,11 +171,17 @@ function Room({ id, title, many }) {
   const opened = useRef(false);
   const keepFrom = useRef(null); // height before older messages were added, to stay at the same place
   const live = useRef(true);
+  const reacted = useRef(0); // counts my reactions: an answer from before the newest one would undo it on the screen
+  const queue = useRef(Promise.resolve()); // messages go one after another, so they keep their order
+  useEffect(() => { drafts.set(id, text); }, [id, text]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (then) => {
     try {
+      const before = reacted.current;
       const d = await api(`${base}/messages`);
       if (!live.current) return;
+      if (before !== reacted.current) { if (then) await load(then); return; }
+      then?.();
       const top = d.messages.at(-1)?.id || 0;
       if (!opened.current) {
         opened.current = true;
@@ -159,7 +223,16 @@ function Room({ id, title, many }) {
     if (!el) return;
     if (keepFrom.current !== null) { el.scrollTop += el.scrollHeight - keepFrom.current; keepFrom.current = null; }
     else if (atEnd.current) el.scrollTop = el.scrollHeight;
-  }, [messages, replyTo, only]);
+  }, [messages, sending, replyTo, only]);
+  // The list gets smaller when the keyboard opens or a line shows above the text box: the newest message stays in sight.
+  const ready = Boolean(data);
+  useEffect(() => {
+    const el = list.current;
+    if (!ready || !el) return undefined;
+    const watch = new ResizeObserver(() => { if (atEnd.current) el.scrollTop = el.scrollHeight; });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [ready]);
   useLayoutEffect(() => { if (newFrom) list.current?.querySelector('.chat-new')?.scrollIntoView({ block: 'center' }); }, [newFrom]);
 
   useEffect(() => {
@@ -174,7 +247,7 @@ function Room({ id, title, many }) {
     setProblem('');
     try {
       await api(base + path, { method, body });
-      await load();
+      await load(() => {});
       window.dispatchEvent(new Event('nl-chat'));
       return true;
     } catch (e) {
@@ -197,24 +270,73 @@ function Room({ id, title, many }) {
     } catch (e) { setProblem(e.message); }
   };
   const toEnd = () => { atEnd.current = true; setBelow(0); list.current.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' }); };
-  const jump = (to) => {
-    const el = document.getElementById(`m-${to}`);
-    if (!el && only) { setOnly(0); setTimeout(() => jump(to), 50); return; }
-    if (!el) { setProblem('That message is older. Press “Show older messages” to find it.'); return; }
+  // Goes to a message; an old one is fetched first.
+  const jump = async (to) => {
+    let el = document.getElementById(`m-${to}`);
+    if (!el && only) { setOnly(0); await new Promise((r) => { setTimeout(r, 50); }); el = document.getElementById(`m-${to}`); }
+    if (!el) {
+      let found = [];
+      let rest = true;
+      try {
+        for (let i = 0; i < 10 && rest && !found.some((m) => m.id === to); i++) {
+          const d = await api(`${base}/messages?before=${(found[0] || messages[0]).id}`);
+          found = [...d.messages, ...found];
+          rest = d.more && d.messages.length > 0;
+        }
+      } catch (e) { setProblem(e.message); return; }
+      keepFrom.current = list.current.scrollHeight;
+      setMore(rest);
+      setMessages((was) => [...found.filter((m) => m.id < was[0].id), ...was]);
+      await new Promise((r) => { setTimeout(r, 60); });
+      el = document.getElementById(`m-${to}`);
+    }
+    if (!el) { setProblem('That message is too old to show here.'); return; }
+    atEnd.current = false;
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     el.classList.add('found');
     setTimeout(() => el.classList.remove('found'), 1600);
   };
   const pickTag = (t) => { setTag(t); setProblem(''); try { localStorage.setItem(tagKey(id), t); } catch { /* not remembered */ } };
-  const reply = (m) => { setReplyTo(m); if (usable.some((t) => t.id === m.tag)) setTag(m.tag); input.current?.focus(); };
-  const send = async (e) => {
+  const closeHint = () => { if (!hint) return; setHint(false); try { localStorage.setItem(HINT, '1'); } catch { /* shows again next time */ } };
+  const reply = (m) => { closeHint(); setReplyTo(m); if (usable.some((t) => t.id === m.tag)) setTag(m.tag); input.current?.focus(); };
+  const react = async (m, emoji) => {
+    closeHint();
+    const turn = ++reacted.current;
+    const put = (fn) => setMessages((was) => was.map((x) => (x.id === m.id ? { ...x, reactions: fn(x.reactions || []) } : x)));
+    setProblem('');
+    put((was) => withMine(was, emoji, me));
+    try {
+      const d = await api(`${base}/messages/${m.id}/reaction`, { method: 'PUT', body: { emoji } });
+      if (turn === reacted.current) { reacted.current += 1; put(() => d.reactions); }
+    } catch (e) {
+      setProblem(e.message);
+      if (turn === reacted.current) { reacted.current += 1; put(() => m.reactions || []); }
+    }
+  };
+  const send = (e) => {
     e?.preventDefault();
-    if (busy || !text.trim()) return;
+    if (!text.trim()) return;
     if (!chosen) { setProblem('Choose the subject of your message first.'); return; }
-    setBusy(true);
+    const mine1 = { id: `new-${Date.now()}`, sending: true, mine: true, author: me, by_teacher: data.room.supervisor, tag: chosen.id, body: text.trim(), created_at: new Date().toISOString(), reactions: [],
+      reply: replyTo && { id: replyTo.id, author: replyTo.author, body: replyTo.body } };
+    setProblem(''); setText(''); setReplyTo(null); setNewFrom(null); setBelow(0);
+    if (only && only !== chosen.id) setOnly(0);
     atEnd.current = true;
-    if (await act('/messages', 'POST', { body: text, tag: chosen.id, reply_to: replyTo?.id })) { setText(''); setReplyTo(null); setNewFrom(null); setBelow(0); if (only && only !== chosen.id) setOnly(0); }
-    setBusy(false);
+    setSending((was) => [...was, mine1]);
+    const gone = () => setSending((was) => was.filter((m) => m !== mine1));
+    queue.current = queue.current.then(async () => {
+      try {
+        await api(`${base}/messages`, { method: 'POST', body: { body: mine1.body, tag: mine1.tag, reply_to: mine1.reply?.id } });
+      } catch (err) {
+        gone();
+        setProblem(err.message);
+        setText((now) => (now ? `${mine1.body}\n${now}` : mine1.body).slice(0, MAX)); // nothing typed is lost
+        return;
+      }
+      await load(gone);
+      gone();
+      window.dispatchEvent(new Event('nl-chat'));
+    });
     input.current?.focus();
   };
 
@@ -225,7 +347,7 @@ function Room({ id, title, many }) {
     : !room.open ? (room.supervisor ? 'The chat is closed. Turn it on at the top to let the class write.' : 'The chat is closed. Your teacher can open it.')
       : room.muted && !room.supervisor ? 'Your teacher has muted you in this chat. You can still read it.' : '';
   const flagged = room.supervisor ? messages.filter((m) => m.reports > 0) : [];
-  const shown = only ? messages.filter((m) => m.tag === only) : messages;
+  const shown = [...messages, ...sending].filter((m) => !only || m.tag === only);
   // A teacher sees everything; messages about their own subject stand out.
   const marks = room.supervisor && mine.length > 0 && mine.length < tags.length;
   const mutedCount = students?.filter((s) => s.muted).length;
@@ -272,7 +394,7 @@ function Room({ id, title, many }) {
           {more && <button type="button" className="btn sm chat-older" onClick={older}>Show older messages</button>}
           {!room.supervisor && !more && <p className="chat-hint">{room.teacher_name ? `Your teachers (${room.teacher_name}) can read` : 'Teachers can read'} everything here, including deleted messages.</p>}
           {messages.length > 0 && !shown.length && <p className="chat-hint">No messages about this subject{more ? ' among the newest ones' : ' yet'}.</p>}
-          {messages.length === 0 && <p className="chat-hint">No messages yet.{stop ? '' : room.supervisor ? ' Say hello to your class.' : ' Ask the first question.'}</p>}
+          {messages.length + sending.length === 0 && <p className="chat-hint">No messages yet.{stop ? '' : room.supervisor ? ' Say hello to your class.' : ' Ask the first question.'}</p>}
           <ul className="plain">
             {shown.map((m, i) => {
               const before = shown[i - 1];
@@ -283,7 +405,7 @@ function Room({ id, title, many }) {
                 <Fragment key={m.id}>
                   {newDay && <li className="chat-day"><span>{dayOf(m.created_at)}</span></li>}
                   {m.id === newFrom && <li className="chat-new"><span>New messages</span></li>}
-                  <Message m={m} room={room} mark={marks && tagOf(room, m.tag)?.mine} act={act} menu={menu === m.id} setMenu={setMenu} onReply={reply} onJump={jump} canWrite={!stop}
+                  <Message m={m} room={room} mark={marks && tagOf(room, m.tag)?.mine} act={act} menu={menu === m.id} setMenu={setMenu} onReply={reply} onReact={react} onJump={jump} canWrite={!stop}
                     first={newDay || m.id === newFrom || !joined(before, m)} last={!joined(m, after) || !sameDay(m.created_at, after.created_at)} />
                 </Fragment>
               );
@@ -311,11 +433,16 @@ function Room({ id, title, many }) {
 
       {offline && <p className="chat-stop">No connection. New messages will show when it is back.</p>}
       {problem && <p className="chat-stop error" role="alert">{problem}</p>}
+      {hint && !stop && messages.length > 0 && (
+        <p className="chat-tip"><span>{byFinger ? 'Tap a message to react or reply. Swipe it to the left to reply quickly.' : 'Double-click a message to reply. Right-click it to react.'}</span>
+          <button type="button" className="icon-btn" aria-label="Close this tip" onClick={closeHint}><Icon name="x" size={16} /></button></p>
+      )}
       {stop ? <p className="chat-stop">{stop}</p> : (
         <form className="chat-write" onSubmit={send}>
           {replyTo && (
             <div className="chat-replying">
-              <span><b>Reply to {replyTo.author}</b><span>{replyTo.body}</span></span>
+              <Icon name="reply" size={20} />
+              <button type="button" className="bare" title="Show the message" onClick={() => jump(replyTo.id)}><b>Reply to {replyTo.mine ? 'yourself' : replyTo.author}</b><span>{replyTo.body}</span></button>
               <button type="button" className="icon-btn" aria-label="Do not reply" onClick={() => setReplyTo(null)}><Icon name="x" size={16} /></button>
             </div>
           )}
@@ -328,7 +455,7 @@ function Room({ id, title, many }) {
           <textarea ref={input} rows={1} value={text} maxLength={MAX} aria-label="Your message" placeholder={chosen && tags.length > 1 ? `Message about ${tagName(room, chosen)}` : 'Message'}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setReplyTo(null); if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-          <button type="submit" className="bare chat-send" aria-label="Send" disabled={busy || !text.trim()}><Icon name="send" size={20} /></button>
+          <button type="submit" className="bare chat-send" aria-label="Send" disabled={!text.trim()}><Icon name="send" size={20} /></button>
           {text.length > MAX - 100 && <small className="muted">{MAX - text.length} characters left</small>}
         </form>
       )}
@@ -384,7 +511,7 @@ export default function Chat() {
           ))}
         </nav>
       )}
-      {room ? <Room key={room.id} id={room.id} title={label(room)} many={many} /> : <p className="chat-blank tg-pick">Choose a chat to start.</p>}
+      {room ? <Room key={room.id} id={room.id} title={label(room)} many={many} me={user.name} /> : <p className="chat-blank tg-pick">Choose a chat to start.</p>}
     </div>
   );
 }
