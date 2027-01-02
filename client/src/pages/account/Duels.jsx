@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { count, signed, timeLeft } from '../../lib/arena.js';
 import { shortSubject } from '../../lib/subjects.js';
@@ -13,6 +13,8 @@ const RESULT = { won: 'You won', lost: 'You lost', draw: 'A draw', void: 'Nobody
 export default function Duels() {
   const { data: d, error, reload } = useLive('/arena/duels');
   const navigate = useNavigate();
+  const { homework } = useOutletContext() || {};
+  const first = homework?.length > 0; // homework comes before new duels
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [find, setFind] = useState('');
@@ -45,6 +47,7 @@ export default function Duels() {
     <>
       <p className="muted small">The same {count(d.rules.questions, 'new question')} for both, {d.rules.minutes} minutes from your own Start, any time within {d.rules.hours / 24} days. {d.record.won} won · {d.record.drawn} drawn · {d.record.lost} lost{d.record.longest > 1 && ` · best run ${d.record.longest}`}</p>
       <p className="muted small">You can duel the same student again and again. The first {d.rules.count} duels a day with them change your rating. After that they are friendly: no rating and no bonus for winning, but right answers still give points.</p>
+      {first && <p role="status"><b>Homework first.</b> You can start duels after you hand in <Link to="/assignments">your homework</Link>.</p>}
       {problem && <p className="error" role="alert">{problem}</p>}
       {sent && !problem && <p className="ok-text" role="status">{sent}</p>}
       {open.length > 0 && (
@@ -54,7 +57,7 @@ export default function Duels() {
               <Avatar id={x.other?.id || 0} name={x.other?.name || '?'} size="sm" />
               <span className="rank-name"><span>{x.asked ? 'You asked' : 'Asked by'} <Title title={x.other?.title} /> <b>{x.other?.name || 'a student'}</b> {x.other && <span className="muted">{x.other.rating}</span>}</span>
                 <small className="muted">{shortSubject(x.subject)} · {x.friendly && 'friendly · '}{x.state === 'waiting' ? 'you are done, now it is their turn' : `${timeLeft(x.until)} left`}</small></span>
-              {x.state !== 'waiting' && <button type="button" className="btn primary" disabled={busy} onClick={() => play(x)}>{x.state === 'playing' ? 'Go on' : 'Start'}</button>}
+              {x.state !== 'waiting' && <button type="button" className="btn primary" disabled={busy || (first && x.state !== 'playing')} onClick={() => play(x)}>{x.state === 'playing' ? 'Go on' : 'Start'}</button>}
               {x.state === 'ready' && !x.asked && <button type="button" className="btn" disabled={busy} onClick={() => no(x)}>No, thanks</button>}
             </li>
           ))}
@@ -68,7 +71,7 @@ export default function Duels() {
               <li key={o.id} className="duel-row">
                 <Avatar id={o.id} name={o.name} size="sm" />
                 <span className="rank-name"><span><Title title={o.title} /> <Link to={`/profile/${o.id}`}>{o.name}</Link> <span className="muted">{o.rating}{o.new && '?'}</span></span><small className="muted">{o.class_name ? `Class ${o.class_name}` : 'Student'}</small></span>
-                <span className="duel-subjects">{o.subjects.map((s) => <button key={s.id} type="button" className="btn sm" disabled={busy} aria-label={`Ask ${o.name} for a duel in ${shortSubject(s.name)}`} onClick={() => ask(o, s)}>{shortSubject(s.name)}</button>)}</span>
+                <span className="duel-subjects">{o.subjects.map((s) => <button key={s.id} type="button" className="btn sm" disabled={busy || first} aria-label={`Ask ${o.name} for a duel in ${shortSubject(s.name)}`} onClick={() => ask(o, s)}>{shortSubject(s.name)}</button>)}</span>
               </li>
             ))}
           </ul>
@@ -85,7 +88,7 @@ export default function Duels() {
                 <span className="rank-name"><span>{x.other ? <Link to={`/profile/${x.other.id}`}>{x.other.name}</Link> : 'A student'}</span><small className="muted">{shortSubject(x.subject)}{x.friendly && ' · friendly'}</small></span>
                 <span className={x.result === 'won' ? 'rise' : x.result === 'lost' ? 'fall' : 'muted'}>{RESULT[x.result]}{x.score !== undefined && ` ${x.score}:${x.other_score}`}</span>
                 <span className="rank-side">{x.change !== null && signed(x.change)}</span>
-                {again(x, i) && <button type="button" className="btn sm" disabled={busy} aria-label={`Ask ${x.other.name} again`} onClick={again(x, i)}>Ask again</button>}
+                {again(x, i) && <button type="button" className="btn sm" disabled={busy || first} aria-label={`Ask ${x.other.name} again`} onClick={again(x, i)}>Ask again</button>}
               </li>
             ))}
           </ul>

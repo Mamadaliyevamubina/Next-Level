@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { homeworkToDo, waitsForHomework } from '../lib/homework.js';
+import HomeworkFirst from './HomeworkFirst.jsx';
 import { api } from '../lib/api.js';
 import { isAdmin, isStudent, isTeacher, useAuth } from '../lib/auth.jsx';
 import { effectiveTheme } from '../lib/theme.js';
@@ -99,7 +101,8 @@ function useBadges(user, pathname) {
   useEffect(() => {
     const again = () => setTick((t) => t + 1);
     window.addEventListener('nl-feedback', again);
-    return () => window.removeEventListener('nl-feedback', again);
+    window.addEventListener('nl-homework', again); // homework was handed in
+    return () => { window.removeEventListener('nl-feedback', again); window.removeEventListener('nl-homework', again); };
   }, []);
   useEffect(() => {
     if (!isTeacher(user) || user.status !== 'approved') return undefined;
@@ -113,10 +116,10 @@ function useBadges(user, pathname) {
     if (!isStudent(user) || user.status !== 'approved') return;
     let live = true;
     api('/assignments')
-      .then((d) => live && setBadges((b) => ({ ...b, assignments: d.assignments.filter((a) => !a.submitted_at).length || null })))
-      .catch(() => {});
+      .then((d) => live && setBadges((b) => ({ ...b, assignments: d.assignments.filter((a) => !a.submitted_at).length || null, homework: homeworkToDo(d.assignments) })))
+      .catch(() => live && setBadges((b) => ({ ...b, homework: b.homework || [] }))); // the server decides then
     return () => { live = false; };
-  }, [user, pathname]);
+  }, [user, pathname, tick]);
   // The competition: rating, league and place of a student. Again after each checked answer ('nl-arena'), and once a minute.
   useEffect(() => {
     if (!isStudent(user) || user.status !== 'approved') return undefined;
@@ -212,6 +215,8 @@ export default function Layout({ limited = false }) {
   const dark = effectiveTheme(user.settings.theme) === 'dark';
   const arena = user.settings.showRating === false ? null : badges.arena;
   const duelsOpen = new URLSearchParams(search).get('tab') === 'duels'; // the one menu line that opens a part of a page
+  const waiting = approved && isStudent(user) && waitsForHomework(pathname, search);
+  const shut = (p) => badges.homework?.length > 0 && ['/', '/tools', '/past-papers', '/bookmarks'].includes(p.to);
   const badgeFor = (p) => {
     if (p.badge === 'place') return arena && badges.place ? ordinal(badges.place) : null;
     return p.badge ? badges[p.badge] || null : null;
@@ -253,6 +258,7 @@ export default function Layout({ limited = false }) {
                   <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => ((isActive && (p.to.includes('?') === duelsOpen || !p.to.startsWith('/competition'))) || p.also?.test(pathname) ? 'on' : '')}>
                     <span className="side-tile" style={{ '--c': `var(--c-${p.c})` }}><Icon name={p.icon} size={18} /></span>
                     {p.label}
+                    {shut(p) && <span className="side-lock" title="Opens after your homework"><Icon name="lock" size={15} /><span className="sr-only">Opens after your homework</span></span>}
                     {badgeFor(p) && <span className={`side-badge${['place', 'online'].includes(p.badge) ? '' : ' alert'}`}>{badgeFor(p)}</span>}
                   </NavLink>
                 ))}
@@ -266,7 +272,8 @@ export default function Layout({ limited = false }) {
         <div className="sk-shade" aria-hidden="true" onClick={() => setNavOpen(false)} />
         <div className="sk-body">
           <main className="page">
-            <Outlet context={badges} />
+            {waiting && !badges.homework ? <p className="muted">Loading…</p>
+              : waiting && badges.homework.length ? <HomeworkFirst list={badges.homework} /> : <Outlet context={badges} />}
           </main>
           <footer className="foot muted small">
             Next Level · Dombit International School · {courseInfo(user.subject_name || '', user).full}

@@ -3,6 +3,13 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 18,
+    date: '2 January 2027',
+    items: [
+      ['list', 'Homework comes first', 'While a student has homework to hand in, practice questions, practice tools, past papers and new duels wait. They open again when everything is handed in. Revision notes, flashcards and mock exams stay open.'],
+    ],
+  },
+  {
     id: 17,
     date: '2 January 2027',
     items: [
