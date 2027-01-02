@@ -4,7 +4,7 @@
 .avatar.huge { width: 180px; height: 180px; font-size: 3.4rem; }
 .picture-change { display: grid; gap: 10px; justify-items: start; }
 
-.profile { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; max-width: 1180px; align-items: start; padding-top: 12px; }
+.profile { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; max-width: 1240px; align-items: start; padding: 12px 12px 0; }
 .profile-side { display: grid; gap: 16px; justify-items: start; }
 .profile-side > * { max-width: 100%; }
 .profile-side h1 { margin: 0; overflow-wrap: anywhere; }
@@ -20,7 +20,7 @@
 
 .profile-main { display: grid; gap: 28px; min-width: 0; }
 .profile-main h2 { font-size: 1.02rem; margin: 0 0 10px; }
-.profile-today { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--c-green); border-radius: var(--radius-sm); }
+.profile-today { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .profile-today .grow { display: grid; gap: 6px; flex: 1 1 260px; }
 
 .year { display: grid; gap: 8px; }
@@ -55,7 +55,7 @@ ol.timeline { list-style: none; padding: 0; border-left: 2px solid var(--line); 
 .timeline > li::before { content: ''; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--c-green); border: 2px solid var(--bg); box-sizing: border-box; }
 .timeline ul { margin-top: 4px; display: grid; gap: 3px; }
 
-.gain { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--c-green); border-radius: var(--radius-sm); }
+.gain { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius); background: var(--ok-soft); }
 .gain .icon { color: var(--c-green); flex: none; }
 .gain small { display: block; color: var(--ink2); }
 .gain.big { border-left-color: var(--c-orange); }
@@ -64,7 +64,7 @@ ol.timeline { list-style: none; padding: 0; border-left: 2px solid var(--line); 
 @keyframes gain-in { from { transform: scale(.3) rotate(-40deg); } 60% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .gain.big > .icon { animation: none; } }
 
-.online { display: grid; gap: 20px; max-width: 760px; }
+.online { display: grid; gap: 20px; }
 .online h2 { font-size: 1.02rem; margin: 0 0 8px; }
 .online-list { border-top: 1px solid var(--line); }
 .online-list a { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }

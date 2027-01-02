@@ -100,7 +100,7 @@ export default function Dashboard() {
       <section className="card hero-card dash-hero">
         <div className="grow">
           <p className="eyebrow">{user.class_name ? `Class ${user.class_name}` : (user.subject_name || 'Your practice')}{user.teacher_name ? ` · ${user.teacher_name}` : ''}</p>
-          <h1>Hi {user.name.split(' ')[0]}, ready to level up?</h1>
+          <h1>My progress</h1>
           <p className="muted">
             {t.today >= goal ? `Daily goal done: ${t.today} questions today. Great work.` : `${t.today} of ${goal} questions done today.`}
           </p>

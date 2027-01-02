@@ -30,12 +30,6 @@ ul.plain.sittings { padding: 4px var(--pad); gap: 0; }
 .google-btn { display: flex; justify-content: center; min-height: 44px; margin-top: 12px; }
 
 /* A teacher's classes. */
-ul.plain.class-cards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--gap); }
-.class-cards li { display: grid; }
-a.class-card { display: flex; flex-direction: column; gap: 4px; color: inherit; margin: 0; }
-a.class-card:hover { text-decoration: none; }
-.class-card b { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
-.class-card-subjects { font-weight: 600; margin-top: 6px; }
 
 /* The signed-in layout: classes or subjects on the left, everything else along the top. */
 .sk { grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
@@ -76,6 +70,14 @@ a.class-card:hover { text-decoration: none; }
 .choice:disabled { cursor: default; opacity: 1; }
 .choice.right { background: var(--ok-soft); border: 2px solid var(--ok); color: var(--ok); }
 .choice.wrong { background: var(--bad-soft); border: 2px solid var(--bad); color: var(--bad); }
+/* With the words of the answers: one row for each. */
+.choices.full { grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 860px; }
+.full .choice { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 14px; border: 1.5px solid var(--line-strong); text-align: left; font: inherit; font-size: 1.1rem; line-height: 1.45; color: var(--ink); }
+.full .choice p { margin: 0; max-width: none; } .full .choice .md { max-width: none; }
+.choice-letter { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); font-weight: 700; font-size: 1rem; }
+.full .choice.on { background: var(--accent-soft); border-color: var(--btn); } .full .choice.on .choice-letter { background: var(--btn); color: var(--btn-ink); }
+.full .choice.right { background: var(--ok-soft); border-color: var(--ok); } .full .choice.right .choice-letter { background: var(--ok); color: var(--surface-solid); }
+.full .choice.wrong { background: var(--bad-soft); border-color: var(--bad); } .full .choice.wrong .choice-letter { background: var(--bad); color: var(--surface-solid); }
 
 /* Practice tools. */
 .tools .panel h2 { margin: 0 0 10px; font-size: 1.05rem; }
@@ -94,7 +96,7 @@ a.class-card:hover { text-decoration: none; }
 .q-title { margin: 0; font-size: 1.15rem; }
 button.qpill { cursor: pointer; }
 .qpill.answered { background: var(--surface2); border-color: var(--ink2); }
-.notice { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--here); border-radius: 8px; }
+.notice { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); }
 .test-score { margin: 0; font-size: 1.1rem; }
 .test-score b { font-size: 1.9rem; margin-right: 8px; }
 .result-list li + li { border-top: 1px solid var(--line); }

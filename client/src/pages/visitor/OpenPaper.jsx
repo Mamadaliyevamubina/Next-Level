@@ -258,9 +258,9 @@ function OpenQuestion({ it, info, number, prev, next, position, total }) {
         </div>
       </header>
 
-      <QuestionText q={it} />
+      <QuestionText q={it} buttons />
 
-      {choice ? <Choice value={answer} onChange={pick} disabled={phase === 'saved'} right={phase === 'saved' ? it.final_answer.trim() : undefined} /> : boxesOf(it) ? (
+      {choice ? <Choice q={it} value={answer} onChange={pick} disabled={phase === 'saved'} right={phase === 'saved' ? it.final_answer.trim() : undefined} /> : boxesOf(it) ? (
         <NumericAnswer boxes={boxesOf(it)} value={answer} onChange={setAnswer} disabled={phase !== 'answer'} prompt={it.prompt} />
       ) : canDraw(it) ? (
         <DrawAnswer q={it} value={answer} onChange={setAnswer} disabled={phase !== 'answer'} note="(saved as a draft)" />

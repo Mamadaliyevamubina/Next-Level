@@ -15,6 +15,7 @@ import './styles/learn.css';
 import './styles/study.css';
 import './styles/draw.css';
 import './styles/theme.css';
+import './styles/home.css';
 import './styles/profile.css';
 import './styles/quiz.css';
 import './styles/calculator.css';

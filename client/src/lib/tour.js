@@ -1,7 +1,7 @@
 // The words of the tour (components/Tour.jsx): one short text for each line of the menu, by its address. A line without a
 // text here is left out, so a new page needs a new text.
 const STUDENT = {
-  '/': 'This is your main page. Choose a subject and a topic, and answer real exam questions. You get your marks at once, and you can see why an answer is right.',
+  '/practise': 'Choose a subject and a topic, and answer real exam questions. You get your marks at once, and you can see why an answer is right.',
   '/tools': 'Make your own test from any topics, try a whole mock exam, and learn the definitions.',
   '/revise': 'Revision notes and flashcards for every topic. You can add photos of your own notes too. Learn here first, then practise.',
   '/past-papers': 'Real Cambridge papers by year, with their mark schemes.',
@@ -15,9 +15,8 @@ const STUDENT = {
   '/progress': 'Your results by topic. Look here to see what to revise next.',
   '/bookmarks': 'Questions you saved with the star, to do them again later.',
 };
-// Grades 4 to 8 have three pages.
+// Grades 4 to 8 have two pages.
 const YOUNG = {
-  '/': 'Your computer science class. When your teacher starts a quiz, you join it here.',
   '/assignments': 'Homework from your teacher. A red number means something is waiting.',
   '/class-tests': 'Tests from your teacher, and your results when the teacher shares them.',
 };
@@ -42,6 +41,13 @@ const TEACHER = {
   '/admin/ai': 'The AI services that mark answers, and what they are used for.',
 };
 
+// The start page comes first.
+const HOME = {
+  young: 'Your start page: what you have to do, and every page. When your teacher starts a quiz, you join it here.',
+  student: 'Your start page shows what to do today and where you stopped. Press the logo to come back to it from every page.',
+  teacher: 'Your start page shows what needs you and your classes. Press the logo to come back to it from every page.',
+};
+
 // The buttons at the top, after the menu. Those that are not on the screen are left out.
 const TOP = {
   rating: ['.sk-top .rating-button', 'Your rating', 'It moves with every first answer. Press it to see your league.'],
@@ -54,6 +60,7 @@ export function tourSteps(menu, student, young) {
   const texts = young ? YOUNG : student ? STUDENT : TEACHER;
   const top = Object.values(TOP).map(([at, title, text]) => ({ at, title, text: (young && text.young) || text[student ? 'student' : 'teacher'] || text }));
   return [
+    { at: '.sk-logo', to: '/', title: 'Home', text: HOME[young ? 'young' : student ? 'student' : 'teacher'] },
     ...menu.filter((m) => texts[m.to]).map((m) => ({ at: `.sk-rail a[href="${m.to}"]`, menu: true, to: m.to, title: m.label, text: texts[m.to] })),
     ...top,
     { title: 'That is everything', text: young ? 'Have fun!' : student ? 'Start with one topic today. Ten questions a day are enough to get better fast.' : 'Start with a class, or set your first homework.' },

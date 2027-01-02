@@ -13,7 +13,7 @@
 .quiz-options > div.right { border-color: var(--ok); background: var(--ok-soft); }
 .quiz-options input[type="radio"] { width: 20px; height: 20px; flex: none; accent-color: var(--ok); }
 .quiz-options input:not([type="radio"]) { border: 0; background: none; min-width: 0; }
-.quiz-save { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; background: var(--bg); }
+.quiz-save { position: sticky; bottom: var(--below); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; background: var(--bg); }
 .quiz-save p { margin: 0; } .quiz-save .primary { margin-left: auto; }
 
 .quiz-screen { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; overflow: auto; background: var(--bg); }

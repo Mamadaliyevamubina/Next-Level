@@ -27,7 +27,7 @@ export default function Bookmarks() {
         <p className="muted">
           {items.length === 0 ? 'Nothing saved yet. Press Save on any question to keep it here for revision.' : `${items.length} saved for revision`}
         </p>
-        {items.length === 0 && <Link to="/" className="btn primary">Find a question to practise <Icon name="arrow" size={16} /></Link>}
+        {items.length === 0 && <Link to="/practise" className="btn primary">Find a question to practise <Icon name="arrow" size={16} /></Link>}
       </section>
       {items.length > 0 && (
         <ul className="qlist">

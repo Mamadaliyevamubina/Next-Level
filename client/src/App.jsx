@@ -48,6 +48,7 @@ const TestHost = lazy(() => import('./pages/teacher/ClassTest.jsx'));
 const TestList = lazy(() => import('./pages/teacher/ClassTests.jsx'));
 const YoungHome = lazy(() => import('./pages/student/YoungHome.jsx'));
 const SubjectHome = lazy(() => import('./pages/student/SubjectHome.jsx'));
+const StudentHome = lazy(() => import('./pages/student/StudentHome.jsx'));
 const PracticeBank = lazy(() => import('./pages/teacher/PracticeBank.jsx'));
 const OpenPaper = lazy(() => import('./pages/visitor/OpenPaper.jsx'));
 // Practice tools are the same with and without an account.
@@ -159,12 +160,12 @@ function AppRoutes() {
       {oldPageRoutes()}
       <Route path="paper/:paper/q/:qid" element={<ToQuestion />} />
       <Route element={<Layout />}>
-        {/* Teachers' main page shows their classes; the question bank has its own section (/practice). */}
-        <Route index element={isTeacher(user) ? <TeacherStart /> : <SubjectHome />} />
+        {/* The start page: what to do today, and every page as a tile. The question bank of teachers is /practice. */}
+        <Route index element={isTeacher(user) ? <TeacherStart /> : <StudentHome />} />
         {isStudent(user) && <Route path="progress" element={<Dashboard />} />}
         {isTeacher(user) && <Route path="physics-group/:tab?" element={<PhysicsGroup />} />}
         <Route path="revise" element={<Revise />} />
-        <Route path="practise" element={<Home courses />} />
+        <Route path="practise" element={isStudent(user) ? <SubjectHome /> : <Home courses />} />
         <Route path="past-papers" element={<PastPapers />} />
         <Route path="courses" element={<Navigate to="/practise" replace />} />
         <Route path="paper/:paper" element={<Paper />} />

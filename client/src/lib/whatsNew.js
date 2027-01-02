@@ -3,6 +3,16 @@
 // Each item: an icon from components/Icon.jsx, a short title, and one sentence.
 export const CHANGES = [
   {
+    id: 25,
+    date: '2 January 2027',
+    items: [
+      ['home', 'A new look, like oneOrg', 'The website has a start page now: what needs you today, your classes, and a tile for every page. Press the logo on any page to come back to it.'],
+      ['users', 'Your students in a list', 'Open a class to see the result of each student and the first thing to know about them. Students who need you are red.'],
+      ['target', 'Easier questions', 'The question and its answers are in one place. In many multiple-choice questions you press the answer itself, not only its letter.'],
+      ['menu', 'Made for phones', 'The most used pages are in a bar at the bottom of the screen. “More” opens the whole menu.'],
+    ],
+  },
+  {
     id: 24,
     date: '2 January 2027',
     items: [

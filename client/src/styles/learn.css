@@ -27,7 +27,7 @@
 .topic-card h3 { font-size: 1.08rem; margin: 0; }
 .topic-card p { margin: 0; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.topic-code { justify-self: start; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 2px 10px; margin: 0; }
+.topic-code { justify-self: start; font-size: .78rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 10px; margin: 0; }
 .topic-progress { display: grid; gap: 4px; margin-top: 4px; }
 .topic-progress small { color: var(--ink2); }
 .pbar { display: block; height: 8px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; }
@@ -73,7 +73,7 @@
   background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); font-size: 1.1rem;
 }
 .flash .flashcard.flipped { background: var(--accent-soft); border-color: var(--accent-line); }
-.flashcard .side-tag { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.flashcard .side-tag { font-size: .78rem; font-weight: 700; color: var(--ink2); }
 .flashcard .hint { margin-top: 8px; }
 .danger-soft { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
 
@@ -119,6 +119,21 @@
 .q-head { display: grid; gap: 6px; }
 .q-head h1 { font-size: clamp(1.3rem, 2.4vw, 1.7rem); }
 .q-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* The bar of a question: back, the topic, the numbers, the tools. */
+.q-bar { min-width: 0; } .q-bar h1 { flex: 0 1 auto; max-width: 30%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+.q-back { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink2); } .q-back .icon { transform: rotate(90deg); } .q-back:hover { background: var(--surface2); }
+.q-bar .qstrip { flex: 0 1 auto; min-width: 80px; padding: 3px; gap: 4px; scrollbar-width: none; } .q-bar .q-tools { flex: none; margin-left: auto; flex-wrap: nowrap; gap: 2px; }
+.q-bar .qpill { height: 34px; min-width: 36px; border-width: 1px; border-color: transparent; background: none; } .q-bar .qpill:hover { background: var(--surface2); }
+.q-bar .qpill.full { background: var(--ok-soft); color: var(--ok); } .q-bar .qpill.part { background: var(--warn-soft); color: var(--warn); } .q-bar .qpill.none { background: var(--bad-soft); color: var(--bad); }
+.q-bar .qpill.current { background: var(--btn); color: var(--btn-ink); }
+.q-bar .q-tools > * { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin: 0; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink2); font: inherit; font-size: .94rem; font-weight: 600; white-space: nowrap; }
+.q-bar .q-tools > *:hover { background: var(--surface2); text-decoration: none; } .q-tool.on { color: var(--warn) !important; } .q-tool.on svg { fill: currentColor; }
+.quest { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 32px 28px; }
+.quest > .card { padding: 0; border: 0; background: none; } .quest > .context { padding: 14px 16px; background: var(--surface2); }
+.quest .q-from { margin: 0; max-width: none; color: var(--ink2); font-size: .92rem; } .q-from b { margin-right: 10px; color: var(--ink); }
+.quest .q-card { max-width: 860px; font-size: 1.14rem; } .quest > .context { max-width: 1060px; } .quest > .answer, .quest > .numeric { max-width: 860px; } .quest .submit-row { justify-content: flex-start; } .quest .submit-row > span { order: 1; }
+@media (max-width: 760px) { .pagebar.q-bar h1 { flex: 1 1 0; min-width: 0; max-width: none; } .quest .submit-row { flex-wrap: wrap; } .quest .submit-row > span { flex-basis: 100%; } .q-bar .qstrip { order: 5; flex-basis: 100%; } .quest { padding: 14px 12px 18px; } .q-bar .q-tools > * { padding: 0 8px; } }
+@media (max-width: 480px) { .q-bar .q-tools > * { font-size: 0; gap: 0; min-width: 40px; justify-content: center; } }
 .q-card { padding: calc(var(--pad) + 4px); }
 .q-sub { color: var(--ink2); font-size: .9rem; }
 @media (max-width: 560px) {

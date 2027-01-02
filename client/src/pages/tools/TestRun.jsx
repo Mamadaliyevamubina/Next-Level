@@ -113,9 +113,9 @@ function Running({ test, questions, change, user }) {
           <div className="q-tools"><CalculatorButton label={q.exam_label} /><span className="muted small">{q.exam_label} · Q{q.q} · {q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span></div>
         </header>
         {group && <p className="notice">Answer only one of questions {group.join(', ').replace(/, (\d+)$/, ' and $1')}. If you answer more, your best one counts.</p>}
-        <QuestionText q={q} />
+        <QuestionText q={q} buttons />
         {isChoice(q) ? (
-          <Choice value={answer} disabled={seen} right={seen ? q.final_answer.trim() : undefined}
+          <Choice q={q} value={answer} disabled={seen} right={seen ? q.final_answer.trim() : undefined}
             onChange={(l) => (test.exam ? setAnswer(answer === l ? '' : l) : show(l))} />
         ) : boxesOf(q) ? <NumericAnswer boxes={boxesOf(q)} value={answer} onChange={setAnswer} disabled={seen} prompt={q.prompt} /> : canDraw(q) ? <DrawAnswer q={q} value={answer} onChange={setAnswer} disabled={seen} rows={Math.min(14, 3 + q.marks)} /> : (
           <label className="answer">
@@ -254,8 +254,8 @@ function Result({ test, questions, change, user }) {
                     <b>{!answer ? 'No answer' : mark === null ? 'Mark it' : `${mark} / ${q.marks}`}</b>
                   </summary>
                   <div className="stack result-body">
-                    <QuestionText q={q} />
-                    {isChoice(q) ? <><Choice value={answer} disabled right={q.final_answer.trim()} onChange={() => {}} /><p>{answer ? `You chose ${answer}. ` : ''}The answer is <b>{q.final_answer.trim()}</b>.</p><Explained q={q} answer={answer} user={user} /></>
+                    <QuestionText q={q} buttons />
+                    {isChoice(q) ? <><Choice q={q} value={answer} disabled right={q.final_answer.trim()} onChange={() => {}} /><p>{answer ? `You chose ${answer}. ` : ''}The answer is <b>{q.final_answer.trim()}</b>.</p><Explained q={q} answer={answer} user={user} /></>
                       : answer ? <><AnswerText answer={answer} /><SelfMark test={test} q={q} change={change} user={user} /></>
                         : <div className="scheme"><h2>Mark scheme</h2><Scheme q={q} /></div>}
                   </div>

@@ -304,12 +304,12 @@ function AssignmentQuestion({ assignmentId, q, number, locked, disqualified, aiH
         </div>
       )}
       <div className="card">
-        <QuestionPart q={q} />
+        <QuestionPart q={q} buttons />
         <MarksTag marks={q.marks} />
       </div>
 
       {(phase === 'checked' || phase === 'saved') && <Locked reason={locked ? (disqualified ? 'stopped' : 'handed-in') : 'answered'} onRetry={q.on_paper ? null : retry} />}
-      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
+      {choice ? <Choice q={q} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
       ) : canDraw(q) ? (
         <DrawAnswer q={q} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} note="(saved as a draft)" />

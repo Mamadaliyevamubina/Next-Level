@@ -19,8 +19,8 @@ import DuelBar from '../../components/DuelBar.jsx';
 import AskWhy from '../../components/AskWhy.jsx';
 import AiNotes, { WhyChoice } from '../../components/AiNotes.jsx';
 import Verdict, { PlainResult } from '../../components/Verdict.jsx';
+import { upper } from '../../lib/format.js';
 import { tooFast } from '../../lib/pace.js';
-import { lineOfCode } from '../../lib/subjects.js';
 
 export const CODE_TYPES = new Set(['code', 'pseudocode', 'sql', 'trace']);
 
@@ -74,9 +74,10 @@ const hasWords = (q) => (q.figures || []).some((f) => f.startsWith('figures/alev
 export const hasContext = (q) => (q.figures || []).some(isContextFigure) || Boolean(q.context_note && !hasWords(q));
 
 // The question itself: its pictures, or its text when there are none.
-export function QuestionPart({ q, children }) {
+// buttons: the page shows the answers A to D as buttons under it.
+export function QuestionPart({ q, buttons, children }) {
   const figs = (q.figures || []).filter((f) => !isContextFigure(f));
-  if (!figs.length) return <><Markdown>{promptOf(q)}</Markdown>{children}</>;
+  if (!figs.length) return <><Markdown>{promptOf(q, buttons)}</Markdown>{children}</>;
   return (
     <>
       <Figures list={figs} alt={q.prompt} />
@@ -84,7 +85,7 @@ export function QuestionPart({ q, children }) {
         <details className="question-words" open={q.answer_type === 'code'}>
           <summary>The question in short, as text</summary>
           {q.context_note && <Markdown>{q.context_note}</Markdown>}
-          <Markdown>{promptOf(q)}</Markdown>
+          <Markdown>{promptOf(q, buttons)}</Markdown>
         </details>
       )}
     </>
@@ -270,42 +271,33 @@ function QuestionView({ data, setData, redo }) {
   return (
     <article className={`question${examiner && phase !== 'answer' ? ' wide' : ''}`}>
       {list?.duel && <DuelBar list={list} sent={sentId && list.questions.find((s) => s.id === q.id)?.awarded === null} />}
-      <nav className={`crumbs small line-${lineOfCode(q.exam_label)}`} aria-label="Where this question is">
-        {list && <><Link to={back}>{list.duel ? 'Duels' : 'AS Physics group'}</Link><span aria-hidden="true">›</span> <span>{list.title}</span></>}
-        {!list && <><Link to={`/paper/${q.paper}`} className="plate"><span className="plate-code">{(q.exam_label || '').split(' ')[0] || q.paper}</span><span>{q.paper_label}</span></Link>
-        <Link to={`/paper/${q.paper}?chapter=${q.chapter}`}>{q.chapter_name}</Link>
-        <span aria-hidden="true">›</span> <span>{q.subtopic}</span></>}
-      </nav>
-
-      {strip.length > 1 && (
-        <nav className="qstrip" ref={stripRow} aria-label={`Questions in ${list?.title || q.chapter_name}`}>
-          {strip.map((s, n) => {
-            const status = s.awarded === null || s.awarded === undefined ? '' : s.awarded >= s.marks ? 'full' : s.awarded > 0 ? 'part' : 'none';
-            return (
-              <Link key={s.id} to={to(s.id)} className={`qpill ${status}${s.id === q.id ? ' current' : ''}`} aria-current={s.id === q.id ? 'true' : undefined}
-                title={`${s.exam_label} · Q${s.label} · ${s.marks} ${s.marks === 1 ? 'mark' : 'marks'}`}>
-                {n + 1}
-              </Link>
-            );
-          })}
-        </nav>
-      )}
-
-      <header className="q-head">
-        <div className="row spread">
-          <h1>{position >= 0 ? `Question ${position + 1} of ${strip.length}` : `${q.exam_label} · Q${q.label}`}</h1>
-          <div className="q-tools">
-            <CalculatorButton label={q.exam_label} />
-            <span className="badge">{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</span>
-            {q.has_notes && <Link to={`/notes/${q.subject_id}/${q.chapter}`} className="button small">Topic notes</Link>}
-            <button type="button" className={`star ${q.bookmarked ? 'on' : ''}`} onClick={toggleBookmark} aria-pressed={!!q.bookmarked} title={q.bookmarked ? 'Remove from saved' : 'Save for later'}>
-              <Icon name="star" size={16} /> {q.bookmarked ? 'Saved' : 'Save'}
-            </button>
-          </div>
+      <header className="pagebar q-bar">
+        <Link to={list ? back : `/paper/${q.paper}?chapter=${q.chapter}`} className="q-back" aria-label={list ? (list.duel ? 'Back to duels' : 'Back to the group') : `Back to ${q.chapter_name}`}><Icon name="chevron" size={19} /></Link>
+        <h1>{list?.title || q.chapter_name}</h1>
+        {strip.length > 1 && (
+          <nav className="qstrip" ref={stripRow} aria-label={`Questions in ${list?.title || q.chapter_name}`}>
+            {strip.map((s, n) => {
+              const status = s.awarded === null || s.awarded === undefined ? '' : s.awarded >= s.marks ? 'full' : s.awarded > 0 ? 'part' : 'none';
+              return (
+                <Link key={s.id} to={to(s.id)} className={`qpill ${status}${s.id === q.id ? ' current' : ''}`} aria-current={s.id === q.id ? 'true' : undefined}
+                  title={`${s.exam_label} · Q${s.label} · ${s.marks} ${s.marks === 1 ? 'mark' : 'marks'}`}>
+                  {n + 1}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+        <div className="q-tools">
+          <CalculatorButton label={q.exam_label} />
+          {q.has_notes && <Link to={`/notes/${q.subject_id}/${q.chapter}`} className="q-tool"><Icon name="book" size={17} /> Notes</Link>}
+          <button type="button" className={`bare q-tool${q.bookmarked ? ' on' : ''}`} onClick={toggleBookmark} aria-pressed={!!q.bookmarked} title={q.bookmarked ? 'Remove from saved' : 'Save for later'}>
+            <Icon name="star" size={17} /> {q.bookmarked ? 'Saved' : 'Save'}
+          </button>
         </div>
-        <p className="q-sub">{q.exam_label} · Q{q.label}</p>
       </header>
 
+      <div className="panel quest">
+      <p className="q-from">{position >= 0 && <b>Question {position + 1} of {strip.length}</b>}{q.exam_label} · Q{q.label}{!list && q.subtopic && q.subtopic !== q.chapter_name && ` · ${upper(q.subtopic)}`}</p>
       {hasContext(q) && (
         <div className="card context">
           <QuestionContext q={q} />
@@ -314,11 +306,11 @@ function QuestionView({ data, setData, redo }) {
       <div className="card q-card">
         {/* An image of the whole part already shows the wording, so show only the image (wording kept as alt text). */}
         {/* A cropped figure already ends with the printed [n] tag. */}
-        <QuestionPart q={q}><MarksTag marks={q.marks} /></QuestionPart>
+        <QuestionPart q={q} buttons><MarksTag marks={q.marks} /></QuestionPart>
       </div>
 
       {(phase === 'checked' || phase === 'saved') && <Locked onRetry={retry} />}
-      {choice ? <Choice value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
+      {choice ? <Choice q={q} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} right={phase === 'checked' ? (correct ? answer : q.final_answer?.trim()) : undefined} /> : boxes ? (
         <NumericAnswer boxes={boxes} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} prompt={q.prompt} />
       ) : canDraw(q) ? (
         <DrawAnswer q={q} value={answer} onChange={setAnswer} disabled={phase !== 'answer' || checking} note="(saved as a draft)" />
@@ -365,6 +357,8 @@ function QuestionView({ data, setData, redo }) {
           {error && <p className="error">{error}</p>}
         </>
       )}
+
+      </div>
 
       {phase !== 'answer' && (q.scheme_hidden || choice) && (
         <section className="card scheme">

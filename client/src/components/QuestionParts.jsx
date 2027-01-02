@@ -3,7 +3,7 @@ import { MarksTag, isPageNotice, isSchemeHeading, withoutNotices } from './Marks
 import { CODE_TYPES, ModelAnswer, QuestionContext, QuestionPart, hasContext } from '../pages/study/Question.jsx';
 
 // The question as printed: the text or case study it belongs to, then the part itself.
-export function QuestionText({ q }) {
+export function QuestionText({ q, buttons }) {
   return (
     <>
       {hasContext(q) && (
@@ -12,7 +12,7 @@ export function QuestionText({ q }) {
         </div>
       )}
       <div className="card">
-        <QuestionPart q={q}><MarksTag marks={q.marks} /></QuestionPart>
+        <QuestionPart q={q} buttons={buttons}><MarksTag marks={q.marks} /></QuestionPart>
       </div>
     </>
   );

@@ -3,28 +3,48 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import StartCodes from '../../components/StartCodes.jsx';
 import PageBar from '../../components/PageBar.jsx';
+import Icon from '../../components/Icon.jsx';
+import { studentPoints, sum } from '../../lib/studentPoints.js';
 import { classLink } from './Statistics.jsx';
 import { classPath, useMyClasses } from '../../lib/myClasses.js';
 
 // When the student last opened Next Level, in words.
-function lastSeen(at) {
-  if (!at) return 'Not yet';
+function seen(at) {
   const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const days = Math.round((day(new Date()) - day(new Date(at))) / 86400000);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
   return days < 7 ? `${days} days ago` : new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
+// What to know about each student of a subject, in one line, as the statistics say it: { id: { text, serious } }.
+function useAdvice(name, subjects) {
+  const [advice, setAdvice] = useState({});
+  const key = subjects?.map((s) => s.id).join();
+  useEffect(() => {
+    let live = true;
+    for (const id of (key || '').split(',').filter(Boolean).slice(0, 4)) { // an admin sees classes with many subjects
+      api(`/teacher/statistics/class?${new URLSearchParams({ name, subject: id })}`).then((d) => { const all = sum(d.students); if (live) setAdvice((a) => ({ ...a, [id]: Object.fromEntries(d.students.map((s) => {
+        const p = studentPoints(s, d.topics, all);
+        return [s.id, p.work[0] ? { text: p.work[0].text, serious: p.needsHelp } : { text: p.good[0] || '' }];
+      })) })); }).catch(() => {});
+    }
+    return () => { live = false; };
+  }, [name, key]);
+  return advice;
+}
+
 // One class: the subjects taught in it, each with its students.
-export default function ClassPage({ first }) {
+export default function ClassPage() {
   const [params] = useSearchParams();
-  const name = first ?? (params.get('name') || '');
+  const name = params.get('name') || '';
   const { classes, error } = useMyClasses();
   const [students, setStudents] = useState(null);
   const [papers, setPapers] = useState([]);
   const [problem, setProblem] = useState('');
   useEffect(() => { api('/teacher/students').then((d) => { setStudents(d.students); setPapers(d.papers); }).catch((e) => setProblem(e.message)); }, []);
+
+  const advice = useAdvice(name, classes?.find((c) => c.name.toLowerCase() === name.toLowerCase())?.subjects);
 
   if (error || problem) return <p className="error">{error || problem}</p>;
   if (!classes || !students) return <p className="muted">Loading…</p>;
@@ -92,19 +112,20 @@ export default function ClassPage({ first }) {
                 {list.length > 0 && <Link className="btn sm" to={classLink({ class_name: cls.name, subject_id: subject.id })}>Statistics<span className="visually-hidden"> of {subject.name}</span></Link>}</div>
             </div>
             {list.length === 0 ? <p className="muted">No students have joined yet.</p> : (
-              <div className="table-wrap"><table className="sk-results">
-                <thead><tr><th scope="col">Student</th><th scope="col">Score</th><th scope="col">This week</th><th scope="col">Last seen</th></tr></thead>
-                <tbody>
-                  {list.map((s) => (
-                    <tr key={s.id} className="row-link">
-                      <th scope="row"><Link to={`/teacher/student/${s.id}`}>{s.name}</Link>{s.status === 'pending' && <small className="muted">Waiting for approval</small>}</th>
-                      <td>{score(s, subject)}</td>
-                      <td>{s.week_attempts} answers</td>
-                      <td>{lastSeen(s.last_seen_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table></div>
+              <ul className="plain lrows">
+                {list.map((s) => {
+                  const a = advice[subject.id]?.[s.id];
+                  return (
+                    <li key={s.id} className="lrow">
+                      <span className={`lrow-side${a?.serious ? ' bad' : ''}`}><b>{score(s, subject)}</b><small>{s.week_attempts} this week</small></span>
+                      <Link to={`/teacher/student/${s.id}`} className={`lrow-card${a?.serious ? ' warn' : ''}`}>
+                        <span className="lrow-text"><b>{s.name}</b><small>{s.status === 'pending' ? 'Waiting for approval' : [a?.text, s.last_seen_at ? `last seen ${seen(s.last_seen_at)}` : 'not here yet'].filter(Boolean).join(' · ')}</small></span>
+                        <Icon name="chevron" size={17} />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
         );

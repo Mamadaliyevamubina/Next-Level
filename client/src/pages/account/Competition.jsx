@@ -55,7 +55,7 @@ function MyStanding({ me, leaders, period, mode, min }) {
               : `Solve ${plural(toNext, 'more question')} to pass ${ahead.name}${first && ahead.id !== first.id && toFirst > 0 ? `, and ${toFirst} to draw level with ${first.name} in first place` : ''}.`}
         </p>
       </div>
-      <Link to="/" className="btn primary"><Icon name="arrow" size={16} /> Practise now</Link>
+      <Link to="/practise" className="btn primary"><Icon name="arrow" size={16} /> Practise now</Link>
     </section>
   );
 }

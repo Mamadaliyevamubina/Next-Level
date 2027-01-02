@@ -9,7 +9,7 @@ const s = (n) => (n === 1 ? '' : 's');
 const questions = (n) => `${n} answer${s(n)}`;
 
 // What each kind of notification says, and the page it opens.
-const KINDS = {
+export const KINDS = {
   new_homework: (n) => ['list', `New assignment: ${n.title}`, `/assignments/${n.id}`],
   new_mock: (n) => ['clock', `New mock exam: ${n.title}`, `/assignments/${n.id}`],
   due: (n) => ['hourglass', `Due soon: ${n.title}`, `/assignments/${n.id}`],

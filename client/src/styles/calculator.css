@@ -1,6 +1,6 @@
 
 /* The scientific calculator: a real object on the page, the same in light and dark. */
-.calc { position: fixed; right: 20px; bottom: 20px; z-index: 65; width: 372px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 0 12px 14px; border-radius: 16px; background: #262b34; color: #fff; box-shadow: 0 14px 40px rgba(10, 12, 20, .42); user-select: none; -webkit-user-select: none; }
+.calc { position: fixed; right: 20px; bottom: calc(20px + var(--below)); z-index: 65; width: 372px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 0 12px 14px; border-radius: 16px; background: #262b34; color: #fff; box-shadow: 0 14px 40px rgba(10, 12, 20, .42); user-select: none; -webkit-user-select: none; }
 .calc:focus { outline: none; }
 .calc header { display: flex; align-items: center; height: 42px; padding-left: 4px; cursor: move; touch-action: none; color: #cfd6e2; font-size: .9rem; } .calc header button { display: grid; place-items: center; width: 42px; height: 42px; margin-right: -8px; color: #fff; background: none; border: 0; }
 .calc-screen { height: 104px; padding: 6px 12px 8px; border-radius: 8px; background: #cfdcc9; color: #17211a; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .28); display: flex; flex-direction: column; }
